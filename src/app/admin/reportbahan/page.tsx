@@ -29,6 +29,39 @@ interface MismatchReport {
   analyzedBy?: string | null;
 }
 
+interface PendingProductReport {
+  id: string;
+  namaProduk: string;
+  tipeProduk: "FACEWASH" | "MOISTURIZER" | "SUNSCREEN";
+  komposisiAsli: string;
+  reportCount: number;
+  analyzedBy?: string | null;
+  createdAt: string;
+  updatedAt: string;
+  ingredientCount: number;
+}
+
+const PRODUCT_TYPE_META: Record<
+  PendingProductReport["tipeProduk"],
+  { label: string; badgeClass: string }
+> = {
+  FACEWASH: {
+    label: "🫧 Facewash",
+    badgeClass:
+      "bg-sky-100 text-sky-800 border-sky-200 dark:bg-sky-950/60 dark:text-sky-300 dark:border-sky-800",
+  },
+  MOISTURIZER: {
+    label: "💧 Moisturizer",
+    badgeClass:
+      "bg-emerald-100 text-emerald-800 border-emerald-200 dark:bg-emerald-950/60 dark:text-emerald-300 dark:border-emerald-800",
+  },
+  SUNSCREEN: {
+    label: "☀️ Sunscreen",
+    badgeClass:
+      "bg-amber-100 text-amber-800 border-amber-200 dark:bg-amber-950/60 dark:text-amber-300 dark:border-amber-800",
+  },
+};
+
 interface PaginationMeta {
   page: number;
   limit: number;
@@ -100,13 +133,28 @@ export default function AdminReportBahan() {
   const [mismatchAliases, setMismatchAliases] = useState<Record<string, string>>({});
   const [stats, setStats] = useState<ReportStats>({ unknownCount: 0, mismatchGroupCount: 0 });
 
+  // STATE ANTREAN PRODUK BARU
+  const [pendingProducts, setPendingProducts] = useState<PendingProductReport[]>([]);
+  const [pendingPagination, setPendingPagination] = useState<PaginationMeta>({
+    page: 1,
+    limit: ITEMS_PER_PAGE,
+    totalItems: 0,
+    totalPages: 1,
+  });
+  const [pendingTotalCount, setPendingTotalCount] = useState(0);
+  const [settledPendingQueryKey, setSettledPendingQueryKey] = useState("");
+  const [previewPendingProduct, setPreviewPendingProduct] =
+    useState<PendingProductReport | null>(null);
+
   const [isLoading, setIsLoading] = useState(true);
   const [refreshNonce, setRefreshNonce] = useState(0);
   const [settledQueryKey, setSettledQueryKey] = useState("");
 
-  const [activeTab, setActiveTab] = useState<"SYSTEM" | "USER">(() =>
-    readSessionValue("reportbahan_tab", "SYSTEM") === "USER" ? "USER" : "SYSTEM"
-  );
+  const [activeTab, setActiveTab] = useState<"SYSTEM" | "USER" | "PRODUCT">(() => {
+    const saved = readSessionValue("reportbahan_tab", "SYSTEM");
+    if (saved === "USER" || saved === "PRODUCT") return saved;
+    return "SYSTEM";
+  });
   const [selectedIngredient, setSelectedIngredient] = useState<string | null>(null);
 
   // STATE SEARCH DEBOUNCE, SORT & PAGINATION
@@ -119,6 +167,15 @@ export default function AdminReportBahan() {
   );
   const [currentPage, setCurrentPage] = useState(() =>
     Math.max(1, Number.parseInt(readSessionValue("reportbahan_page", "1"), 10) || 1)
+  );
+  const [pendingTypeFilter, setPendingTypeFilter] = useState(() =>
+    readSessionValue("reportbahan_product_type", "ALL")
+  );
+  const [pendingSortBy, setPendingSortBy] = useState(() =>
+    readSessionValue("reportbahan_product_sort", "MOST_REPORTED")
+  );
+  const [pendingPage, setPendingPage] = useState(() =>
+    Math.max(1, Number.parseInt(readSessionValue("reportbahan_product_page", "1"), 10) || 1)
   );
 
   // STATE DEEP RESEARCH (Map id -> name agar seleksi bertahan lintas halaman)
@@ -142,6 +199,7 @@ export default function AdminReportBahan() {
         adminRole: "",
         isViewer: false,
         canManageKamus: false,
+        canManageKatalog: false,
         isSuperAdmin: false,
         hasBannerPermission: false,
         accessDeniedMessage: "",
@@ -156,6 +214,7 @@ export default function AdminReportBahan() {
         adminRole: "",
         isViewer: false,
         canManageKamus: false,
+        canManageKatalog: false,
         isSuperAdmin: false,
         hasBannerPermission: false,
         accessDeniedMessage: "",
@@ -172,6 +231,7 @@ export default function AdminReportBahan() {
         : [];
       const hasTinjauanAccess = permissions.includes("MANAGE_TINJAUAN");
       const hasKamusAccess = permissions.includes("MANAGE_KAMUS");
+      const hasKatalogAccess = permissions.includes("MANAGE_KATALOG");
 
       if (!superAdminCheck && !isViewOnly && !hasTinjauanAccess) {
         return {
@@ -180,6 +240,7 @@ export default function AdminReportBahan() {
           adminRole: role,
           isViewer: isViewOnly,
           canManageKamus: false,
+          canManageKatalog: false,
           isSuperAdmin: superAdminCheck,
           hasBannerPermission: false,
           accessDeniedMessage: "Anda tidak memiliki wewenang memantau Pusat Tinjauan.",
@@ -192,6 +253,7 @@ export default function AdminReportBahan() {
         adminRole: role,
         isViewer: isViewOnly,
         canManageKamus: (superAdminCheck || hasKamusAccess) && !isViewOnly,
+        canManageKatalog: (superAdminCheck || hasKatalogAccess) && !isViewOnly,
         isSuperAdmin: superAdminCheck,
         hasBannerPermission:
           superAdminCheck || (role === "ADMIN" && permissions.includes("MANAGE_BENNER")),
@@ -204,6 +266,7 @@ export default function AdminReportBahan() {
         adminRole: "",
         isViewer: false,
         canManageKamus: false,
+        canManageKatalog: false,
         isSuperAdmin: false,
         hasBannerPermission: false,
         accessDeniedMessage: "",
@@ -252,6 +315,7 @@ export default function AdminReportBahan() {
     const timer = setTimeout(() => {
       setDebouncedSearch(searchQuery);
       setCurrentPage(1);
+      setPendingPage(1);
     }, SEARCH_DEBOUNCE_MS);
 
     return () => clearTimeout(timer);
@@ -264,11 +328,27 @@ export default function AdminReportBahan() {
     sessionStorage.setItem("reportbahan_search", searchQuery);
     sessionStorage.setItem("reportbahan_sort", sortBy);
     sessionStorage.setItem("reportbahan_page", String(currentPage));
-  }, [activeTab, searchQuery, sortBy, currentPage, isHydrated]);
+    sessionStorage.setItem("reportbahan_product_type", pendingTypeFilter);
+    sessionStorage.setItem("reportbahan_product_sort", pendingSortBy);
+    sessionStorage.setItem("reportbahan_product_page", String(pendingPage));
+  }, [
+    activeTab,
+    searchQuery,
+    sortBy,
+    currentPage,
+    pendingTypeFilter,
+    pendingSortBy,
+    pendingPage,
+    isHydrated,
+  ]);
 
   const trimmedSearch = debouncedSearch.trim();
   const queryKey = `${currentPage}|${trimmedSearch}|${sortBy}`;
   const isFetching = isAuthorized && settledQueryKey !== queryKey;
+
+  const pendingSearch = activeTab === "PRODUCT" ? trimmedSearch : "";
+  const pendingQueryKey = `${pendingPage}|${pendingSearch}|${pendingTypeFilter}|${pendingSortBy}`;
+  const isFetchingPending = isAuthorized && settledPendingQueryKey !== pendingQueryKey;
 
   // TARIK DATA PAGINATED DARI SERVER + CANCEL STALE REQUEST
   useEffect(() => {
@@ -320,6 +400,63 @@ export default function AdminReportBahan() {
 
     return () => controller.abort();
   }, [isAuthorized, currentPage, trimmedSearch, sortBy, refreshNonce, queryKey]);
+
+  // TARIK DATA ANTREAN PRODUK BARU (PAGINATED + BADGE COUNT)
+  useEffect(() => {
+    if (!isAuthorized) return;
+
+    const controller = new AbortController();
+    const params = new URLSearchParams({
+      page: String(pendingPage),
+      limit: String(ITEMS_PER_PAGE),
+      type: pendingTypeFilter,
+      sort: pendingSortBy,
+    });
+
+    if (pendingSearch) {
+      params.set("search", pendingSearch);
+    }
+
+    (async () => {
+      try {
+        const res = await fetch(`/api/admin/reportproduk?${params.toString()}`, {
+          signal: controller.signal,
+          cache: "no-store",
+        });
+
+        if (res.ok) {
+          const data = await res.json();
+          setPendingProducts(Array.isArray(data.items) ? data.items : []);
+          if (data.pagination) {
+            setPendingPagination(data.pagination);
+            if (data.pagination.page !== pendingPage) {
+              setPendingPage(data.pagination.page);
+            }
+          }
+          if (typeof data.stats?.totalPending === "number") {
+            setPendingTotalCount(data.stats.totalPending);
+          }
+        }
+      } catch (error: unknown) {
+        if (error instanceof DOMException && error.name === "AbortError") return;
+        console.error("Gagal mengambil laporan produk baru:", error);
+      } finally {
+        if (!controller.signal.aborted) {
+          setSettledPendingQueryKey(pendingQueryKey);
+        }
+      }
+    })();
+
+    return () => controller.abort();
+  }, [
+    isAuthorized,
+    pendingPage,
+    pendingSearch,
+    pendingTypeFilter,
+    pendingSortBy,
+    refreshNonce,
+    pendingQueryKey,
+  ]);
 
   // POLLING RINGAN SETIAP 5 DETIK (HANYA SAAT TAB BROWSER AKTIF)
   useEffect(() => {
@@ -552,10 +689,72 @@ export default function AdminReportBahan() {
     }
   };
 
+  const handleTogglePendingClaim = async (
+    id: string,
+    currentClaim: string | null | undefined
+  ) => {
+    if (authState.isViewer) return;
+
+    const action = currentClaim ? "unclaim" : "claim";
+    if (currentClaim && currentClaim !== authState.adminName && action === "claim") {
+      if (!window.confirm(`Produk ini sedang dicek oleh ${currentClaim}. Ambil alih?`)) {
+        return;
+      }
+    }
+
+    try {
+      const res = await fetch("/api/admin/reportproduk", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ id, action, adminName: authState.adminName }),
+      });
+
+      if (res.ok) {
+        setPendingProducts((prev) =>
+          prev.map((item) =>
+            item.id === id
+              ? { ...item, analyzedBy: action === "claim" ? authState.adminName : null }
+              : item
+          )
+        );
+      }
+    } catch (error) {
+      console.error("Gagal update status cek produk:", error);
+    }
+  };
+
+  const handleDeletePendingProduct = async (id: string, namaProduk: string) => {
+    if (authState.isViewer) return;
+
+    if (!window.confirm(`Abaikan dan hapus produk "${namaProduk}" dari antrean tinjauan?`)) {
+      return;
+    }
+
+    try {
+      const res = await fetch(`/api/admin/reportproduk?id=${encodeURIComponent(id)}`, {
+        method: "DELETE",
+      });
+      if (res.ok) {
+        setPreviewPendingProduct((prev) => (prev?.id === id ? null : prev));
+        setRefreshNonce((n) => n + 1);
+      }
+    } catch {
+      alert("Terjadi kesalahan saat menghapus antrean produk.");
+    }
+  };
+
   const handleClearSearch = () => {
     setSearchQuery("");
     setDebouncedSearch("");
     setCurrentPage(1);
+    setPendingPage(1);
+  };
+
+  const handleResetPendingFilters = () => {
+    setSearchQuery("");
+    setDebouncedSearch("");
+    setPendingTypeFilter("ALL");
+    setPendingPage(1);
   };
 
   const isSearchPending = searchQuery !== debouncedSearch;
@@ -570,6 +769,19 @@ export default function AdminReportBahan() {
   const pageNumbers = getPaginationRange(
     unknownPagination.page,
     unknownPagination.totalPages
+  );
+
+  const pendingStartItem =
+    pendingPagination.totalItems === 0
+      ? 0
+      : (pendingPagination.page - 1) * pendingPagination.limit + 1;
+  const pendingEndItem = Math.min(
+    pendingPagination.page * pendingPagination.limit,
+    pendingPagination.totalItems
+  );
+  const pendingPageNumbers = getPaginationRange(
+    pendingPagination.page,
+    pendingPagination.totalPages
   );
 
   if (authState.status === "denied") {
@@ -695,6 +907,99 @@ export default function AdminReportBahan() {
         )}
       </AnimatePresence>
 
+      {/* POP-UP MODAL PREVIEW KOMPOSISI PRODUK BARU */}
+      <AnimatePresence>
+        {previewPendingProduct && (
+          <div
+            className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm"
+            onClick={() => setPreviewPendingProduct(null)}
+          >
+            <motion.div
+              initial={{ opacity: 0, scale: 0.95, y: 10 }}
+              animate={{ opacity: 1, scale: 1, y: 0 }}
+              exit={{ opacity: 0, scale: 0.95, y: 10 }}
+              className="bg-white dark:bg-slate-900 rounded-3xl p-6 md:p-8 max-w-2xl w-full shadow-2xl border border-slate-100 dark:border-slate-800 max-h-[85vh] flex flex-col"
+              onClick={(e) => e.stopPropagation()}
+            >
+              <div className="flex justify-between items-start gap-4 mb-5 shrink-0">
+                <div className="min-w-0">
+                  <div className="flex flex-wrap items-center gap-2 mb-1.5">
+                    <span
+                      className={`text-[10px] font-black px-2.5 py-0.5 rounded-full border ${
+                        PRODUCT_TYPE_META[previewPendingProduct.tipeProduk].badgeClass
+                      }`}
+                    >
+                      {PRODUCT_TYPE_META[previewPendingProduct.tipeProduk].label}
+                    </span>
+                    <span className="text-[10px] font-black px-2.5 py-0.5 rounded-full bg-blue-100 dark:bg-blue-950/60 text-blue-700 dark:text-blue-300 border border-blue-200 dark:border-blue-800">
+                      {previewPendingProduct.reportCount}x Dianalisis
+                    </span>
+                    <span className="text-[10px] font-bold text-slate-400">
+                      {previewPendingProduct.ingredientCount} bahan terdeteksi
+                    </span>
+                  </div>
+                  <h4 className="font-black text-xl text-slate-900 dark:text-slate-100 tracking-tight break-words">
+                    {previewPendingProduct.namaProduk}
+                  </h4>
+                  <span className="text-[10px] font-bold uppercase tracking-widest text-slate-500 dark:text-slate-400 mt-1 block">
+                    Pertama dilaporkan:{" "}
+                    {new Date(previewPendingProduct.createdAt).toLocaleDateString("id-ID")}
+                  </span>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setPreviewPendingProduct(null)}
+                  className="w-8 h-8 shrink-0 flex items-center justify-center bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400 hover:bg-slate-200 dark:hover:bg-slate-700 rounded-full transition-colors font-bold"
+                >
+                  ✕
+                </button>
+              </div>
+
+              <div className="overflow-y-auto pr-1 mb-6 flex-1">
+                <p className="text-[11px] font-extrabold uppercase tracking-wider text-slate-400 dark:text-slate-500 mb-2">
+                  Daftar Komposisi Asli dari Analisis Pengguna
+                </p>
+                <div className="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700 text-xs sm:text-sm font-medium text-slate-700 dark:text-slate-200 leading-relaxed whitespace-pre-wrap break-words">
+                  {previewPendingProduct.komposisiAsli}
+                </div>
+              </div>
+
+              <div className="flex flex-wrap gap-3 shrink-0 pt-4 border-t border-slate-100 dark:border-slate-800 mt-auto">
+                {!authState.isViewer && (
+                  <button
+                    type="button"
+                    onClick={() =>
+                      handleDeletePendingProduct(
+                        previewPendingProduct.id,
+                        previewPendingProduct.namaProduk
+                      )
+                    }
+                    className="flex-1 py-3 px-4 bg-white dark:bg-slate-900 hover:bg-red-50 dark:hover:bg-red-950/30 text-slate-600 dark:text-slate-300 hover:text-red-600 dark:hover:text-red-400 text-xs font-bold rounded-xl border border-slate-200 dark:border-slate-700 transition-colors shadow-sm active:scale-95"
+                  >
+                    🗑️ Abaikan Produk
+                  </button>
+                )}
+
+                {authState.canManageKatalog && (
+                  <Link
+                    href={`/admin/products/create?pendingProductId=${encodeURIComponent(previewPendingProduct.id)}`}
+                    className="flex-1 py-3 px-4 bg-slate-900 dark:bg-indigo-600 hover:bg-black dark:hover:bg-indigo-700 text-white text-xs font-bold rounded-xl text-center transition-colors shadow-sm active:scale-95 flex items-center justify-center gap-1.5"
+                  >
+                    <span>✨</span> Tambah ke Katalog
+                  </Link>
+                )}
+
+                {authState.isViewer && !authState.canManageKatalog && (
+                  <div className="flex-1 py-3 text-center text-xs font-bold text-slate-400 italic bg-slate-50 dark:bg-slate-950 rounded-xl border border-slate-100 dark:border-slate-800">
+                    Mode Pemantau: Aksi dinonaktifkan
+                  </div>
+                )}
+              </div>
+            </motion.div>
+          </div>
+        )}
+      </AnimatePresence>
+
       <div className="max-w-7xl mx-auto space-y-8 relative z-10">
         {/* Header Admin */}
         <AdminHeader
@@ -705,7 +1010,7 @@ export default function AdminReportBahan() {
           subtitle="Kelola antrean pelaporan bahan untuk AI."
         />
 
-        {/* Menu Navigasi (Dengan 2 Lencana Real-time) */}
+        {/* Menu Navigasi (Dengan 3 Lencana Real-time) */}
         <motion.div
           initial={{ opacity: 0, y: -10 }}
           animate={{ opacity: 1, y: 0 }}
@@ -723,16 +1028,22 @@ export default function AdminReportBahan() {
             <span>❓ Pusat Tinjauan</span>
             <div className="flex gap-1 ml-1">
               <span
-                title="Laporan Sistem"
+                title="Laporan Sistem (Bahan Asing)"
                 className="bg-slate-700 text-white text-[10px] px-2 py-0.5 rounded-md transition-all duration-300"
               >
                 🤖 {stats.unknownCount}
               </span>
               <span
-                title="Laporan Pengguna"
+                title="Laporan Pengguna (Keluhan Bahan)"
                 className="bg-rose-500 text-white text-[10px] px-2 py-0.5 rounded-md transition-all duration-300"
               >
                 👤 {stats.mismatchGroupCount}
+              </span>
+              <span
+                title="Antrean Produk Baru"
+                className="bg-blue-600 text-white text-[10px] px-2 py-0.5 rounded-md transition-all duration-300"
+              >
+                🛒 {pendingTotalCount}
               </span>
             </div>
           </div>
@@ -829,6 +1140,22 @@ export default function AdminReportBahan() {
                 )}
               </button>
 
+              <button
+                onClick={() => setActiveTab("PRODUCT")}
+                className={`pb-2 px-2 text-sm font-bold transition-all flex items-center gap-2 border-b-2 ${
+                  activeTab === "PRODUCT"
+                    ? "border-slate-900 dark:border-slate-100 text-slate-900 dark:text-slate-100"
+                    : "border-transparent text-slate-400 hover:text-slate-600"
+                }`}
+              >
+                🛒 Produk Baru
+                {pendingTotalCount > 0 && (
+                  <span className="bg-blue-100 dark:bg-blue-950/60 text-blue-700 dark:text-blue-300 px-2 py-0.5 rounded-md text-[10px] transition-all">
+                    {pendingTotalCount}
+                  </span>
+                )}
+              </button>
+
               {(authState.isSuperAdmin || authState.adminRole === "ADMIN") && (
                 <Link
                   href="/admin/reportbahan/bugreportuser"
@@ -858,11 +1185,49 @@ export default function AdminReportBahan() {
                 </select>
               )}
 
+              {activeTab === "PRODUCT" && (
+                <>
+                  <select
+                    aria-label="Filter tipe produk baru"
+                    value={pendingTypeFilter}
+                    onChange={(e) => {
+                      setPendingTypeFilter(e.target.value);
+                      setPendingPage(1);
+                    }}
+                    className="px-3 py-2 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-xs font-bold text-slate-700 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-indigo-500 cursor-pointer"
+                  >
+                    <option value="ALL">📦 Semua Tipe</option>
+                    <option value="FACEWASH">🫧 Facewash</option>
+                    <option value="MOISTURIZER">💧 Moisturizer</option>
+                    <option value="SUNSCREEN">☀️ Sunscreen</option>
+                  </select>
+
+                  <select
+                    aria-label="Urutkan produk baru"
+                    value={pendingSortBy}
+                    onChange={(e) => {
+                      setPendingSortBy(e.target.value);
+                      setPendingPage(1);
+                    }}
+                    className="px-3 py-2 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-xs font-bold text-slate-700 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-indigo-500 cursor-pointer"
+                  >
+                    <option value="MOST_REPORTED">🔥 Paling Sering Dianalisis</option>
+                    <option value="NEWEST">⏳ Terbaru</option>
+                    <option value="OLDEST">🕰️ Terlama</option>
+                    <option value="A_Z">🔤 Abjad A - Z</option>
+                  </select>
+                </>
+              )}
+
               <div className="relative w-full sm:w-72">
                 <input
                   type="text"
                   placeholder={
-                    activeTab === "SYSTEM" ? "Cari bahan asing..." : "Cari bahan atau keluhan..."
+                    activeTab === "SYSTEM"
+                      ? "Cari bahan asing..."
+                      : activeTab === "PRODUCT"
+                        ? "Cari nama produk baru..."
+                        : "Cari bahan atau keluhan..."
                   }
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
@@ -1531,6 +1896,289 @@ export default function AdminReportBahan() {
                         </motion.tbody>
                       </table>
                     </div>
+                  )}
+                </motion.div>
+              )}
+
+              {activeTab === "PRODUCT" && (
+                <motion.div
+                  initial={{ opacity: 0 }}
+                  animate={{ opacity: 1 }}
+                  transition={{ duration: 0.3 }}
+                >
+                  <div className="flex items-center justify-between gap-3 mb-6">
+                    <p className="text-sm text-slate-500 dark:text-slate-400 font-medium">
+                      Produk baru yang dianalisis pengguna tetapi belum terdaftar di Katalog Produk.
+                    </p>
+                    {isFetchingPending && (
+                      <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold bg-indigo-50 dark:bg-indigo-950/60 text-indigo-600 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-800 shrink-0">
+                        <span className="w-2.5 h-2.5 border-2 border-indigo-600 dark:border-indigo-400 border-t-transparent rounded-full animate-spin"></span>
+                        Memuat...
+                      </span>
+                    )}
+                  </div>
+
+                  {pendingTotalCount === 0 ? (
+                    <div className="text-center py-20 bg-slate-50 dark:bg-slate-950/50 rounded-2xl border border-dashed border-slate-200 dark:border-slate-800">
+                      <span className="text-4xl block mb-4 opacity-50">🛒</span>
+                      <p className="text-slate-700 dark:text-slate-200 font-bold text-lg mb-1">
+                        Antrean Produk Bersih!
+                      </p>
+                      <p className="text-slate-500 dark:text-slate-400 text-sm font-medium">
+                        Belum ada produk baru dari analisis pengguna yang perlu ditinjau.
+                      </p>
+                    </div>
+                  ) : pendingProducts.length === 0 ? (
+                    <div className="text-center py-20 bg-slate-50 dark:bg-slate-950/50 rounded-2xl border border-dashed border-slate-200 dark:border-slate-800 space-y-3">
+                      <span className="text-4xl block opacity-50">🔍</span>
+                      <p className="text-slate-500 dark:text-slate-400 text-sm font-medium">
+                        Tidak ada produk baru yang cocok dengan filter atau pencarian saat ini.
+                      </p>
+                      <button
+                        type="button"
+                        onClick={handleResetPendingFilters}
+                        className="px-4 py-2 text-xs font-bold rounded-lg bg-slate-900 dark:bg-slate-700 text-white hover:bg-black dark:hover:bg-slate-600 transition-colors"
+                      >
+                        Reset Filter &amp; Pencarian
+                      </button>
+                    </div>
+                  ) : (
+                    <>
+                      <div
+                        className={`overflow-x-auto rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm transition-opacity duration-200 ${
+                          isFetchingPending ? "opacity-60 pointer-events-none" : "opacity-100"
+                        }`}
+                      >
+                        <table className="w-full text-left text-sm text-slate-700 dark:text-slate-300">
+                          <thead className="bg-slate-100 dark:bg-slate-800/80 text-slate-600 dark:text-slate-400 font-bold border-b border-slate-200 dark:border-slate-800">
+                            <tr>
+                              <th className="p-4 whitespace-nowrap">Nama Produk</th>
+                              <th className="p-4 whitespace-nowrap">Klasifikasi</th>
+                              <th className="p-4 whitespace-nowrap">Komposisi</th>
+                              <th className="p-4 text-center whitespace-nowrap">Frekuensi</th>
+                              <th className="p-4 whitespace-nowrap">Pertama Masuk</th>
+                              <th className="p-4 text-right whitespace-nowrap">Tindakan Admin</th>
+                            </tr>
+                          </thead>
+                          <motion.tbody
+                            key={`${pendingPagination.page}-${pendingSearch}-${pendingTypeFilter}-${pendingSortBy}`}
+                            variants={containerVariants}
+                            initial="hidden"
+                            animate="visible"
+                            className="divide-y divide-slate-100 dark:divide-slate-800 bg-white dark:bg-slate-900"
+                          >
+                            {pendingProducts.map((item) => {
+                              const isClaimedByMe = item.analyzedBy === authState.adminName;
+                              const isClaimedByOther =
+                                Boolean(item.analyzedBy) && item.analyzedBy !== authState.adminName;
+                              const typeMeta = PRODUCT_TYPE_META[item.tipeProduk];
+
+                              return (
+                                <motion.tr
+                                  variants={itemVariants}
+                                  key={item.id}
+                                  className={`transition-colors group relative ${
+                                    isClaimedByMe
+                                      ? "bg-emerald-50 dark:bg-emerald-950/30 border-l-4 border-l-emerald-500"
+                                      : isClaimedByOther
+                                        ? "bg-slate-100 dark:bg-slate-800/50 grayscale-[0.5]"
+                                        : "hover:bg-blue-50/30 dark:hover:bg-slate-800/50"
+                                  }`}
+                                >
+                                  <td className="p-4 max-w-[260px]">
+                                    <div className="flex flex-col items-start">
+                                      <span
+                                        className={`font-black text-base leading-snug break-words ${
+                                          isClaimedByOther
+                                            ? "text-slate-400"
+                                            : "text-slate-900 dark:text-slate-100"
+                                        }`}
+                                      >
+                                        {item.namaProduk}
+                                      </span>
+                                      {item.analyzedBy && (
+                                        <span
+                                          className={`text-[10px] font-black mt-1 inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md w-fit shadow-sm border ${
+                                            isClaimedByMe
+                                              ? "bg-emerald-100 text-emerald-700 border-emerald-300"
+                                              : "bg-slate-200 text-slate-600 border-slate-300"
+                                          }`}
+                                        >
+                                          <span
+                                            className={`w-1.5 h-1.5 rounded-full ${
+                                              isClaimedByMe
+                                                ? "bg-emerald-500 animate-pulse"
+                                                : "bg-slate-400"
+                                            }`}
+                                          ></span>
+                                          {isClaimedByMe
+                                            ? "Sedang Anda Cek"
+                                            : `Di Cek: ${item.analyzedBy}`}
+                                        </span>
+                                      )}
+                                    </div>
+                                  </td>
+                                  <td className="p-4 whitespace-nowrap">
+                                    <span
+                                      className={`inline-block text-[11px] font-black px-2.5 py-1 rounded-full border ${typeMeta.badgeClass}`}
+                                    >
+                                      {typeMeta.label}
+                                    </span>
+                                  </td>
+                                  <td className="p-4 whitespace-nowrap">
+                                    <div className="flex items-center gap-2">
+                                      <span className="text-xs font-bold text-slate-600 dark:text-slate-300">
+                                        {item.ingredientCount} bahan
+                                      </span>
+                                      <button
+                                        type="button"
+                                        onClick={() => setPreviewPendingProduct(item)}
+                                        className="text-[11px] font-bold px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-blue-100 dark:hover:bg-blue-950/60 hover:text-blue-700 dark:hover:text-blue-300 border border-slate-200 dark:border-slate-700 transition-colors"
+                                      >
+                                        👁️ Lihat
+                                      </button>
+                                    </div>
+                                  </td>
+                                  <td className="p-4 text-center whitespace-nowrap">
+                                    <span className="inline-block bg-blue-100 dark:bg-blue-950/60 text-blue-800 dark:text-blue-300 px-3 py-1 rounded-full font-black text-xs border border-blue-200 dark:border-blue-800 shadow-sm">
+                                      {item.reportCount}x Dianalisis
+                                    </span>
+                                  </td>
+                                  <td className="p-4 text-slate-500 dark:text-slate-400 font-medium text-xs whitespace-nowrap">
+                                    {new Date(item.createdAt).toLocaleDateString("id-ID")}
+                                  </td>
+                                  <td className="p-4 text-right whitespace-nowrap">
+                                    <div className="flex items-center justify-end gap-2.5 opacity-85 group-hover:opacity-100 transition-opacity">
+                                      {!authState.isViewer && (
+                                        <button
+                                          type="button"
+                                          onClick={() =>
+                                            handleTogglePendingClaim(item.id, item.analyzedBy)
+                                          }
+                                          disabled={isClaimedByOther}
+                                          className={`text-[10px] font-bold px-3 py-1.5 rounded-lg border transition-all ${
+                                            isClaimedByMe
+                                              ? "bg-emerald-600 text-white border-emerald-700 shadow-sm hover:bg-emerald-700"
+                                              : "bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 border-slate-300 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800 shadow-sm"
+                                          } disabled:opacity-30`}
+                                          title={
+                                            isClaimedByMe
+                                              ? "Selesai Pengecekan"
+                                              : "Tandai Sedang Anda Cek"
+                                          }
+                                        >
+                                          {isClaimedByMe ? "✓ Selesai" : "⏳ Cek Produk"}
+                                        </button>
+                                      )}
+
+                                      {!authState.isViewer ? (
+                                        <button
+                                          type="button"
+                                          onClick={() =>
+                                            handleDeletePendingProduct(item.id, item.namaProduk)
+                                          }
+                                          className="text-slate-400 hover:text-red-600 font-bold text-xs px-2 py-1"
+                                        >
+                                          🗑️ Abaikan
+                                        </button>
+                                      ) : (
+                                        <span className="text-[10px] font-bold text-slate-400 italic mr-2">
+                                          Hanya Pantau
+                                        </span>
+                                      )}
+
+                                      {authState.canManageKatalog && (
+                                        <Link
+                                          href={`/admin/products/create?pendingProductId=${encodeURIComponent(item.id)}`}
+                                          className="bg-black dark:bg-indigo-600 text-white px-3.5 py-2 rounded-xl text-xs font-bold hover:bg-slate-800 dark:hover:bg-indigo-700 shadow-sm active:scale-95 flex items-center gap-1.5"
+                                        >
+                                          <span>✨</span> Tambah ke Katalog
+                                        </Link>
+                                      )}
+                                    </div>
+                                  </td>
+                                </motion.tr>
+                              );
+                            })}
+                          </motion.tbody>
+                        </table>
+                      </div>
+
+                      {/* KONTROL PAGINASI TABEL PRODUK BARU */}
+                      <div className="mt-6 flex flex-col sm:flex-row items-center justify-between gap-4 pt-4 border-t border-slate-200 dark:border-slate-800">
+                        <p className="text-xs font-semibold text-slate-500 dark:text-slate-400">
+                          Menampilkan{" "}
+                          <span className="font-bold text-slate-800 dark:text-slate-200">
+                            {pendingStartItem}–{pendingEndItem}
+                          </span>{" "}
+                          dari{" "}
+                          <span className="font-bold text-slate-800 dark:text-slate-200">
+                            {pendingPagination.totalItems}
+                          </span>{" "}
+                          produk baru{" "}
+                          <span className="text-slate-400 dark:text-slate-500">
+                            (Halaman {pendingPagination.page} / {pendingPagination.totalPages})
+                          </span>
+                        </p>
+
+                        {pendingPagination.totalPages > 1 && (
+                          <div className="flex flex-wrap items-center justify-center gap-1.5">
+                            <button
+                              type="button"
+                              disabled={pendingPagination.page <= 1 || isFetchingPending}
+                              onClick={() => setPendingPage((p) => Math.max(1, p - 1))}
+                              className="px-3 py-1.5 rounded-lg text-xs font-bold border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-700 disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
+                            >
+                              ‹ Sebelumnya
+                            </button>
+
+                            {pendingPageNumbers.map((entry, idx) =>
+                              entry === "ellipsis" ? (
+                                <span
+                                  key={`pending-ellipsis-${idx}`}
+                                  className="px-2 py-1.5 text-xs font-bold text-slate-400 dark:text-slate-500 select-none"
+                                >
+                                  ...
+                                </span>
+                              ) : (
+                                <button
+                                  key={entry}
+                                  type="button"
+                                  disabled={isFetchingPending}
+                                  onClick={() => setPendingPage(entry)}
+                                  aria-current={
+                                    entry === pendingPagination.page ? "page" : undefined
+                                  }
+                                  className={`min-w-[34px] px-2.5 py-1.5 rounded-lg text-xs font-bold border transition-colors ${
+                                    entry === pendingPagination.page
+                                      ? "bg-slate-900 dark:bg-indigo-600 text-white border-slate-900 dark:border-indigo-600 shadow-sm"
+                                      : "bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-300 border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-700"
+                                  } disabled:cursor-not-allowed`}
+                                >
+                                  {entry}
+                                </button>
+                              )
+                            )}
+
+                            <button
+                              type="button"
+                              disabled={
+                                pendingPagination.page >= pendingPagination.totalPages ||
+                                isFetchingPending
+                              }
+                              onClick={() =>
+                                setPendingPage((p) =>
+                                  Math.min(pendingPagination.totalPages, p + 1)
+                                )
+                              }
+                              className="px-3 py-1.5 rounded-lg text-xs font-bold border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-700 disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
+                            >
+                              Berikutnya ›
+                            </button>
+                          </div>
+                        )}
+                      </div>
+                    </>
                   )}
                 </motion.div>
               )}

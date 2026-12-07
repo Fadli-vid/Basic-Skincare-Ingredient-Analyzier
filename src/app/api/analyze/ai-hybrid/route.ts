@@ -9,6 +9,7 @@ import { GoogleGenerativeAI } from "@google/generative-ai";
 import OpenAI from "openai";
 import { runScoringEngine, UserProfile, ProductInput, EngineResult, FlagDetail } from "../perhitunganlogic/scoringEngine";
 import { getSubscriptionConfig } from "@/lib/config";
+import { recordUnknownProductIfNeeded } from "@/lib/unknownProductRecorder";
 
 const genAI = new GoogleGenerativeAI(process.env.GEMINI_API_KEY || "");
 
@@ -295,7 +296,7 @@ export async function POST(req: Request) {
     }
 
     const userId = (session.user as any).id;
-    const { productName, productType, ingredients } = await req.json();
+    const { productName, productType, ingredients, productId } = await req.json();
 
     if (!ingredients) {
       return NextResponse.json({ message: "Komposisi (ingredients) tidak boleh kosong." }, { status: 400 });
@@ -955,10 +956,19 @@ Kembalikan HANYA JSON valid tanpa markdown code block:
       recommendations: [aiResult?.rekomendasiAkhir || "Lakukan patch test selama 3 hari sebelum pemakaian rutin."]
     };
 
+    // Catat produk baru ke antrean Pusat Tinjauan Produk (non-blocking) & tautkan productId bila ada di katalog
+    const resolvedProductId = await recordUnknownProductIfNeeded({
+      productId,
+      productName,
+      productType,
+      ingredients,
+    });
+
     // Simpan ke History
     const savedHistory = await prisma.analysisHistory.create({
       data: {
         userId,
+        productId: resolvedProductId,
         productName: productName || "Produk Analisis",
         productType,
         ingredientsInput: ingredients,

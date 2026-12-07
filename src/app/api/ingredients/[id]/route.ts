@@ -1,6 +1,7 @@
 // src/app/api/ingredients/[id]/route.ts
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
+import { linkIngredientToExistingProducts } from "@/lib/ingredientMatcher";
 
 // ========================================================
 // 1. GET: Mengambil 1 bahan spesifik untuk halaman Edit
@@ -52,10 +53,18 @@ export async function PUT(req: Request, { params }: { params: Promise<{ id: stri
       },
     });
 
+    // Auto-link jika nama atau alias bahan yang baru diperbarui cocok dengan produk eksisting
+    let linkedProductsCount = 0;
+    try {
+      linkedProductsCount = await linkIngredientToExistingProducts(updatedIngredient.id);
+    } catch (linkError) {
+      console.error("[Auto-Link Edit Bahan] Gagal menautkan ke produk eksisting:", linkError);
+    }
+
     await prisma.aiHybridCache.deleteMany({});
     console.log("[Invalidasi Cache] Seluruh cache AI-Hybrid dikosongkan karena edit bahan.");
 
-    return NextResponse.json(updatedIngredient, { status: 200 });
+    return NextResponse.json({ ...updatedIngredient, linkedProductsCount }, { status: 200 });
   } catch (error) {
     console.error("PUT Error:", error);
     return NextResponse.json({ message: "Gagal mengupdate bahan" }, { status: 500 });

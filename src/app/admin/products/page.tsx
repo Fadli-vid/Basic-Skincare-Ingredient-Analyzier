@@ -21,6 +21,8 @@ interface Product {
   isPinKreator: boolean;
   targetSkinTypes: string | null;
   tagKhusus: string | null;
+  linkedIngredientCount?: number;
+  totalIngredientCount?: number;
 }
 
 interface PaginationMeta {
@@ -629,6 +631,7 @@ export default function AdminProductsDashboard() {
                     <tr>
                       <th className="p-4 whitespace-nowrap">Detail Produk</th>
                       <th className="p-4 whitespace-nowrap">Tipe Produk</th>
+                      <th className="p-4 whitespace-nowrap">Relasi Bahan</th>
                       <th className="p-4 whitespace-nowrap">Target Kulit &amp; Tag</th>
                       <th className="p-4 whitespace-nowrap">Tautan Afiliasi</th>
                       <th className="p-4 text-right whitespace-nowrap">Tindakan Admin</th>
@@ -688,6 +691,44 @@ export default function AdminProductsDashboard() {
                           <span className="inline-block bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 px-2.5 py-1 rounded-md font-bold text-[10px] uppercase tracking-widest border border-slate-200 dark:border-slate-700">
                             {product.tipeProduk}
                           </span>
+                        </td>
+                        <td className="p-4 whitespace-nowrap">
+                          {(() => {
+                            const linked = product.linkedIngredientCount ?? 0;
+                            const total = product.totalIngredientCount ?? 0;
+                            if (total === 0) {
+                              return (
+                                <span className="inline-flex items-center px-2.5 py-1 rounded-full text-[10px] font-bold bg-slate-100 dark:bg-slate-800 text-slate-400 dark:text-slate-500 border border-slate-200 dark:border-slate-700">
+                                  Belum ada bahan
+                                </span>
+                              );
+                            }
+                            const isComplete = linked >= total;
+                            const missing = Math.max(0, total - linked);
+                            return (
+                              <div className="flex flex-col items-start gap-1">
+                                <span
+                                  title={
+                                    isComplete
+                                      ? "Seluruh komposisi terhubung dengan Kamus Bahan"
+                                      : `${missing} bahan belum terhubung dengan Kamus Bahan`
+                                  }
+                                  className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-black border shadow-sm ${
+                                    isComplete
+                                      ? "bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 border-emerald-200 dark:border-emerald-800"
+                                      : "bg-amber-50 dark:bg-amber-950/60 text-amber-700 dark:text-amber-300 border-amber-200 dark:border-amber-800"
+                                  }`}
+                                >
+                                  🔗 {linked}/{total} bahan
+                                </span>
+                                {!isComplete && (
+                                  <span className="text-[10px] font-semibold text-amber-600 dark:text-amber-400">
+                                    {missing} belum di kamus
+                                  </span>
+                                )}
+                              </div>
+                            );
+                          })()}
                         </td>
                         <td className="p-4">
                           <div className="flex flex-col gap-1.5">

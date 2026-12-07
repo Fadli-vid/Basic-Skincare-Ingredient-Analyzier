@@ -21,6 +21,7 @@ interface Ingredient {
   isKeyActive: boolean;
   isVerified: boolean;
   hasAiContext: boolean;
+  productCount?: number;
 }
 
 interface PaginationMeta {
@@ -650,6 +651,7 @@ export default function AdminDashboard() {
                       <th className="p-4 whitespace-nowrap">Alias</th>
                       <th className="p-4 whitespace-nowrap">Kategori Logika</th>
                       <th className="p-4 whitespace-nowrap">Fungsi Utama</th>
+                      <th className="p-4 whitespace-nowrap text-center">Dipakai di</th>
                       <th className="p-4 whitespace-nowrap text-right sticky right-0 bg-slate-100 dark:bg-slate-800 shadow-[-4px_0_10px_rgba(0,0,0,0.03)] z-20">
                         Aksi
                       </th>
@@ -778,6 +780,24 @@ export default function AdminDashboard() {
                           >
                             {formatCategory(item.functionalCategory)}
                           </span>
+                        </td>
+
+                        <td className="p-4 text-center whitespace-nowrap">
+                          {(item.productCount ?? 0) > 0 ? (
+                            <span
+                              title={`Terhubung ke ${item.productCount} produk di katalog`}
+                              className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-black bg-indigo-50 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-800 shadow-sm"
+                            >
+                              🛒 {item.productCount} Produk
+                            </span>
+                          ) : (
+                            <span
+                              title="Belum digunakan pada produk katalog"
+                              className="inline-flex items-center px-2.5 py-1 rounded-full text-[10px] font-bold bg-slate-50 dark:bg-slate-800/60 text-slate-400 dark:text-slate-500 border border-slate-200 dark:border-slate-700"
+                            >
+                              0 Produk
+                            </span>
+                          )}
                         </td>
 
                         <td

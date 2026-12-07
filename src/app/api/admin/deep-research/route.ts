@@ -3,6 +3,7 @@ import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { GoogleGenerativeAI } from "@google/generative-ai";
 import { splitAliases } from "@/lib/splitAliases";
+import { linkIngredientToExistingProducts } from "@/lib/ingredientMatcher";
 import OpenAI from "openai";
 
 export const dynamic = "force-dynamic";
@@ -781,6 +782,15 @@ export async function POST(req: Request) {
                       data: { aliases: newAliasString },
                     });
 
+                    try {
+                      await linkIngredientToExistingProducts(existingEntry.id);
+                    } catch (linkErr) {
+                      console.warn(
+                        `[Deep Research] Gagal auto-link alias ke produk untuk "${nameConflict.inciName}":`,
+                        linkErr
+                      );
+                    }
+
                     sendEvent({
                       type: "alias_update",
                       name: ingredientName,
@@ -939,6 +949,7 @@ export async function POST(req: Request) {
                 isVerified: false, // Selalu false, admin harus review
               };
 
+              let savedIngredientId: string;
               if (forceUpdate) {
                 const existing = await prisma.ingredientDictionary.findUnique({ where: { name: finalName } });
                 if (existing) {
@@ -946,11 +957,24 @@ export async function POST(req: Request) {
                     where: { id: existing.id },
                     data: dataToSave,
                   });
+                  savedIngredientId = existing.id;
                 } else {
-                  await prisma.ingredientDictionary.create({ data: dataToSave });
+                  const created = await prisma.ingredientDictionary.create({ data: dataToSave });
+                  savedIngredientId = created.id;
                 }
               } else {
-                await prisma.ingredientDictionary.create({ data: dataToSave });
+                const created = await prisma.ingredientDictionary.create({ data: dataToSave });
+                savedIngredientId = created.id;
+              }
+
+              // Auto-link bahan baru/diperbarui ke produk katalog eksisting
+              try {
+                await linkIngredientToExistingProducts(savedIngredientId);
+              } catch (linkErr) {
+                console.warn(
+                  `[Deep Research] Gagal auto-link ke produk untuk "${finalName}":`,
+                  linkErr
+                );
               }
 
               // ========================================================

@@ -2,16 +2,61 @@
 import { NextResponse } from "next/server";
 import { IngredientType, Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
+import { linkIngredientToExistingProducts } from "@/lib/ingredientMatcher";
 
 // BARIS AJAIB: Memaksa Next.js selalu mengambil data terbaru dari database (Anti-Cache)
 export const dynamic = "force-dynamic"; 
 
 const VALID_INGREDIENT_TYPES = new Set<string>(Object.values(IngredientType));
 
-// 1. Mengambil data bahan (GET) — mendukung paginasi server-side saat ?page= atau ?limit= diberikan
+// 1. Mengambil data bahan (GET) — mendukung:
+//    - ?autocomplete=true&q=...&limit=8 (saran cepat untuk editor komposisi)
+//    - ?page=&limit= (paginasi server-side untuk dashboard admin)
+//    - tanpa query (array penuh untuk kompatibilitas mundur)
 export async function GET(req: Request) {
   try {
     const { searchParams } = new URL(req.url);
+
+    // Mode autocomplete cepat untuk editor komposisi produk
+    if (searchParams.get("autocomplete") === "true") {
+      const q = (searchParams.get("q") || "").trim();
+      const limit = Math.min(15, Math.max(1, Number.parseInt(searchParams.get("limit") || "8", 10) || 8));
+
+      if (q.length < 2) {
+        return NextResponse.json({ items: [] }, { status: 200 });
+      }
+
+      const items = await prisma.ingredientDictionary.findMany({
+        where: {
+          OR: [
+            { name: { contains: q, mode: "insensitive" } },
+            { aliases: { contains: q, mode: "insensitive" } },
+          ],
+        },
+        orderBy: [{ isKeyActive: "desc" }, { name: "asc" }],
+        take: limit * 2,
+        select: {
+          id: true,
+          name: true,
+          aliases: true,
+          type: true,
+          isKeyActive: true,
+          isVerified: true,
+        },
+      });
+
+      // Prioritaskan nama yang diawali dengan query agar saran lebih relevan
+      const qLower = q.toLowerCase();
+      items.sort((a, b) => {
+        const aStarts = a.name.toLowerCase().startsWith(qLower) ? 0 : 1;
+        const bStarts = b.name.toLowerCase().startsWith(qLower) ? 0 : 1;
+        if (aStarts !== bStarts) return aStarts - bStarts;
+        return a.name.localeCompare(b.name);
+      });
+
+      return NextResponse.json({ items: items.slice(0, limit) }, { status: 200 });
+    }
+
     const isPaginated = searchParams.has("page") || searchParams.has("limit");
 
     // Pertahankan respons array penuh untuk pemanggil lama (create, edit, reportbahan)
@@ -84,12 +129,18 @@ export async function GET(req: Request) {
               isKeyActive: true,
               isVerified: true,
               aiContext: true,
+              _count: {
+                select: {
+                  products: true,
+                },
+              },
             },
           });
 
-    const data = items.map(({ aiContext, ...rest }) => ({
+    const data = items.map(({ aiContext, _count, ...rest }) => ({
       ...rest,
       hasAiContext: Boolean(aiContext),
+      productCount: _count.products,
     }));
 
     return NextResponse.json(
@@ -157,11 +208,19 @@ export async function POST(req: Request) {
       },
     });
 
+    // Auto-link bahan baru ke produk katalog yang sudah mencantumkan bahan ini
+    let linkedProductsCount = 0;
+    try {
+      linkedProductsCount = await linkIngredientToExistingProducts(newIngredient.id);
+    } catch (linkError) {
+      console.error("[Auto-Link Bahan Baru] Gagal menautkan ke produk eksisting:", linkError);
+    }
+
     // Bersihkan seluruh cache AI-Hybrid karena kamus bahan berubah
     await prisma.aiHybridCache.deleteMany({});
     console.log("[Invalidasi Cache] Seluruh cache AI-Hybrid dikosongkan karena penambahan bahan baru.");
 
-    return NextResponse.json(newIngredient, { status: 201 });
+    return NextResponse.json({ ...newIngredient, linkedProductsCount }, { status: 201 });
   } catch (error: unknown) {
     console.error("POST Ingredient Error Detail:", error);
 

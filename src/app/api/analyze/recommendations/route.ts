@@ -1,87 +1,86 @@
 import { NextResponse } from "next/server";
+import { ProductType } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { runScoringEngine } from "../perhitunganlogic/scoringEngine";
+import {
+  buildIngredientMatchIndex,
+  resolveIngredientsFromText,
+} from "@/lib/ingredientMatcher";
 
 export const dynamic = "force-dynamic";
 
-function sanitize(text: string) {
-  const parts = text.replace(/[0-9]+%?/g, '').split(/[,;\n](?![^()]*\))/g);
-  return parts.map(i => i.replace(/[\(\)\[\]\{\}\*]/g, '').replace(/[\u200b\u200c\u200d\ufeff]/g, '').replace(/\u00a0/g, ' ').trim().toLowerCase()).filter(i => i.length > 2);
-}
+const VALID_PRODUCT_TYPES = new Set<string>(Object.values(ProductType));
 
-function levenshtein(a: string, b: string): number {
-  const matrix = [];
-  for (let i = 0; i <= b.length; i++) { matrix[i] = [i]; }
-  for (let j = 0; j <= a.length; j++) { matrix[0][j] = j; }
-  for (let i = 1; i <= b.length; i++) {
-    for (let j = 1; j <= a.length; j++) {
-      if (b.charAt(i - 1) === a.charAt(j - 1)) matrix[i][j] = matrix[i - 1][j - 1];
-      else matrix[i][j] = Math.min(matrix[i - 1][j - 1] + 1, Math.min(matrix[i][j - 1] + 1, matrix[i - 1][j] + 1));
-    }
-  }
-  return matrix[b.length][a.length];
-}
-
-function isFuzzyMatch(input: string, target: string): boolean {
-  if (input === target) return true;
-  if (input.length >= 5 && target.includes(input)) return true;
-  if (input.length >= 4 && target.length >= 4 && levenshtein(input, target) <= 2) return true;
-  return false;
-}
 export async function POST(req: Request) {
   try {
     const body = await req.json();
     const { ingredientsRaw, productType, userProfile } = body;
 
-    const [dictionary, catalogProductsData] = await Promise.all([
+    if (!ingredientsRaw || typeof ingredientsRaw !== "string") {
+      return NextResponse.json([], { status: 200 });
+    }
+
+    const normalizedType = String(productType || "").toUpperCase();
+    if (!VALID_PRODUCT_TYPES.has(normalizedType)) {
+      return NextResponse.json([], { status: 200 });
+    }
+
+    const [dictionary, catalogProducts] = await Promise.all([
       prisma.ingredientDictionary.findMany(),
       prisma.productCatalog.findMany({
-        include: { 
-          reviews: { 
+        where: {
+          tipeProduk: normalizedType as ProductType,
+        },
+        include: {
+          reviews: {
             where: { isDeleted: false },
-            include: { user: true } 
-          } 
-        }
-      })
+            include: { user: true },
+          },
+          ingredients: {
+            select: {
+              ingredient: {
+                select: {
+                  name: true,
+                },
+              },
+            },
+          },
+        },
+      }),
     ]);
 
-    const catalogProducts = catalogProductsData.filter(p => 
-      p.tipeProduk.toUpperCase() === productType.toUpperCase()
-    );
+    if (catalogProducts.length === 0) {
+      return NextResponse.json([], { status: 200 });
+    }
 
-    const userRawList = sanitize(ingredientsRaw);
-    const userStandardizedNames = new Set<string>();
-
-    userRawList.forEach(raw => {
-      const match = dictionary.find(d => 
-        isFuzzyMatch(raw, d.name) || (d.aliases && d.aliases.split(',').some(a => isFuzzyMatch(raw, a.trim().toLowerCase())))
-      );
-      if (match) userStandardizedNames.add(match.name);
-    });
-
-    const userListArray = Array.from(userStandardizedNames);
+    // Bangun indeks kamus satu kali untuk resolusi bahan input pengguna
+    const matchIndex = buildIngredientMatchIndex(dictionary);
+    const userResolved = resolveIngredientsFromText(ingredientsRaw, matchIndex);
+    const userListArray = userResolved.matched.map((item) => item.inciName);
     const userBahanCount = userListArray.length;
 
     if (userBahanCount === 0) return NextResponse.json([], { status: 200 });
 
     const recommendations = catalogProducts.map((product) => {
-      const productRawList = sanitize(product.komposisiAsli);
-      const productStandardizedNames = new Set<string>();
+      const { ingredients: linkedIngredients, ...productBase } = product;
 
-      productRawList.forEach(raw => {
-        const match = dictionary.find(d => 
-          isFuzzyMatch(raw, d.name) || (d.aliases && d.aliases.split(',').some(a => isFuzzyMatch(raw, a.trim().toLowerCase())))
-        );
-        if (match) productStandardizedNames.add(match.name);
-      });
+      // Gunakan relasi ProductIngredient (O(1)) dengan fallback ke komposisiAsli jika belum terhubung
+      const productStandardizedNames =
+        linkedIngredients.length > 0
+          ? new Set(linkedIngredients.map((item) => item.ingredient.name))
+          : new Set(
+              resolveIngredientsFromText(product.komposisiAsli, matchIndex).matched.map(
+                (item) => item.inciName
+              )
+            );
 
       const productBahanCount = productStandardizedNames.size;
 
       // === SIMILARITY V2: dengan penalti bahan berlebih ===
       let matchCount = 0;
-      userListArray.forEach(uName => {
+      for (const uName of userListArray) {
         if (productStandardizedNames.has(uName)) matchCount++;
-      });
+      }
 
       // Base similarity: berapa % bahan user yang tercakup di produk katalog
       const baseSimilarity = (matchCount / userBahanCount) * 100;
@@ -95,40 +94,48 @@ export async function POST(req: Request) {
       const sizeBonus = sizeDiff <= 3 ? 5 : 0;
 
       // Final similarity score (clamped 0-100)
-      const similarity = Math.max(0, Math.min(100, Math.round(baseSimilarity - excessPenalty + sizeBonus)));
+      const similarity = Math.max(
+        0,
+        Math.min(100, Math.round(baseSimilarity - excessPenalty + sizeBonus))
+      );
 
       // Scoring engine untuk matchScore & safetyScore
-      const analysis = runScoringEngine(userProfile, {
-        productName: product.namaProduk,
-        productType: product.tipeProduk as any,
-        ingredientsRaw: product.komposisiAsli
-      }, dictionary as any);
+      const analysis = runScoringEngine(
+        userProfile,
+        {
+          productName: productBase.namaProduk,
+          productType: productBase.tipeProduk,
+          ingredientsRaw: productBase.komposisiAsli,
+        },
+        dictionary
+      );
 
-      const avgRating = product.reviews.length > 0 
-        ? product.reviews.reduce((acc: number, r: any) => acc + r.rating, 0) / product.reviews.length 
-        : 0;
+      const avgRating =
+        productBase.reviews.length > 0
+          ? productBase.reviews.reduce((acc, r) => acc + r.rating, 0) /
+            productBase.reviews.length
+          : 0;
 
       return {
-        ...product,
+        ...productBase,
         similarity,
         matchScore: analysis.matchScore,
         safetyScore: analysis.safetyScore,
-        komposisiAsli: product.komposisiAsli,
-        reviews: product.reviews,
+        komposisiAsli: productBase.komposisiAsli,
+        reviews: productBase.reviews,
         rating: avgRating,
       };
     });
 
     // Kembalikan semua produk dalam kategori terpilih untuk diproses di tab UI (misal: Rating Tertinggi)
-    const finalResult = recommendations
-      .sort((a, b) => {
-        if (a.isPinKreator !== b.isPinKreator) return a.isPinKreator ? -1 : 1;
-        return b.similarity - a.similarity;
-      });
+    const finalResult = recommendations.sort((a, b) => {
+      if (a.isPinKreator !== b.isPinKreator) return a.isPinKreator ? -1 : 1;
+      return b.similarity - a.similarity;
+    });
 
     return NextResponse.json(finalResult, { status: 200 });
-
-  } catch (error: any) {
-    return NextResponse.json({ message: error.message }, { status: 500 });
+  } catch (error: unknown) {
+    const message = error instanceof Error ? error.message : "Gagal memuat rekomendasi";
+    return NextResponse.json({ message }, { status: 500 });
   }
 }

@@ -157,9 +157,14 @@ model AnalysisHistory {
   safetyScore      Int         
   aiResponse       Json        
   
-  isSaved          Boolean     @default(false) 
+  isSaved          Boolean         @default(false)
 
-  createdAt        DateTime    @default(now())
+  productId        String?
+  product          ProductCatalog? @relation(fields: [productId], references: [id], onDelete: SetNull)
+
+  createdAt        DateTime        @default(now())
+
+  @@index([productId])
 }
 
 model IngredientDictionary {
@@ -186,6 +191,8 @@ model IngredientDictionary {
   
   goodForSkinTypes     String?        
   targetFocus          String?        
+
+  products             ProductIngredient[]
 
   createdAt            DateTime           @default(now())
   updatedAt            DateTime           @updatedAt
@@ -231,6 +238,8 @@ model ProductCatalog {
   tagKhusus       String?         // Tag bebas: "fragrance-free,alcohol-free,vegan"
 
   reviews         ProductReview[] 
+  ingredients     ProductIngredient[]
+  analysisLogs    AnalysisHistory[]
 
   createdAt       DateTime        @default(now())
   updatedAt       DateTime        @updatedAt
@@ -412,4 +421,42 @@ model ElevenLabsVoice {
   note      String?  @db.Text
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
-}
+}
+
+
+// ==========================================
+// 14. PRODUCT-INGREDIENT RELATION & PENDING PRODUCT REVIEW
+// ==========================================
+
+model ProductIngredient {
+  id           String               @id @default(cuid())
+  productId    String
+  product      ProductCatalog       @relation(fields: [productId], references: [id], onDelete: Cascade)
+  ingredientId String
+  ingredient   IngredientDictionary @relation(fields: [ingredientId], references: [id], onDelete: Cascade)
+  orderIndex   Int                  // Urutan bahan pada label (0 = konsentrasi tertinggi)
+  rawName      String?              // Nama asli pada label jika berbeda dari nama INCI
+
+  createdAt    DateTime             @default(now())
+
+  @@unique([productId, ingredientId])
+  @@index([productId, orderIndex])
+  @@index([ingredientId])
+}
+
+model UnknownProduct {
+  id             String      @id @default(cuid())
+  normalizedName String      @unique // Lowercase + trim + normalisasi spasi untuk deduplikasi
+  namaProduk     String
+  tipeProduk     ProductType
+  komposisiAsli  String      @db.Text
+  reportCount    Int         @default(1)
+  isReviewed     Boolean     @default(false)
+  analyzedBy     String?
+  analyzedAt     DateTime?
+
+  createdAt      DateTime    @default(now())
+  updatedAt      DateTime    @updatedAt
+
+  @@index([isReviewed, reportCount])
+}

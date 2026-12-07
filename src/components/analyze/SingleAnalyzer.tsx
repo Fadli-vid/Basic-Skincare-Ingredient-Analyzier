@@ -25,6 +25,24 @@ const OcrMode = dynamic(() => import("./ocrmode"), {
   ssr: false,
 });
 
+interface ProductSuggestion {
+  id: string;
+  namaProduk: string;
+  tipeProduk: "FACEWASH" | "MOISTURIZER" | "SUNSCREEN";
+  thumbnailUrl: string;
+  komposisiAsli: string;
+  isPinKreator: boolean;
+  ingredientCount: number;
+}
+
+const PRODUCT_SEARCH_DEBOUNCE_MS = 500;
+
+const PRODUCT_TYPE_LABELS: Record<string, string> = {
+  FACEWASH: "💧 Face Wash",
+  MOISTURIZER: "✨ Moisturizer",
+  SUNSCREEN: "🌞 Sunscreen",
+};
+
 interface SingleAnalyzerProps {
   points?: number | null;
   onPointsChange?: (newPoints: number) => void;
@@ -50,6 +68,17 @@ export default function SingleAnalyzer({ points, onPointsChange }: SingleAnalyze
   const resultRef = useRef<HTMLDivElement>(null);
   const [isAiSummaryOpen, setIsAiSummaryOpen] = useState(false);
   const [isOcrOpen, setIsOcrOpen] = useState(false);
+
+  // Autocomplete Produk dari Katalog (Debounce 0.5 detik)
+  const productBoxRef = useRef<HTMLDivElement>(null);
+  const [selectedCatalogProduct, setSelectedCatalogProduct] = useState<{
+    id: string;
+    namaProduk: string;
+  } | null>(null);
+  const [productSuggestions, setProductSuggestions] = useState<ProductSuggestion[]>([]);
+  const [isSearchingProduct, setIsSearchingProduct] = useState(false);
+  const [isProductDropdownOpen, setIsProductDropdownOpen] = useState(false);
+  const [activeProductIdx, setActiveProductIdx] = useState(0);
 
   const handleGoToAiSummary = () => {
     setIsAiSummaryOpen(true);
@@ -147,7 +176,12 @@ export default function SingleAnalyzer({ points, onPointsChange }: SingleAnalyze
       const response = await fetch(endpoint, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ productName, productType, ingredients }),
+        body: JSON.stringify({
+          productName,
+          productType,
+          ingredients,
+          productId: selectedCatalogProduct?.id ?? null,
+        }),
       });
 
       if (!response.ok) {
@@ -194,9 +228,103 @@ export default function SingleAnalyzer({ points, onPointsChange }: SingleAnalyze
   // --- FUNGSI TAHAP 5: DIPANGGIL DARI DALAM JENDELA TIMBUL (MODAL) ---
   const handleAnalyzeThis = (ingText: string) => {
     setIngredients(ingText); // Masukkan komposisi produk dari modal ke dalam form utama
+    setSelectedCatalogProduct(null);
     setResult(null); // Tutup hasil lama
     setRecommendations([]); // Tutup rekomendasi lama
     window.scrollTo({ top: 0, behavior: 'smooth' }); // Gulir ke atas secara mulus
+  };
+
+  // Debounce pencarian rekomendasi produk (0.5 detik)
+  useEffect(() => {
+    const query = productName.trim();
+    const isExactSelected =
+      selectedCatalogProduct &&
+      selectedCatalogProduct.namaProduk.trim().toLowerCase() === query.toLowerCase();
+
+    if (!isProductDropdownOpen || query.length < 2 || isExactSelected) return;
+
+    const controller = new AbortController();
+    const timer = setTimeout(async () => {
+      setIsSearchingProduct(true);
+      try {
+        const res = await fetch(
+          `/api/products/search?q=${encodeURIComponent(query)}&limit=8`,
+          { signal: controller.signal, cache: "no-store" }
+        );
+        if (res.ok) {
+          const json = await res.json();
+          setProductSuggestions(Array.isArray(json.items) ? json.items : []);
+          setActiveProductIdx(0);
+        }
+      } catch (err: unknown) {
+        if (err instanceof DOMException && err.name === "AbortError") return;
+      } finally {
+        if (!controller.signal.aborted) {
+          setIsSearchingProduct(false);
+        }
+      }
+    }, PRODUCT_SEARCH_DEBOUNCE_MS);
+
+    return () => {
+      clearTimeout(timer);
+      controller.abort();
+    };
+  }, [productName, isProductDropdownOpen, selectedCatalogProduct]);
+
+  // Tutup dropdown saat klik di luar kotak input produk
+  useEffect(() => {
+    const handleOutside = (e: MouseEvent) => {
+      if (productBoxRef.current && !productBoxRef.current.contains(e.target as Node)) {
+        setIsProductDropdownOpen(false);
+      }
+    };
+    document.addEventListener("mousedown", handleOutside);
+    return () => document.removeEventListener("mousedown", handleOutside);
+  }, []);
+
+  const handleSelectCatalogProduct = (item: ProductSuggestion) => {
+    setSelectedCatalogProduct({ id: item.id, namaProduk: item.namaProduk });
+    setProductName(item.namaProduk);
+    setProductType(item.tipeProduk);
+    setIngredients(item.komposisiAsli);
+    setProductSuggestions([]);
+    setIsProductDropdownOpen(false);
+  };
+
+  const handleProductNameChange = (val: string) => {
+    setProductName(val);
+    setIsProductDropdownOpen(true);
+    if (
+      selectedCatalogProduct &&
+      val.trim().toLowerCase() !== selectedCatalogProduct.namaProduk.trim().toLowerCase()
+    ) {
+      setSelectedCatalogProduct(null);
+    }
+  };
+
+  const showProductSuggestions =
+    isProductDropdownOpen &&
+    productName.trim().length >= 2 &&
+    !selectedCatalogProduct &&
+    productSuggestions.length > 0;
+
+  const handleProductKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
+    if (!showProductSuggestions) return;
+    if (e.key === "ArrowDown") {
+      e.preventDefault();
+      setActiveProductIdx((prev) => (prev + 1) % productSuggestions.length);
+    } else if (e.key === "ArrowUp") {
+      e.preventDefault();
+      setActiveProductIdx(
+        (prev) => (prev - 1 + productSuggestions.length) % productSuggestions.length
+      );
+    } else if (e.key === "Enter") {
+      e.preventDefault();
+      const chosen = productSuggestions[activeProductIdx];
+      if (chosen) handleSelectCatalogProduct(chosen);
+    } else if (e.key === "Escape") {
+      setIsProductDropdownOpen(false);
+    }
   };
 
   // Debouncing penghitungan bahan agar pengetikan di desktop tidak lag
@@ -212,8 +340,10 @@ export default function SingleAnalyzer({ points, onPointsChange }: SingleAnalyze
       <div className="w-full max-w-5xl mx-auto space-y-8 pb-4">
         
         {/* === KOTAK FORMULIR === */}
-        <div className="bg-white dark:bg-slate-900 p-4 sm:p-6 md:p-10 rounded-[1.5rem] sm:rounded-[2rem] shadow-sm border border-slate-200 dark:border-slate-700 relative overflow-hidden">
-          <div className="absolute top-0 right-0 w-64 h-64 bg-slate-50 dark:bg-slate-800/40 rounded-full blur-3xl -z-10 -mr-20 -mt-20"></div>
+        <div className="bg-white dark:bg-slate-900 p-4 sm:p-6 md:p-10 rounded-[1.5rem] sm:rounded-[2rem] shadow-sm border border-slate-200 dark:border-slate-700 relative">
+          <div className="absolute inset-0 overflow-hidden rounded-[1.5rem] sm:rounded-[2rem] pointer-events-none">
+            <div className="absolute top-0 right-0 w-64 h-64 bg-slate-50 dark:bg-slate-800/40 rounded-full blur-3xl -mr-20 -mt-20"></div>
+          </div>
 
           <div className="flex flex-col gap-3 sm:gap-4 mb-5 sm:mb-8 border-b border-slate-100 dark:border-slate-800 pb-4 sm:pb-5">
             <div className="flex items-center gap-2.5 sm:gap-4">
@@ -255,9 +385,106 @@ export default function SingleAnalyzer({ points, onPointsChange }: SingleAnalyze
           
           <form onSubmit={handleAnalyze} className="space-y-5 sm:space-y-8 relative z-10">
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-8">
-              <div>
-                <label className="block text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-widest mb-3">Nama Produk <span className="text-slate-400 dark:text-slate-500 font-normal">(opsional)</span></label>
-                <input type="text" value={productName} onChange={(e) => setProductName(e.target.value)} placeholder="Contoh: laboré" className="w-full px-5 py-4 rounded-2xl border-2 border-slate-100 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 font-bold focus:bg-white dark:focus:bg-slate-800/90 focus:outline-none focus:border-slate-800 dark:focus:border-teal-500 transition-all text-sm shadow-sm" />
+              <div ref={productBoxRef} className="relative">
+                <label className="block text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-widest mb-3">
+                  Nama Produk <span className="text-slate-400 dark:text-slate-500 font-normal">(opsional)</span>
+                </label>
+                <div className="relative">
+                  <input
+                    type="text"
+                    value={productName}
+                    onChange={(e) => handleProductNameChange(e.target.value)}
+                    onFocus={() => setIsProductDropdownOpen(true)}
+                    onKeyDown={handleProductKeyDown}
+                    autoComplete="off"
+                    placeholder="Contoh: laboré (ketik untuk cari produk di katalog)"
+                    className="w-full px-5 pr-10 py-4 rounded-2xl border-2 border-slate-100 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 font-bold focus:bg-white dark:focus:bg-slate-800/90 focus:outline-none focus:border-slate-800 dark:focus:border-teal-500 transition-all text-sm shadow-sm"
+                  />
+                  {isSearchingProduct && !selectedCatalogProduct && (
+                    <span className="absolute right-4 top-1/2 -translate-y-1/2 w-4 h-4 border-2 border-teal-500 border-t-transparent rounded-full animate-spin" />
+                  )}
+                  {selectedCatalogProduct && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setSelectedCatalogProduct(null);
+                        setProductName("");
+                      }}
+                      title="Lepas pilihan produk katalog"
+                      aria-label="Lepas pilihan produk katalog"
+                      className="absolute right-3.5 top-1/2 -translate-y-1/2 w-6 h-6 flex items-center justify-center rounded-full bg-slate-200/80 dark:bg-slate-700 text-slate-500 dark:text-slate-300 hover:bg-slate-300 dark:hover:bg-slate-600 text-xs font-bold transition-colors"
+                    >
+                      ✕
+                    </button>
+                  )}
+                </div>
+
+                {selectedCatalogProduct && (
+                  <p className="mt-2 text-[11px] font-bold text-teal-600 dark:text-teal-400 flex items-center gap-1.5">
+                    <span>✓</span> Klasifikasi &amp; komposisi diisi otomatis dari katalog
+                  </p>
+                )}
+
+                {showProductSuggestions && (
+                  <div className="absolute left-0 right-0 z-40 mt-2 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-2xl shadow-xl overflow-hidden">
+                    <div className="px-3.5 py-2 bg-slate-50 dark:bg-slate-800/80 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between">
+                      <span className="text-[10px] font-black uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                        Produk Tersedia di Katalog
+                      </span>
+                      <span className="text-[10px] font-semibold text-teal-600 dark:text-teal-400">
+                        Klik untuk isi otomatis
+                      </span>
+                    </div>
+                    <ul className="max-h-64 overflow-y-auto divide-y divide-slate-100 dark:divide-slate-800">
+                      {productSuggestions.map((item, idx) => (
+                        <li key={item.id}>
+                          <button
+                            type="button"
+                            onMouseDown={(e) => {
+                              e.preventDefault();
+                              handleSelectCatalogProduct(item);
+                            }}
+                            onMouseEnter={() => setActiveProductIdx(idx)}
+                            className={`w-full text-left px-3.5 py-2.5 flex items-center gap-3 transition-colors ${
+                              idx === activeProductIdx
+                                ? "bg-teal-50/70 dark:bg-teal-950/40"
+                                : "hover:bg-slate-50 dark:hover:bg-slate-800/60"
+                            }`}
+                          >
+                            <div className="w-10 h-10 rounded-xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 overflow-hidden flex shrink-0 items-center justify-center p-0.5">
+                              {item.thumbnailUrl ? (
+                                // eslint-disable-next-line @next/next/no-img-element
+                                <img
+                                  src={item.thumbnailUrl}
+                                  alt={item.namaProduk}
+                                  loading="lazy"
+                                  className="max-w-full max-h-full object-contain"
+                                />
+                              ) : (
+                                <span className="text-base">🧴</span>
+                              )}
+                            </div>
+                            <div className="min-w-0 flex-1">
+                              <p className="text-xs sm:text-sm font-bold text-slate-900 dark:text-slate-100 truncate flex items-center gap-1.5">
+                                <span className="truncate">{item.namaProduk}</span>
+                                {item.isPinKreator && (
+                                  <span className="shrink-0 text-[9px] font-black bg-amber-100 dark:bg-amber-950/60 text-amber-700 dark:text-amber-300 px-1.5 py-0.5 rounded border border-amber-200/70 dark:border-amber-800">
+                                    📌
+                                  </span>
+                                )}
+                              </p>
+                              <div className="flex items-center gap-2 mt-0.5 text-[10px] font-bold text-slate-500 dark:text-slate-400">
+                                <span>{PRODUCT_TYPE_LABELS[item.tipeProduk] || item.tipeProduk}</span>
+                                <span>•</span>
+                                <span>{item.ingredientCount} bahan</span>
+                              </div>
+                            </div>
+                          </button>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                )}
               </div>
               <div>
                 <label className="block text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-widest mb-3">Klasifikasi Produk</label>
