@@ -1,0 +1,634 @@
+[
+  {
+    "code": "REFSUM-2026",
+    "documentType": "PRIMARY_STUDY",
+    "jurisdiction": "GLOBAL",
+    "pillars": [
+      "P5_PREGNANCY_LACTATION"
+    ],
+    "profileParamsAffected": [
+      "PREGNANCY",
+      "PRESCRIPTION_MED"
+    ],
+    "evidenceTier": "PRIMARY",
+    "title": "Topical retinoid use in women of reproductive age and risk of major congenital malformations in exposed pregnancies: a Nordic cohort study",
+    "authors": "Erle Refsum et al.",
+    "year": 2026,
+    "journalName": "British Journal of Dermatology",
+    "indexing": "Lainnya",
+    "doiOrUrl": "https://doi.org/10.1093/bjd/ljaf500",
+    "clinicalTakeaway": "Studi kohort nasional di 4 negara Nordik pada 2.172 kehamilan terpapar retinoid topikal resep (terutama adapalene dan tretinoin) pada trimester pertama tidak menemukan peningkatan risiko bermakna malformasi kongenital mayor (3,3% vs 3,0% tidak terpapar; aRR 1,10). Meski demikian, karena keterbatasan data, retinoid topikal tetap dianjurkan dihindari saat hamil atau merencanakan kehamilan, namun temuan ini memberi ketenangan bila terjadi paparan tidak sengaja.",
+    "aiPromptSnippet": "Kohort Nordik (2.172 retinoid resep D10AD trimester 1: adapalene, tretinoin): MCM 3,3% vs 3,0% kontrol (aRR 1,10; IK95% 0,87–1,38); tetap hindari saat hamil (pencegahan), menenangkan paparan tak sengaja; OTC tak tercatat.",
+    "typeSpecificNotes": {
+      "studyDesignOrLegalScope": "Studi prevalensi deskriptif nasional (2006–2024) dan studi kohort berbasis registri populasi (1996–2020) di Denmark, Islandia, Norwegia, dan Swedia; paparan resep retinoid topikal (ATC D10AD) trimester 1 (LMP+14 s.d. LMP+97) dibanding kontrol tidak terpapar dan pembanding aktif (azelaic acid D10A X03 / clindamycin D10A F01); luaran MCM non-genetik dalam 1 tahun pascakelahiran (modifikasi EUROCAT), regresi log-binomial (aRR) serta 6 analisis sensitivitas.",
+      "populationOrContext": "Populasi umum: perempuan usia reproduktif 15–44 tahun (18–44 di Denmark & Islandia) 2006–2024 (prevalensi naik 3,3x: 8,7 menjadi 28,5/1.000, tertinggi usia <30). Kohort kehamilan (>=22 minggu gestasi; Denmark 1996–2018, Islandia 2003–2017, Norwegia 2004–2020, Swedia 2006–2019): 3.705.105 kehamilan dari 2.221.275 ibu (12.739 lahir mati/0,34%; Abstrak menyebut 3.869.586 bayi); analisis MCM: 3.684.334 kehamilan (2.172 retinoid topikal, 3.671.023 tidak terpapar, 11.139 pembanding aktif). Hanya obat resep; kosmetik retinoid OTC tidak tercakup.",
+      "coiAndFunding": "Didanai NordForsk (no. 83539) dan Research Council of Norway (no. 273366 serta skema Centres of Excellence no. 262700) tanpa peran sponsor; F.W., C.E.C., J.M.C., dan K.F. melaporkan partisipasi dalam studi fase IV/PASS yang diamanatkan regulator/EMA dan didanai farmasi (dana ke institusi, tanpa honor pribadi, tidak terkait studi ini).",
+      "internalCaveatsOrErrors": "Catatan redaksional/metodologis: (1) Abstrak menyebut 3.869.586 bayi dan membulatkan kedua aRR menjadi 1,1, sedangkan Hasil menyebut 3.705.105 kehamilan dan aRR 1,10 (vs tak terpapar) serta 1,13 (vs pembanding aktif), dan Tabel 1/Ringkasan Awam menggunakan total 3.684.334 sambil melabeli denominator identik (2.172; 3.671.023; 11.139) secara bergantian sebagai wanita/kehamilan/bayi; (2) SA1 ditulis 'minggu gestasi 5–10' tetapi rentangnya LMP+35 s.d. LMP+97 (~minggu 5–14); (3) Keterangan Gambar 3 menyebut SA5 & SA6 menampilkan estimasi kasar akibat gagal konvergensi, namun judul baris SA6 adalah 'Adjusted for comorbidity and SES' dan kalimat berikutnya menyebut hanya asam folat yang tidak disesuaikan pada pembanding aktif; (4) Data Denmark dikecualikan pada SA2, SA3 (tretinoin), SA4, SA5, dan analisis MCM multipel karena hasil nol pada kelompok terpapar; (5) Hanya adapalene (n=1.719) dan tretinoin (n=413) yang dianalisis terpisah (isotretinoin topikal, tazarotene, trifarotene tidak dilaporkan di teks utama; tretinoin 0,1% sangat sedikit n=10, aRR 3,19; IK95% 0,50–20,44)."
+    },
+    "limitationNote": "Eksklusi kehamilan yang berakhir <22 minggu dan terminasi akibat anomali janin (TOPFA) berpotensi menimbulkan bias seleksi yang meremehkan risiko MCM dan prevalensi, di samping potensi misklasifikasi kepatuhan tebus resep, tidak tercatatnya kosmetik retinoid OTC, kemungkinan bias surveilans malformasi jantung ringan, serta daya statistik terbatas pada subkelompok kecil.",
+    "deterministicRules": [
+      {
+        "target": "topical retinoids (ATC D10AD: adapalene, tretinoin)",
+        "productScope": [
+          "FACEWASH",
+          "MOISTURIZER",
+          "SUNSCREEN"
+        ],
+        "ruleType": "PREGNANCY_AVOID",
+        "threshold": "MCM 3,3% (71/2.172) vs 3,0% kontrol (aRR 1,10; IK95% 0,87–1,38); vs pembanding aktif 2,6% (aRR 1,13; IK95% 0,87–1,47)",
+        "condition": "Tetap hindari saat hamil atau merencanakan kehamilan sebagai kehati-hatian meski tidak ditemukan peningkatan risiko MCM bermakna.",
+        "sourceLocation": "Abstract & Lay summary hlm. 640 (PDF p. 1); Results hlm. 643 (PDF p. 4); Discussion hlm. 646 (PDF p. 7)"
+      },
+      {
+        "target": "topical retinoids (adapalene, tretinoin)",
+        "productScope": [
+          "FACEWASH",
+          "MOISTURIZER",
+          "SUNSCREEN"
+        ],
+        "ruleType": "CLINICAL_INFO",
+        "threshold": "Adapalene n=1.719: aRR 1,09 (0,84–1,42); Tretinoin n=413: aRR 1,16 (0,71–1,91); bukan teratogen mayor (RR>=2)",
+        "condition": "Memberi ketenangan bila terjadi paparan tidak sengaja trimester pertama; pola malformasi tidak sesuai sindrom retinoid janin.",
+        "sourceLocation": "Results hlm. 643–644 (PDF p. 4–5); Figure 3 & Discussion hlm. 645–646 (PDF p. 6–7)"
+      },
+      {
+        "target": "azelaic acid (D10A X03) / topical clindamycin (D10A F01)",
+        "productScope": [
+          "FACEWASH",
+          "MOISTURIZER",
+          "SUNSCREEN"
+        ],
+        "ruleType": "CLINICAL_INFO",
+        "threshold": "MCM 2,6% (295/11.139) pada paparan trimester 1",
+        "condition": "Pembanding aktif obat jerawat topikal yang dianggap aman saat kehamilan dengan angka MCM 2,6%.",
+        "sourceLocation": "Lay summary hlm. 640 (PDF p. 1); Results hlm. 643 (PDF p. 4); Table 1 hlm. 644 (PDF p. 5)"
+      },
+      {
+        "target": "cosmetic OTC retinoids (low-concentration, non-prescription)",
+        "productScope": [
+          "FACEWASH",
+          "MOISTURIZER",
+          "SUNSCREEN"
+        ],
+        "ruleType": "CLINICAL_INFO",
+        "threshold": null,
+        "condition": "Tidak tercatat dalam registri resep studi ini; keamanan retinoid kosmetik OTC tidak diuji secara langsung.",
+        "sourceLocation": "Introduction hlm. 641 (PDF p. 2); Discussion hlm. 646 (PDF p. 7)"
+      }
+    ]
+  },
+  {
+    "code": "LY-2023",
+    "documentType": "NARRATIVE_REVIEW_OR_OTHER",
+    "jurisdiction": "GLOBAL",
+    "pillars": [
+      "P5_PREGNANCY_LACTATION",
+      "P3_COMEDO_ACNE",
+      "P4_EXFOLIATION"
+    ],
+    "profileParamsAffected": [
+      "PREGNANCY",
+      "LACTATION",
+      "ACNE_SEVERITY",
+      "PRESCRIPTION_MED"
+    ],
+    "evidenceTier": "SUPPORTING",
+    "title": "Treatment of Acne Vulgaris During Pregnancy and Lactation: A Narrative Review",
+    "authors": "Sophia Ly et al.",
+    "year": 2023,
+    "journalName": "Dermatol Ther (Heidelb)",
+    "indexing": "Lainnya",
+    "doiOrUrl": "https://doi.org/10.1007/s13555-022-00854-3",
+    "clinicalTakeaway": "Pada kehamilan dan menyusui, jerawat ringan hingga sedang umumnya aman ditangani dengan benzoyl peroxide (maks. 5%), azelaic acid (maks. 20%), atau AHA/BHA topikal dengan pembatasan area luas dan oklusi untuk salicylic acid saat hamil. Semua retinoid topikal dan clascoterone sebaiknya dihindari selama kehamilan, sedangkan saat menyusui retinoid topikal berisiko rendah asalkan tidak dioleskan di area payudara atau kontak langsung kulit bayi (tazarotene dibatasi <20% BSA), sementara dapsone topikal dihindari.",
+    "aiPromptSnippet": "Hamil/laktasi: aman BPO <=5% & azelaic <=20% 2x/hari (absorpsi 4-8%), AHA/BHA (hindari SA luas/oklusif hamil). Hamil: hindari retinoid topikal & clascoterone. Laktasi: retinoid aman (tazarotene <20% BSA, hindari payudara); hindari dapsone topikal.",
+    "typeSpecificNotes": {
+      "studyDesignOrLegalScope": "Tinjauan naratif literatur (narrative review; tanpa studi manusia/hewan baru) yang merangkum penilaian keamanan FDA (kategori huruf lama & PLLR 2015), Briggs, AAP, Hale's Medications & Mothers' Milk, dan LactMed.",
+      "populationOrContext": "Pasien prakonsepsi, hamil (prevalensi jerawat hingga 43% pada studi potong-lintang/survei; paling berat trimester 2–3), dan menyusui dengan jerawat vulgaris.",
+      "coiAndFunding": "Tidak ada pendanaan atau sponsor; penulis senior Arash Mostaghimi melaporkan royalti Pfizer (ALTO/BELA/BETA), partisipasi uji klinis alopesia (Incyte, Lilly, Concert, Aclaris), dan biaya konsultasi (Pfizer, Concert, Lilly, AbbVie, hims and hers, Digital Diagnostics, Bioniz), sedangkan 4 penulis lain tanpa COI.",
+      "internalCaveatsOrErrors": "Inkonsistensi internal: (1) Briggs untuk retinoid topikal selain tazarotene tertulis 'Data suggest risk' ('Not recommended') di Tabel 1 tetapi berubah menjadi 'Contraindicated' (X/X/X) di Tabel 3; (2) Tabel 2 memberi label identik ('Probably Compatible but Potential Risk') untuk kategori B/L2 dan C/L3; (3) teks hlm. 118 menyatakan tidak ada terapi jerawat yang mutlak kontraindikasi saat laktasi namun Tabel 4 menilai isotretinoin Hale L5 (Contraindicated) dan dapsone topikal L4 (AAP Compatible vs LactMed Likely of concern); (4) eritromisin topikal dibahas di teks hlm. 121 tetapi absen dari Tabel 3–4; (5) batas tazarotene <20% BSA hanya muncul di Tabel 4, sedangkan peringatan G6PD/hiperbilirubinemia sodium sulfacetamide hanya di teks hlm. 121; (6) Tabel 1 & 3 tetap memakai huruf FDA lama meski hlm. 117 mencatat penggantian oleh PLLR sejak 2015; (7) dapsone topikal diberi X seluruh trimester 3 di Tabel 3 namun teks hlm. 121 menyebut hentikan sebelum bulan terakhir kehamilan; (8) clascoterone diletakkan di blok 'Contraindicated' Tabel 3 meski kolom datanya 'No data available'."
+    },
+    "limitationNote": "Ini adalah bukti sekunder/tinjauan naratif tanpa uji klinis baru (bukan sumber tunggal ambang batas deterministik), dengan data keamanan terapi jerawat pada kehamilan dan laktasi yang masih terbatas serta sering tidak konsisten antar-sumber.",
+    "deterministicRules": [
+      {
+        "target": "azelaic acid",
+        "productScope": [
+          "FACEWASH",
+          "MOISTURIZER",
+          "SUNSCREEN"
+        ],
+        "ruleType": "CLINICAL_INFO",
+        "threshold": "<=20% 2x/hari; absorpsi 4-8%; FDA B; Hale L3 (LactMed Low risk)",
+        "condition": "Aman seluruh trimester hamil & laktasi untuk jerawat ringan-sedang/PIH; dapat dikombinasikan dengan benzoyl peroxide.",
+        "sourceLocation": "Sec. Azelaic Acid hlm. 118, 120–121; Table 3 hlm. 119; Table 4 hlm. 120"
+      },
+      {
+        "target": "benzoyl peroxide",
+        "productScope": [
+          "FACEWASH",
+          "MOISTURIZER",
+          "SUNSCREEN"
+        ],
+        "ruleType": "CLINICAL_INFO",
+        "threshold": "<=5% 2x/hari; FDA C; Hale L2 (LactMed Low risk)",
+        "condition": "Terapi OTC aman seluruh trimester hamil & laktasi; absorpsi minimal, ekskresi renal cepat, cegah resistensi antibiotik.",
+        "sourceLocation": "Sec. Benzoyl Peroxide hlm. 118, 120; Table 3 hlm. 119; Table 4 hlm. 120"
+      },
+      {
+        "target": "salicylic acid",
+        "productScope": [
+          "FACEWASH",
+          "MOISTURIZER",
+          "SUNSCREEN"
+        ],
+        "ruleType": "CLINICAL_INFO",
+        "threshold": "FDA -; Hale L3 (LactMed Acceptable)",
+        "condition": "Aman seluruh trimester hamil & laktasi (absorpsi minimal); hamil hindari area luas, pemakaian lama, atau oklusif.",
+        "sourceLocation": "Sec. Salicylic Acid and Glycolic Acid hlm. 121–122; Table 3 hlm. 119; Table 4 hlm. 120"
+      },
+      {
+        "target": "glycolic acid / lactic acid",
+        "productScope": [
+          "FACEWASH",
+          "MOISTURIZER",
+          "SUNSCREEN"
+        ],
+        "ruleType": "CLINICAL_INFO",
+        "threshold": "FDA -; Hale L3 (LactMed Acceptable)",
+        "condition": "Glycolic acid OTC & peel glycolic/lactic acid aman seluruh trimester hamil dan laktasi karena penetrasi dermal terbatas.",
+        "sourceLocation": "Sec. Salicylic Acid and Glycolic Acid hlm. 121–122; Table 3 hlm. 119; Table 4 hlm. 120"
+      },
+      {
+        "target": "tazarotene",
+        "productScope": [
+          "FACEWASH",
+          "MOISTURIZER",
+          "SUNSCREEN"
+        ],
+        "ruleType": "PREGNANCY_AVOID",
+        "threshold": "FDA X; Briggs Contraindicated; washout None",
+        "condition": "Kontraindikasi prakonsepsi dan seluruh trimester kehamilan akibat malformasi mirip retinoid dosis tinggi pada studi hewan.",
+        "sourceLocation": "Table 1 hlm. 117; Table 3 hlm. 119; Sec. Topical Retinoids hlm. 122"
+      },
+      {
+        "target": "topical retinoids (adapalene, tretinoin, trifarotene)",
+        "productScope": [
+          "FACEWASH",
+          "MOISTURIZER",
+          "SUNSCREEN"
+        ],
+        "ruleType": "PREGNANCY_AVOID",
+        "threshold": "FDA C; washout None",
+        "condition": "Mayoritas pakar menyarankan hindari semua retinoid topikal saat prakonsepsi/hamil meski studi observasional tidak menunjukkan kenaikan malformasi.",
+        "sourceLocation": "Table 1 hlm. 117; Table 3 hlm. 119; Sec. Topical Retinoids hlm. 122"
+      },
+      {
+        "target": "topical retinoids (adapalene, tretinoin, tazarotene, trifarotene)",
+        "productScope": [
+          "FACEWASH",
+          "MOISTURIZER",
+          "SUNSCREEN"
+        ],
+        "ruleType": "LACTATION_CAUTION",
+        "threshold": "Hale L3; LactMed Low risk; tazarotene <20% BSA",
+        "condition": "Dinilai aman saat laktasi (ekskresi ASI sangat minimal); hindari aplikasi pada payudara/area kontak kulit bayi.",
+        "sourceLocation": "Table 4 hlm. 120; Sec. Topical Retinoids hlm. 122; Conclusion hlm. 125"
+      },
+      {
+        "target": "sulfur",
+        "productScope": [
+          "FACEWASH",
+          "MOISTURIZER",
+          "SUNSCREEN"
+        ],
+        "ruleType": "CLINICAL_INFO",
+        "threshold": "FDA C (dgn sodium sulfacetamide); Hale L2",
+        "condition": "Meski studi formal belum ada, sulfur dinilai aman untuk jerawat pada pasien hamil maupun menyusui.",
+        "sourceLocation": "Sec. Sodium Sulfacetamide hlm. 121; Table 3 hlm. 119; Table 4 hlm. 120"
+      },
+      {
+        "target": "sodium sulfacetamide",
+        "productScope": [
+          "FACEWASH",
+          "MOISTURIZER",
+          "SUNSCREEN"
+        ],
+        "ruleType": "LACTATION_CAUTION",
+        "threshold": "FDA C; Hale L2",
+        "condition": "Aman seluruh trimester hamil; saat laktasi hindari jika bayi defisiensi G6PD atau hiperbilirubinemia (risiko ikterus/kernikterus).",
+        "sourceLocation": "Sec. Sodium Sulfacetamide hlm. 121; Table 3 hlm. 119; Table 4 hlm. 120"
+      },
+      {
+        "target": "clindamycin (topical)",
+        "productScope": [
+          "FACEWASH",
+          "MOISTURIZER",
+          "SUNSCREEN"
+        ],
+        "ruleType": "LACTATION_CAUTION",
+        "threshold": "FDA B; Briggs Compatible; Hale L2; AAP Compatible; LactMed Unlikely to be of concern",
+        "condition": "Antibiotik resep aman hamil/laktasi (kombinasi BPO); hindari area dada saat menyusui (risiko diare bayi), hati-hati riwayat GI.",
+        "sourceLocation": "Sec. Topical Clindamycin hlm. 121; Table 3 hlm. 119; Table 4 hlm. 120"
+      },
+      {
+        "target": "erythromycin (topical)",
+        "productScope": [
+          "FACEWASH",
+          "MOISTURIZER",
+          "SUNSCREEN"
+        ],
+        "ruleType": "LACTATION_CAUTION",
+        "threshold": null,
+        "condition": "Antibiotik topikal aman seluruh trimester hamil & laktasi (absorpsi minimal); hindari area payudara saat menyusui; resistensi tinggi.",
+        "sourceLocation": "Sec. Topical Erythromycin hlm. 121"
+      },
+      {
+        "target": "metronidazole (topical)",
+        "productScope": [
+          "FACEWASH",
+          "MOISTURIZER",
+          "SUNSCREEN"
+        ],
+        "ruleType": "CLINICAL_INFO",
+        "threshold": "FDA B; Hale L3; AAP Of concern; LactMed Unlikely to be of concern",
+        "condition": "Antibiotik topikal lini kedua (kombinasi BPO); absorpsi minimal, dinilai aman seluruh trimester hamil dan laktasi.",
+        "sourceLocation": "Sec. Topical Metronidazole hlm. 121; Table 3 hlm. 119; Table 4 hlm. 120"
+      },
+      {
+        "target": "dapsone (topical)",
+        "productScope": [
+          "FACEWASH",
+          "MOISTURIZER",
+          "SUNSCREEN"
+        ],
+        "ruleType": "PREGNANCY_AVOID",
+        "threshold": "FDA C; Briggs Compatible; 3rd trimester X (hentikan <1 bulan sebelum lahir)",
+        "condition": "Aman trimester 1–2, namun hentikan sebelum bulan terakhir/trimester 3 hamil karena risiko teoretis hiperbilirubinemia neonatal.",
+        "sourceLocation": "Sec. Topical Dapsone hlm. 121; Table 3 hlm. 119"
+      },
+      {
+        "target": "dapsone (topical)",
+        "productScope": [
+          "FACEWASH",
+          "MOISTURIZER",
+          "SUNSCREEN"
+        ],
+        "ruleType": "LACTATION_CAUTION",
+        "threshold": "Hale L4; AAP Compatible; LactMed Likely of concern",
+        "condition": "Tidak direkomendasikan/hindari saat menyusui karena dapat masuk ke ASI dengan risiko yang belum jelas bagi bayi.",
+        "sourceLocation": "Sec. Acne Management During Lactation hlm. 118; Table 4 hlm. 120; Sec. Topical Dapsone hlm. 121"
+      },
+      {
+        "target": "clascoterone",
+        "productScope": [
+          "FACEWASH",
+          "MOISTURIZER",
+          "SUNSCREEN"
+        ],
+        "ruleType": "PREGNANCY_AVOID",
+        "threshold": "cream 1%; FDA/Briggs/Hale/LactMed: no data",
+        "condition": "Anti-androgen topikal resep tanpa data keamanan hamil/laktasi pada manusia; pertimbangkan terapi alternatif karena ketidakpastian risiko.",
+        "sourceLocation": "Table 3 hlm. 119; Table 4 hlm. 120; Sec. Clascoterone hlm. 122"
+      },
+      {
+        "target": "oral isotretinoin, spironolactone, tetracyclines, trimethoprim/sulfamethoxazole",
+        "productScope": [
+          "FACEWASH",
+          "MOISTURIZER",
+          "SUNSCREEN"
+        ],
+        "ruleType": "RX_DRUG_NOT_COSMETIC",
+        "threshold": "washout >=1 bulan (isotretinoin/spironolactone); isotretinoin FDA X/Hale L5; tetracyclines FDA D (>minggu 15)",
+        "condition": "Obat oral resep kontraindikasi hamil (teratogenik/risiko janin); isotretinoin juga dihindari saat laktasi; wajib pengawasan dokter.",
+        "sourceLocation": "Table 1 hlm. 117; Table 3 hlm. 119; Table 4 hlm. 120; Sec. Systemic Treatments hlm. 123–124"
+      },
+      {
+        "target": "moderate-to-severe / refractory / fulminant acne in pregnancy or lactation",
+        "productScope": [
+          "FACEWASH",
+          "MOISTURIZER",
+          "SUNSCREEN"
+        ],
+        "ruleType": "MEDICAL_REFERRAL_RED_FLAG",
+        "threshold": null,
+        "condition": "Jerawat sedang-berat, refrakter, atau fulminan saat hamil/laktasi wajib rujukan dokter untuk terapi sistemik spesifik-trimester atau prosedural.",
+        "sourceLocation": "Abstract hlm. 115; Key Points hlm. 116; Sec. Acne Management During Pregnancy hlm. 117; Conclusion hlm. 125"
+      }
+    ]
+  },
+  {
+    "code": "PUTRA-2022",
+    "documentType": "NARRATIVE_REVIEW_OR_OTHER",
+    "jurisdiction": "GLOBAL",
+    "pillars": [
+      "P5_PREGNANCY_LACTATION",
+      "P3_COMEDO_ACNE",
+      "P4_EXFOLIATION",
+      "P7_UV_INCI",
+      "P8_SKIN_TYPE_FOCUS"
+    ],
+    "profileParamsAffected": [
+      "PREGNANCY",
+      "LACTATION",
+      "ACNE_SEVERITY",
+      "PRIMARY_FOCUS",
+      "PRESCRIPTION_MED"
+    ],
+    "evidenceTier": "SUPPORTING",
+    "title": "Skin Changes and Safety Profile of Topical Products During Pregnancy",
+    "authors": "Putra IB et al.",
+    "year": 2022,
+    "journalName": "Journal of Clinical and Aesthetic Dermatology",
+    "indexing": "Lainnya",
+    "doiOrUrl": null,
+    "clinicalTakeaway": "Selama kehamilan, hindari seluruh retinoid topikal, minimalkan hidrokuinon, batasi asam salisilat pada area lokal/durasi singkat tanpa oklusi, serta kurangi produk leave-on mengandung ftalat. Pilihan lebih aman meliputi tabir surya fisik (zinc oxide/titanium oxide), asam azelaic (area kecil, sebaiknya hindari trimester 1), AHA <=10% (pH >3,5), benzoil peroksida, serta antioksidan dan pelembap topikal seperti vitamin C, E, dan asam hialuronat.",
+    "aiPromptSnippet": "Hamil: hindari retinoid topikal (tretinoin juga laktasi), kojic acid, kamfor/mentol >3%; minimalkan hidrokuinon (45,3%); waspada BP-3 & ftalat leave-on. Aman: ZnO/TiO2, azelaic area kecil, AHA <=10% pH >3,5, BPO, BHA lokal.",
+    "typeSpecificNotes": {
+      "studyDesignOrLegalScope": "Tinjauan naratif literatur (PubMed, Embase, Cochrane Library; 80 referensi, 3 tabel) mengenai perubahan kulit fisiologis dan profil keamanan produk topikal pada kehamilan.",
+      "populationOrContext": "Ibu hamil dengan perubahan kulit fisiologis (hiperpigmentasi/melasma, striae, vaskular), akne vulgaris, anti-aging, dan penggunaan kosmetik topikal; keamanan laktasi hanya disinggung singkat untuk tretinoin pascapersalinan.",
+      "coiAndFunding": "Tidak ada pendanaan (No funding was provided for this article) dan penulis melaporkan tidak ada konflik kepentingan (no conflicts of interest).",
+      "internalCaveatsOrErrors": "1) Error copy-paste/pergeseran kolom Tabel 2 (hlm. 51): baris Chemical sunscreen menulis 'Considered safe in pregnancy' di kolom US FDA dan menyalin rekomendasi azelaic acid ('Preferred in pregnancy... small skin surfaces, preferably not in the first trimester', ref. 23 & 25), bertentangan dengan teks hlm. 52 yang menganjurkan kehati-hatian untuk benzophenone-3. 2) Error copy-paste Tabel 3 (hlm. 53): baris Erythromycin menyalin verbatim studi manusia & peringatan kolitis pseudomembran klindamisin (ref. 47). 3) Inkonsistensi internal: retinoic acid ditulis FDA C di teks hlm. 50 & Tabel 3 hlm. 53 tetapi '-' di Tabel 2 hlm. 51; AHA ditulis FDA B (hlm. 50-51) namun glycolic acid ditulis tidak diklasifikasi FDA '-' (hlm. 52 & 54); arbutin ditulis 'no reported fetomaternal risk in animal' (hlm. 50) vs 'No data available on reproductive system' (Tabel 2 hlm. 51). 4) Mengandalkan kategori huruf lama US FDA (A/B/C/D/X, ref. 5 tahun 2016) dan batas pustaka hanya sampai 2019 (terbaru ref. 49 & 73; akses web Jan 2018-Jan 2019) meski terbit Feb 2022, plus duplikasi pustaka (ref. 30=54, 35=56) dan salah sitasi vitamin E ke ref. 69 (hlm. 52)."
+    },
+    "limitationNote": "Dokumen ini merupakan bukti sekunder/tinjauan naratif tanpa protokol sistematis dan bukan sumber tunggal ambang batas deterministik, dengan referensi berhenti di 2019, beberapa kesalahan penyalinan tabel, serta pembahasan laktasi yang sangat minim.",
+    "deterministicRules": [
+      {
+        "target": "topical retinoids (tretinoin, adapalene, tazarotene)",
+        "productScope": [
+          "MOISTURIZER"
+        ],
+        "ruleType": "PREGNANCY_AVOID",
+        "threshold": "serapan: tretinoin <1%-6%, adapalene trace, tazarotene <=5-6%; FDA C/C/X",
+        "condition": "Hindari ketat seluruh retinoid topikal selama kehamilan terutama trimester 1; bila terpapar tak sengaja, konsultasi dokter.",
+        "sourceLocation": "hlm. 50-53 (PDF p. 2-5), Pigmentation lesions, Acne vulgaris, Tabel 2 & Tabel 3"
+      },
+      {
+        "target": "tretinoin",
+        "productScope": [
+          "MOISTURIZER"
+        ],
+        "ruleType": "LACTATION_CAUTION",
+        "threshold": "0.1% malam pascapersalinan; FDA kategori C",
+        "condition": "Tidak direkomendasikan selama menyusui karena potensi risiko pada neonatus menyusu meski serapan sistemik sangat minimal.",
+        "sourceLocation": "hlm. 52 & 55 (PDF p. 4 & 7), Striae distensae"
+      },
+      {
+        "target": "hydroquinone",
+        "productScope": [
+          "MOISTURIZER"
+        ],
+        "ruleType": "PREGNANCY_AVOID",
+        "threshold": "serapan sistemik 45.3 ± 11.2% (krim 2% 24 jam); FDA kategori C",
+        "condition": "Minimalkan paparan selama kehamilan karena serapan sistemik tinggi meski studi manusia terbatas (n=68) tidak menaikkan efek samping.",
+        "sourceLocation": "hlm. 50-51 (PDF p. 2-3), Pigmentation lesions, Tabel 2"
+      },
+      {
+        "target": "kojic acid",
+        "productScope": [
+          "FACEWASH",
+          "MOISTURIZER"
+        ],
+        "ruleType": "PREGNANCY_AVOID",
+        "threshold": "topikal 1%: absorpsi perkutan 17%, sistemik 0.03-0.06 mg/kg",
+        "condition": "Belum direkomendasikan selama kehamilan karena ketiadaan data reproduksi manusia dan belum diklasifikasikan US FDA.",
+        "sourceLocation": "hlm. 50-51 (PDF p. 2-3), Pigmentation lesions, Tabel 2"
+      },
+      {
+        "target": "arbutin",
+        "productScope": [
+          "MOISTURIZER"
+        ],
+        "ruleType": "CLINICAL_INFO",
+        "threshold": "topikal 2%: absorpsi dermal 0.27 ± 0.13%",
+        "condition": "Belum ada rekomendasi resmi/data reproduksi manusia; dianggap aman berdasar serapan rendah meski alpha-arbutin terhidrolisis parsial jadi hidrokuinon.",
+        "sourceLocation": "hlm. 50-51 (PDF p. 2-3), Pigmentation lesions, Tabel 2"
+      },
+      {
+        "target": "azelaic acid",
+        "productScope": [
+          "MOISTURIZER"
+        ],
+        "ruleType": "CLINICAL_INFO",
+        "threshold": "serapan 3-8% (gel 15% 8% vs krim 20% 3%); FDA kategori B",
+        "condition": "Pilihan utama hiperpigmentasi/akne saat hamil; gunakan indikasi ketat di area kulit kecil, sebaiknya hindari trimester pertama.",
+        "sourceLocation": "hlm. 50-52 & 54 (PDF p. 2-4 & 6), Pigmentation lesions, Acne vulgaris, Tabel 2 & Tabel 3"
+      },
+      {
+        "target": "alpha hydroxy acid (AHA)",
+        "productScope": [
+          "FACEWASH",
+          "MOISTURIZER"
+        ],
+        "ruleType": "MAX_LIMIT",
+        "threshold": "<=10% dengan pH >3.5",
+        "condition": "Dianggap aman saat hamil hingga 10% (pH >3,5); vehikulum gliserin menurunkan absorpsi, sedangkan propilen glikol meningkatkan penetrasi.",
+        "sourceLocation": "hlm. 50-51 (PDF p. 2-3), Pigmentation lesions, Tabel 2"
+      },
+      {
+        "target": "glycolic acid",
+        "productScope": [
+          "FACEWASH",
+          "MOISTURIZER"
+        ],
+        "ruleType": "CLINICAL_INFO",
+        "threshold": "absorpsi sangat minimal; belum diklasifikasi FDA",
+        "condition": "Dianggap aman untuk akne selama kehamilan karena absorpsi minimal meski studi khusus ibu hamil belum tersedia.",
+        "sourceLocation": "hlm. 52 & 54 (PDF p. 4 & 6), Acne vulgaris, Tabel 3"
+      },
+      {
+        "target": "salicylic acid",
+        "productScope": [
+          "FACEWASH",
+          "MOISTURIZER"
+        ],
+        "ruleType": "PREGNANCY_AVOID",
+        "threshold": "FDA kategori C; hindari area luas, konsentrasi tinggi, atau oklusi",
+        "condition": "Batasi pada area lokal dan durasi singkat; hindari pemakaian luas, kadar tinggi, atau oklusi selama hamil.",
+        "sourceLocation": "hlm. 52 & 54 (PDF p. 4 & 6), Acne vulgaris, Tabel 3"
+      },
+      {
+        "target": "benzoyl peroxide",
+        "productScope": [
+          "FACEWASH",
+          "MOISTURIZER"
+        ],
+        "ruleType": "CLINICAL_INFO",
+        "threshold": "serapan sistemik 5%; FDA kategori C",
+        "condition": "Umumnya dianggap aman saat hamil karena dimetabolisme sempurna menjadi asam benzoat dan cepat diekskresikan lewat ginjal.",
+        "sourceLocation": "hlm. 52 & 54 (PDF p. 4 & 6), Acne vulgaris, Tabel 3"
+      },
+      {
+        "target": "zinc oxide, titanium dioxide",
+        "productScope": [
+          "SUNSCREEN"
+        ],
+        "ruleType": "UV_FILTER_PROFILE",
+        "threshold": "tidak terserap (no absorption)",
+        "condition": "Filter UV Mineral anorganik paling aman untuk ibu hamil; tidak diserap kulit dan potensi iritasi lebih rendah.",
+        "sourceLocation": "hlm. 51-52 (PDF p. 3-4), Pigmentation lesions, Tabel 2"
+      },
+      {
+        "target": "benzophenone-3",
+        "productScope": [
+          "SUNSCREEN"
+        ],
+        "ruleType": "UV_FILTER_PROFILE",
+        "threshold": "serapan sistemik 1-2%; ekskresi urin 3.7%",
+        "condition": "Filter UV Chemical dengan absorpsi sistemik 1-2%; teks merekomendasikan pemakaian hati-hati saat hamil meski tanpa laporan teratogenik.",
+        "sourceLocation": "hlm. 51-52 (PDF p. 3-4), Pigmentation lesions, Tabel 2"
+      },
+      {
+        "target": "phthalates",
+        "productScope": [
+          "FACEWASH",
+          "MOISTURIZER",
+          "SUNSCREEN"
+        ],
+        "ruleType": "PREGNANCY_AVOID",
+        "threshold": null,
+        "condition": "Berpotensi pengganggu endokrin (korelasi urin ibu-darah tali pusat); kurangi frekuensi produk leave-on mengandung ftalat selama kehamilan.",
+        "sourceLocation": "hlm. 55-56 (PDF p. 7-8), Nail treatment products & Personal care products containing phthalates"
+      },
+      {
+        "target": "camphor, menthol",
+        "productScope": [
+          "MOISTURIZER"
+        ],
+        "ruleType": "PREGNANCY_AVOID",
+        "threshold": ">3%",
+        "condition": "Tidak direkomendasikan selama kehamilan pada kadar >3% karena menembus sawar plasenta, toksik embrio, dan berefek abortifasien.",
+        "sourceLocation": "hlm. 55 (PDF p. 7), Vascular lesions"
+      },
+      {
+        "target": "arnica flower extract",
+        "productScope": [
+          "MOISTURIZER"
+        ],
+        "ruleType": "PREGNANCY_AVOID",
+        "threshold": null,
+        "condition": "Hindari formulasi topikal selama kehamilan meski risiko lebih rendah dibanding oral yang memicu kontraksi uterus/aborsi.",
+        "sourceLocation": "hlm. 55 (PDF p. 7), Vascular lesions"
+      },
+      {
+        "target": "xanthine/methylxanthine derivatives (caffeine, theobromine, theophylline, aminophylline)",
+        "productScope": [
+          "MOISTURIZER"
+        ],
+        "ruleType": "PREGNANCY_AVOID",
+        "threshold": "caffeine <5%, xantin lain <4%",
+        "condition": "Kafein <5% dan xantin lain <4% relatif aman, tetapi tetap tidak direkomendasikan selama kehamilan.",
+        "sourceLocation": "hlm. 55-56 (PDF p. 7-8), Cellulite"
+      },
+      {
+        "target": "vitamin C, vitamin E, ubiquinone, lipoic acid, ferulic acid, topical resveratrol, hyaluronic acid, panthenol",
+        "productScope": [
+          "MOISTURIZER"
+        ],
+        "ruleType": "CLINICAL_INFO",
+        "threshold": "lipoic acid 0.5-5%",
+        "condition": "Dianggap aman secara topikal selama kehamilan (asam lipoat 0,5-5%, asam hialuronat bebas pakai); hindari resveratrol oral.",
+        "sourceLocation": "hlm. 52 (PDF p. 4), Anti aging & Striae distensae"
+      },
+      {
+        "target": "erythromycin, clindamycin, dapsone (topical)",
+        "productScope": [
+          "MOISTURIZER"
+        ],
+        "ruleType": "RX_DRUG_NOT_COSMETIC",
+        "threshold": "clindamycin serapan 4-5% (FDA B); erythromycin (FDA B); dapsone (FDA C)",
+        "condition": "Obat resep akne hamil: eritromisin/klindamisin pilihan utama (waspada riwayat GI); dapson hati-hati risiko anemia hemolitik G6PD.",
+        "sourceLocation": "hlm. 52-54 (PDF p. 4-6), Acne vulgaris, Tabel 3"
+      }
+    ]
+  },
+  {
+    "code": "BOZZO-2011",
+    "documentType": "NARRATIVE_REVIEW_OR_OTHER",
+    "jurisdiction": "GLOBAL",
+    "pillars": [
+      "P5_PREGNANCY_LACTATION"
+    ],
+    "profileParamsAffected": [
+      "PREGNANCY"
+    ],
+    "evidenceTier": "SUPPORTING",
+    "title": "Safety of skin care products during pregnancy",
+    "authors": "Pina Bozzo et al.",
+    "year": 2011,
+    "journalName": "Canadian Family Physician",
+    "indexing": "Lainnya",
+    "doiOrUrl": null,
+    "clinicalTakeaway": "Sebagian besar produk perawatan kulit topikal (seperti benzoil peroksida, asam salisilat, asam glikolat, dan tabir surya) memiliki penyerapan sistemik terbatas sehingga diperkirakan tidak meningkatkan risiko kelainan janin selama kehamilan. Namun, retinoid topikal sebaiknya tidak dianjurkan dan hidrokuinon perlu diminimalkan penggunaannya selama kehamilan karena data risiko atau penyerapan sistemiknya yang jauh lebih tinggi.",
+    "aiPromptSnippet": "Kehamilan (review 2011): retinoid topikal tidak dianjurkan (4 kasus tretinoin; 2 kohort n=96, 106 negatif); minimalkan hidrokuinon (absorpsi 35–45,3%). Absorpsi terbatas: benzoil peroksida 5%, salisilat <=25%, glikolat <=27%, tabir surya <=8,7%.",
+    "typeSpecificNotes": {
+      "studyDesignOrLegalScope": "Tinjauan naratif klinis (Motherisk Update, 3 halaman) merangkum absorpsi perkutan dan keamanan kehamilan produk perawatan kulit topikal (retinoid, benzoil peroksida, asam salisilat, asam glikolat, hidrokuinon, tabir surya; antibakteri topikal resep, self-tanner, depilatori, dan pemutih rambut diabaikan dari aturan karena di luar cakupan skincare OTC FACEWASH/MOISTURIZER/SUNSCREEN).",
+      "populationOrContext": "Ibu hamil dengan kondisi kulit jinak (mis. akne vulgaris, melasma/kloasma) dalam praktik layanan primer (Motherisk Program, Hospital for Sick Children, Toronto, Kanada). Tidak membahas laktasi/menyusui.",
+      "coiAndFunding": "Competing interests: None declared (hlm. 667). Sumber pendanaan tidak disebutkan secara eksplisit; disusun oleh Motherisk Team di Hospital for Sick Children, Toronto.",
+      "internalCaveatsOrErrors": "Publikasi lama (Juni 2011; referensi 1977–2008). Tidak ada studi kehamilan manusia untuk benzoil peroksida, asam salisilat topikal (ekstrapolasi dari aspirin oral dosis rendah), maupun asam glikolat; hidrokuinon hanya didukung 1 studi sampel kecil. Terdapat inkonsistensi minor internal: absorpsi hidrokuinon 35–45% (teks) vs 35–45,3% (Tabel 1); asam glikolat disebut absorpsi sistemik minimal di teks padahal Tabel 1 mencatat absorpsi kulit hingga 27%; Intro menyebut avobenzone, octinoxate, dan 'oxybenxone' (typo) sedangkan Tabel 1 hanya mencantumkan oxybenzone, octocrylene, octisalate (hingga 8,7%) tanpa filter mineral (titanium dioksida/zinc oxide tidak dibahas); data retinoid hanya spesifik tretinoin (adapalene tidak dibahas) namun rekomendasi diperluas ke seluruh retinoid topikal."
+    },
+    "limitationNote": "Bukti sekunder/tinjauan naratif tahun 2011 (bukan sumber tunggal ambang batas deterministik) tanpa studi kehamilan manusia langsung untuk sebagian besar bahan OTC yang dibahas serta tidak memuat data laktasi.",
+    "deterministicRules": [
+      {
+        "target": "topical retinoids (tretinoin)",
+        "productScope": [
+          "MOISTURIZER"
+        ],
+        "ruleType": "PREGNANCY_AVOID",
+        "threshold": "0.05% tretinoin (vitamin A endogen tetap); 4 kasus vs 2 kohort (n=96, n=106)",
+        "condition": "Kehamilan: tidak dianjurkan karena 4 laporan kasus embriopati tretinoin meski 2 studi prospektif trimester pertama negatif.",
+        "sourceLocation": "Abstract & Section 'Topical retinoids' (hlm. 665); Table 1 (hlm. 666); Conclusion (hlm. 667)"
+      },
+      {
+        "target": "hydroquinone",
+        "productScope": [
+          "MOISTURIZER"
+        ],
+        "ruleType": "PREGNANCY_AVOID",
+        "threshold": "absorpsi sistemik 35–45% (teks) / 35–45,3% (Tabel 1)",
+        "condition": "Kehamilan: minimalkan paparan dan gunakan sangat hemat karena absorpsi sistemik tinggi; hanya 1 studi sampel kecil.",
+        "sourceLocation": "Abstract (hlm. 665); Table 1 & Section 'Skin-lightening agents' (hlm. 666); Conclusion (hlm. 667)"
+      },
+      {
+        "target": "benzoyl peroxide",
+        "productScope": [
+          "FACEWASH",
+          "MOISTURIZER"
+        ],
+        "ruleType": "CLINICAL_INFO",
+        "threshold": "absorpsi kulit 5%; tidak terdeteksi di serum",
+        "condition": "Kehamilan: tidak menjadi kekhawatiran; dimetabolisme sempurna menjadi asam benzoat dan diekskresi urin; belum ada studi hamil.",
+        "sourceLocation": "Section 'Benzoyl peroxide' (hlm. 665–666); Table 1 (hlm. 666)"
+      },
+      {
+        "target": "salicylic acid",
+        "productScope": [
+          "FACEWASH",
+          "MOISTURIZER"
+        ],
+        "ruleType": "CLINICAL_INFO",
+        "threshold": "absorpsi kulit normal tidak terdeteksi hingga 25% (lebih tinggi pada kulit rusak)",
+        "condition": "Kehamilan: kecil risiko janin karena absorpsi terbatas; belum ada studi topikal hamil; meningkat pada kulit rusak.",
+        "sourceLocation": "Table 1 & Section 'Salicylic acid' (hlm. 666)"
+      },
+      {
+        "target": "glycolic acid",
+        "productScope": [
+          "FACEWASH",
+          "MOISTURIZER"
+        ],
+        "ruleType": "CLINICAL_INFO",
+        "threshold": "absorpsi ke kulit hingga 27% (bergantung pH, konsentrasi, waktu)",
+        "condition": "Kehamilan: tidak menjadi kekhawatiran karena absorpsi sistemik diperkirakan minimal; studi hewan dosis tinggi toksik; tanpa studi manusia.",
+        "sourceLocation": "Table 1 & Section 'Glycolic acid' (hlm. 666)"
+      },
+      {
+        "target": "sunscreens (oxybenzone, octocrylene, octisalate, avobenzone, octinoxate)",
+        "productScope": [
+          "SUNSCREEN"
+        ],
+        "ruleType": "CLINICAL_INFO",
+        "threshold": "di bawah batas deteksi hingga 8,7% (oxybenzone, octocrylene, octisalate)",
+        "condition": "Kehamilan: absorpsi dermal/sistemik sangat terbatas; toksisitas hewan rendah; dipakai untuk melasma hamil tanpa laporan efek samping.",
+        "sourceLocation": "Introduction (hlm. 665); Table 1 & Section 'Sunscreens' (hlm. 666)"
+      }
+    ]
+  }
+]

@@ -1,0 +1,102 @@
+[
+  {
+    "code": "MATTA-2020",
+    "documentType": "PRIMARY_STUDY",
+    "jurisdiction": "US",
+    "pillars": [
+      "P7_UV_INCI"
+    ],
+    "profileParamsAffected": [
+      "PRIMARY_FOCUS",
+      "SENSITIVE_GENERAL"
+    ],
+    "evidenceTier": "PRIMARY",
+    "title": "Effect of Sunscreen Application on Plasma Concentration of Sunscreen Active Ingredients: A Randomized Clinical Trial",
+    "authors": "Murali K. Matta et al.",
+    "year": 2020,
+    "journalName": "JAMA",
+    "indexing": "Lainnya",
+    "doiOrUrl": "10.1001/jama.2019.20747",
+    "clinicalTakeaway": "Uji klinis acak FDA (n=48) menunjukkan 6 bahan aktif sunscreen (avobenzone, oxybenzone, octocrylene, homosalate, octisalate, octinoxate) terserap ke plasma melebihi ambang 0,5 ng/mL sejak 1 kali aplikasi maksimal, dengan oxybenzone tertinggi (hingga 258,1 ng/mL). Namun, ambang 0,5 ng/mL ini adalah batas uji keamanan nonklinis FDA—bukan bukti bahaya klinis—dan peneliti menegaskan masyarakat tidak boleh berhenti memakai sunscreen.",
+    "aiPromptSnippet": "RCT MUsT FDA (n=48): avobenzone, oxybenzone, octocrylene, homosalate, octisalate, octinoxate terserap plasma >0,5 ng/mL sejak dosis tunggal (oxybenzone tertinggi 258,1 ng/mL); ambang 0,5 ng/mL hanya batas waiver uji keamanan, bukan larangan sunscreen.",
+    "typeSpecificNotes": {
+      "studyDesignOrLegalScope": "RCT open-label (tanpa blinding dan tanpa allocation concealment) Maximal Usage Trial (MUsT, NCT03582215), n=48 (12/grup) pada 4 produk komersial (lotion, aerosol spray, nonaerosol spray, pump spray); aplikasi 2 mg/cm2 pada 75% BSA 1x hari 1 (jam 0) lalu 4x/hari tiap 2 jam hari 2-4 (total 13 aplikasi), 34 sampel darah hingga hari 21, dan tape stripping kulit hari 7 & 14.",
+      "populationOrContext": "48 dewasa sehat di unit farmakologi klinis (Spaulding Clinical Research, West Bend, Wisconsin; Jan-Feb 2019), rata-rata usia 38,7 (SD 13,2) tahun, 24 wanita (50%) & 24 pria (50%); ras 23 kulit putih (48%), 23 kulit hitam/Afrika-Amerika (48%), 1 Asia (2%), 1 tidak diketahui (2%); etnis Hispanik/Latino 3 (6%); BMI 26,0 (2,9); BSA 1,9 (0,2) m2; Fitzpatrick tipe II 9 (19%), III 30 (63%), IV 9 (19%), tanpa tipe I/V/VI; 44 (92%) menyelesaikan uji.",
+      "coiAndFunding": "Didanai oleh US Food and Drug Administration (FDA) yang mengawasi desain, pelaksanaan, manajemen, analisis, interpretasi data, peninjauan, dan publikasi; Conflict of Interest Disclosures: None reported; artikel mencerminkan pandangan penulis dan bukan pandangan/kebijakan resmi FDA.",
+      "internalCaveatsOrErrors": "1) Ambang 0,5 ng/mL bukan batas toksisitas atau larangan klinis, melainkan ambang FDA untuk potensi pengecualian (waiver) studi keamanan nonklinis tambahan (perkiraan risiko kanker <1:100.000 pasca dosis tunggal); peneliti menegaskan temuan tidak berarti individu harus berhenti memakai sunscreen. 2) Tanpa penyesuaian multiplisitas sehingga hasil sekunder, eksploratori, dan post hoc bersifat eksploratori. 3) Tidak ada efek samping serius terkait obat; ruam (rash) terjadi pada 14 dari 48 peserta. 4) Discrepancy internal minor: Figure 1 (hlm. 258) mencatat 4 peserta menghentikan intervensi karena ruam (2 nonaerosol spray, 2 pump spray), sedangkan teks Results (hlm. 259) menyebut 3 peserta berhenti dosis hari 3 dan 1 peserta mandi segera setelah dosis terakhir hari 4; pada Post Hoc (hlm. 265) avobenzone tertulis 83% (40/48) mencapai >=0,5 ng/mL dalam 23 jam tetapi 85% (41/48) >0,5 ng/mL pada jam ke-23; artikel dikoreksi 17 Maret 2020 (typo Tabel 1, satuan Figure 3, callout gambar Results) dan masih ada kurung tutup hilang pada rentang AUC octisalate nonaerosol spray di Tabel 2 (hlm. 261)."
+    },
+    "limitationNote": "Studi dilakukan di dalam ruangan tanpa paparan panas, sinar matahari, kelembapan, atau angin, tidak dirancang untuk membandingkan perbedaan absorpsi antar formulasi atau tipe kulit Fitzpatrick, tidak mengukur luaran toksisitas klinis, serta data tape stripping antar produk hanya bersifat kualitatif.",
+    "deterministicRules": [
+      {
+        "target": "avobenzone",
+        "productScope": [
+          "SUNSCREEN"
+        ],
+        "ruleType": "UV_FILTER_PROFILE",
+        "threshold": "Uji 3% w/v (maks pasar AS 3%); Cmax keseluruhan 7,1 (lotion), 3,5 (aerosol), 3,5 (nonaerosol), 3,3 ng/mL (pump); hari 1: 0,7-1,6 ng/mL; >0,5 ng/mL s/d hari 7 (95%; 42/44)",
+        "condition": "Filter UV monograf OTC AS (spektrum/kelas tidak dirinci di naskah); absorpsi sistemik >0,5 ng/mL, bukan larangan klinis.",
+        "sourceLocation": "Abstract hlm. 256; Tabel 1 hlm. 259; Tabel 2 hlm. 260; Results hlm. 259, 262, 265"
+      },
+      {
+        "target": "oxybenzone",
+        "productScope": [
+          "SUNSCREEN"
+        ],
+        "ruleType": "UV_FILTER_PROFILE",
+        "threshold": "Uji 4% (lotion) & 6% w/v (aerosol) (maks pasar AS 6%); Cmax keseluruhan 258,1 & 180,1 ng/mL; hari 1: 94,2 & 85,4 ng/mL; >0,5 ng/mL s/d hari 21 (96%; 22/23)",
+        "condition": "Filter UV monograf OTC AS (spektrum tak dirinci); absorpsi tertinggi, persisten 21 hari, isu literatur endokrin/ASI.",
+        "sourceLocation": "Abstract hlm. 256; Tabel 1 hlm. 259; Tabel 2 hlm. 260; Results & Discussion hlm. 259, 262, 265"
+      },
+      {
+        "target": "octocrylene",
+        "productScope": [
+          "SUNSCREEN"
+        ],
+        "ruleType": "UV_FILTER_PROFILE",
+        "threshold": "Uji 6% (lotion) & 10% w/v (aerosol/nonaerosol) (maks pasar AS 10%); Cmax keseluruhan 7,8, 6,6, 6,6 ng/mL; hari 1: 1,3-1,5 ng/mL; >0,5 ng/mL s/d hari 10 (67%; 22/33)",
+        "condition": "Filter UV monograf OTC AS (spektrum/kelas tidak dirinci); absorpsi sistemik >0,5 ng/mL, persisten 10 hari, bukan larangan.",
+        "sourceLocation": "Abstract hlm. 256; Tabel 1 hlm. 259; Tabel 2 hlm. 260-261; Results hlm. 259, 265"
+      },
+      {
+        "target": "homosalate",
+        "productScope": [
+          "SUNSCREEN"
+        ],
+        "ruleType": "UV_FILTER_PROFILE",
+        "threshold": "Uji 15% (aerosol) & 10% w/v (nonaerosol/pump) (maks pasar AS 15%); Cmax keseluruhan 23,1, 17,9, 13,9 ng/mL; hari 1: 3,8-7,6 ng/mL; >0,5 ng/mL s/d hari 21 (55%; 17/31)",
+        "condition": "Filter UV monograf OTC AS (spektrum tak dirinci); absorpsi >0,5 ng/mL, persisten 21 hari, isu literatur endokrin.",
+        "sourceLocation": "Abstract hlm. 256; Tabel 1 hlm. 259; Tabel 2 hlm. 261; Results & Discussion hlm. 259, 265"
+      },
+      {
+        "target": "octisalate",
+        "productScope": [
+          "SUNSCREEN"
+        ],
+        "ruleType": "UV_FILTER_PROFILE",
+        "threshold": "Uji 5% w/v (aerosol/nonaerosol/pump) (maks pasar AS 5%); Cmax keseluruhan 5,1, 5,8, 4,6 ng/mL; hari 1: 0,7-1,4 ng/mL; >0,5 ng/mL s/d hari 7 (75%; 24/32)",
+        "condition": "Filter UV monograf OTC AS (spektrum/kelas tidak dirinci); absorpsi sistemik >0,5 ng/mL, persisten 7 hari, bukan larangan.",
+        "sourceLocation": "Abstract hlm. 256; Tabel 1 hlm. 259; Tabel 2 hlm. 261-262; Results hlm. 259, 265"
+      },
+      {
+        "target": "octinoxate",
+        "productScope": [
+          "SUNSCREEN"
+        ],
+        "ruleType": "UV_FILTER_PROFILE",
+        "threshold": "Uji 7,5% w/v (nonaerosol/pump) (maks pasar AS 7,5%); Cmax keseluruhan 7,9 & 5,2 ng/mL; hari 1: 2,0 & 1,1 ng/mL; >0,5 ng/mL s/d hari 7 (90%; 18/20)",
+        "condition": "Filter UV monograf OTC AS (spektrum tak dirinci); absorpsi >0,5 ng/mL, persisten 7 hari, catatan literatur ASI.",
+        "sourceLocation": "Abstract hlm. 256; Tabel 1 hlm. 259; Tabel 2 hlm. 262; Results & Discussion hlm. 259, 265"
+      },
+      {
+        "target": "sunscreen systemic absorption threshold (6 tested active ingredients)",
+        "productScope": [
+          "SUNSCREEN"
+        ],
+        "ruleType": "CLINICAL_INFO",
+        "threshold": "0,5 ng/mL (ambang waiver studi keamanan nonklinis FDA); ruam 14/48 peserta, 0 efek samping serius terkait obat",
+        "condition": "Melebihi 0,5 ng/mL memicu evaluasi keamanan nonklinis FDA, bukan bukti bahaya; masyarakat tidak boleh berhenti memakai sunscreen.",
+        "sourceLocation": "Abstract hlm. 256; Methods hlm. 258; Results & Discussion hlm. 265; Conclusions hlm. 267"
+      }
+    ]
+  }
+]

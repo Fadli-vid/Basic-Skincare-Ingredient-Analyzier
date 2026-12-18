@@ -12,7 +12,7 @@ export default async function ProfilePage() {
     redirect("/");
   }
 
-  const userId = (session.user as any).id;
+  const userId = (session.user as { id: string }).id;
 
   // 1. Ambil data User dan Profile secara bersamaan dari Database
   const userRecord = await prisma.user.findUnique({
@@ -32,7 +32,12 @@ export default async function ProfilePage() {
     severity: userRecord.profile?.severity,
     primaryFocus: userRecord.profile?.primaryFocus,
     allergies: userRecord.profile?.allergies,
-    isPregnantOrNursing: userRecord.profile?.isPregnantOrNursing,
+    isPregnantOrNursing: userRecord.profile?.isPregnantOrNursing ?? false,
+    pregnancyStatus:
+      userRecord.profile?.pregnancyStatus ||
+      (userRecord.profile?.isPregnantOrNursing ? "PREGNANT" : "NONE"),
+    hasBarrierCondition: userRecord.profile?.hasBarrierCondition ?? false,
+    usingPrescriptionAcneMed: userRecord.profile?.usingPrescriptionAcneMed ?? false,
   };
 
   return (
@@ -56,7 +61,7 @@ export default async function ProfilePage() {
       </div>
       
       {/* Sekarang data dikirim langsung dari Database! */}
-      <ProfileForm initialData={initialData as any} />
+      <ProfileForm initialData={initialData} />
     </main>
   );
 }

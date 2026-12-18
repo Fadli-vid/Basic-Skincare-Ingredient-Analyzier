@@ -1,0 +1,238 @@
+[
+  {
+    "code": "SCCS-NOG-12-2023",
+    "documentType": "REGULATION",
+    "jurisdiction": "EU",
+    "pillars": [
+      "P1_WASHOFF_SURFACTANT",
+      "P2_SENSITIVE_BARRIER",
+      "P3_COMEDO_ACNE",
+      "P4_EXFOLIATION",
+      "P5_PREGNANCY_LACTATION",
+      "P6_AGE",
+      "P7_UV_INCI"
+    ],
+    "profileParamsAffected": [
+      "SKIN_TYPE",
+      "SENSITIVE_GENERAL",
+      "BARRIER_CONDITION_ECZEMA_ROSACEA",
+      "ACNE_SEVERITY",
+      "PRIMARY_FOCUS",
+      "ALLERGIES",
+      "PREGNANCY",
+      "LACTATION",
+      "AGE",
+      "PRESCRIPTION_MED"
+    ],
+    "evidenceTier": "PRIMARY",
+    "title": "The SCCS Notes of Guidance for the Testing of Cosmetic Ingredients and Their Safety Evaluation, 12th Revision",
+    "authors": "Scientific Committee on Consumer Safety (SCCS), European Commission",
+    "year": 2023,
+    "journalName": "SCCS/1647/22 (Corrigendum 2) — European Commission Scientific Committee on Consumer Safety",
+    "indexing": "Regulasi Resmi",
+    "doiOrUrl": "doi:10.2875/19428 (SCCS/1647/22)",
+    "clinicalTakeaway": "Pedoman evaluasi keamanan resmi SCCS Uni Eropa (Revisi ke-12) yang menetapkan standar MoS >=100, nilai paparan kosmetik wajah dan tabir surya, absorpsi dermal default 50%, evaluasi khusus anak/CMR/pengganggu endokrin (EAS), batas mikrobiologi EN ISO 17516, serta menegaskan kosmetik hanya untuk kulit utuh sehingga kerusakan kulit nyata wajib dirujuk ke dokter.",
+    "aiPromptSnippet": "Pedoman SCCS Rev.12 (2023): kosmetik hanya kulit utuh (rusak rujuk dokter), MoS >=100, absorpsi dermal default 50%, sunscreen 18 g/hr (wajah 2,06 g/hr), 25 alergen (Lilial dilarang), mikroba <3thn <=100 CFU/g, evaluasi anak CMR/EAS.",
+    "typeSpecificNotes": {
+      "studyDesignOrLegalScope": "Pedoman teknis ilmiah resmi SCCS (menggantikan Rev. 11 SCCS/1628/21) untuk mendukung implementasi Regulation (EC) No 1223/2009; 3 Bab utama dan 16 Lampiran (Appendix 1-16). Diadopsi 15 Mei 2023, Corrigendum 1 pada 26 Oktober 2023, dan Corrigendum 2 pada 21 Desember 2023.",
+      "populationOrContext": "Evaluasi keamanan bahan kosmetik (khususnya zat Lampiran II-VI Reg. 1223/2009) dan referensi PIF/CPSR produk jadi di Uni Eropa/EEA untuk konsumen umum berkulit utuh serta subpopulasi rentan (bayi/anak cukup bulan, ibu hamil/menyusui, lansia, imunokompromais).",
+      "coiAndFunding": "Dokumen pedoman ilmiah resmi Komisi Eropa / SCCS (ilmuwan independen, deklarasi kepentingan publik, bebas COI komersial).",
+      "internalCaveatsOrErrors": "Dokumen ini bersifat pedoman ilmiah tidak mengikat hukum (mewakili pandangan ilmuwan independen SCCS, bukan otomatis Komisi Eropa, hlm. 2) dan hanya mengevaluasi kulit utuh (intact skin) serta bayi cukup bulan (hlm. 8, 36, 114). Kesalahan/anomali redaksi internal naskah: (1) duplikasi nomor 'Table 10' untuk dua tabel berbeda (hlm. 64 potensi sensitisasi & hlm. 92 ambang TTC); (2) salah rujuk silang: CMR merujuk 'section 3-6.6' padahal di 3-6.5 (hlm. 12, 125), rasio SSA/BW merujuk 'Figure 10 in Section 3-5.1.3' padahal Figure 12/13 (hlm. 112), model 2-Box merujuk 'Figure 2' padahal Figure 3 (hlm. 23), catatan kaki 9 merujuk 'Section 3-3.5.2' padahal 3-3.5.1.1 (hlm. 89); (3) judul Appendix 1 hilang di Daftar Isi (hlm. iii); (4) duplikasi nomor paragraf '7.' dan '26.' di Appendix 5 (hlm. 139, 141), duplikasi huruf 'i.' di Sec. 3-6.6.3 (hlm. 105), dan catatan kaki 12 ganda berbeda isi di hlm. 100-101; (5) typo '28 April products' & Recital '(61)' (seharusnya 62) di Appendix 1 (hlm. 120), '(2003/1223/2009)' di Appendix 2 (hlm. 125), 'IL-1?' di Glossary (hlm. 161), serta singkatan 'LED' di Glossary hanya memuat Lowest Effective Dose padahal di teks utama berarti Local External Dose (hlm. 19, 162)."
+    },
+    "limitationNote": "Pedoman metodologi SCCS ini tidak menetapkan batas persentase hukum baru secara langsung (kecuali mengutip opini/regulasi terkait) dan fokus pada evaluasi bahan kulit utuh, bukan terapi medis kulit rusak.",
+    "deterministicRules": [
+      {
+        "target": "Batas Penggunaan Kosmetik pada Kulit Utuh vs Kulit Rusak",
+        "productScope": ["FACEWASH", "MOISTURIZER", "SUNSCREEN"],
+        "ruleType": "MEDICAL_REFERRAL_RED_FLAG",
+        "threshold": "Hanya untuk kulit utuh (intact skin)",
+        "condition": "Kosmetik hanya dievaluasi untuk kulit utuh; kerusakan kulit nyata memerlukan konsultasi medis dan obat, bukan kosmetik.",
+        "sourceLocation": "Sec. 2-4.1, 3-3.5.1.1, 3-6.10.1.3, hlm. 8, 36, 114 (PDF 12, 40, 118)"
+      },
+      {
+        "target": "Margin of Safety (MoS = PoDsys / SED) & Paparan Agregat",
+        "productScope": ["FACEWASH", "MOISTURIZER", "SUNSCREEN"],
+        "ruleType": "MIN_REQUIREMENT",
+        "threshold": "MoS >=100 (10 interspesies x 10 intraspesies)",
+        "condition": "Bahan kosmetik dinilai aman jika MoS >=100; bila agregat <100, konsentrasi wajib diturunkan atau kategori dihapus.",
+        "sourceLocation": "Sec. 3-1(4), 3-3.4.3, 3-5.1.3, 3-7, hlm. 13, 31, 89, 116 (PDF 17, 35, 93, 120)"
+      },
+      {
+        "target": "Faktor Retensi & Paparan Harian Standar (Face Cream, Make-up Remover, Rinse-off Cleanser)",
+        "productScope": ["FACEWASH", "MOISTURIZER"],
+        "ruleType": "CLINICAL_INFO",
+        "threshold": "Face cream 1,54 g/hr (fret 1,00; SSA 565 cm2); Rinse-off fret 0,01; Make-up remover fret 0,10",
+        "condition": "Produk leave-on (face cream 2,14x/hari) retensi 100%, sedangkan pembersih bilas hanya 1% (agregat total 17,4 g/hari).",
+        "sourceLocation": "Tables 3A, 3B, 4, 5, hlm. 27-29, 32 (PDF 31-33, 36)"
+      },
+      {
+        "target": "Paparan Tabir Surya (Sunscreen Lotion/Cream Wajah & Tubuh)",
+        "productScope": ["SUNSCREEN"],
+        "ruleType": "CLINICAL_INFO",
+        "threshold": "MoS default 18,0 g/hr (2x/hr, 17500 cm2); real-life wajah rerata 2,06 g/hr (P95 4,57 g/hr)",
+        "condition": "Standar MoS SCCS memakai 18,0 g/hari (bukan anjuran dosis pakai); real-life wajah/tubuh rerata 8,58 g/hari (P95 13,03 g/hari).",
+        "sourceLocation": "Sec. 3-3.4.2.1, Table 4, Sec. 3-6.4, Table 11, hlm. 29-30, 98-99 (PDF 33-34, 102-103)"
+      },
+      {
+        "target": "Absorpsi Dermal, Oral & Inhalasi Default serta Penetration Enhancers (mis. Liposom)",
+        "productScope": ["FACEWASH", "MOISTURIZER", "SUNSCREEN"],
+        "ruleType": "CLINICAL_INFO",
+        "threshold": "Dermal default 50% (atau mean+1SD/2SD in vitro); Inhalasi/ingesti default 100%; PoD oral 50%",
+        "condition": "Tanpa data valid OECD 428, absorpsi dermal dianggap 50% dan inhalasi 100%; eksipien peningkat penetrasi tingkatkan bioavailabilitas.",
+        "sourceLocation": "Sec. 3-3.5.1.1-3-3.5.1.3, 3-5.1.2, hlm. 35-38, 89 (PDF 39-42, 93)"
+      },
+      {
+        "target": "Bahan Berabsorpsi Dermal Sangat Rendah (High MW / Polar / High MP)",
+        "productScope": ["FACEWASH", "MOISTURIZER", "SUNSCREEN"],
+        "ruleType": "CLINICAL_INFO",
+        "threshold": "MW >500 Da; ionisasi tinggi; Log Pow <=-1 atau >=4; TPSA >120 A^2; titik leleh >200 C",
+        "condition": "Sifat ini menandakan penetrasi kulit sangat rendah, namun uji lokal, genotoksisitas, dan OECD 428 tetap wajib.",
+        "sourceLocation": "Sec. 3-3.5.1.1(c), 3-6.11, hlm. 36, 115 (PDF 40, 119)"
+      },
+      {
+        "target": "Produk Spray/Aerosol & Bedak Tabir Surya/Skincare (Propellant vs Pump Spray)",
+        "productScope": ["MOISTURIZER", "SUNSCREEN"],
+        "ruleType": "LABEL_WARNING",
+        "threshold": "MMAD <=100 um (inhalable), <=10 um (torasik), <=5 um (respirable); fair 1,0 propellant vs 0,2 pump",
+        "condition": "Droplet/partikel <=10 um mencapai paru dalam; sunscreen spray wajib evaluasi inhalasi 2-Box (9 g/pakai, retensi paru 75%).",
+        "sourceLocation": "Sec. 3-3.4.1.3, 3-3.4.2.3, Appendix 11 Table A.11, hlm. 22-23, 30, 152 (PDF 26-27, 34, 156)"
+      },
+      {
+        "target": "Nanomaterial Insoluble/Biopersistent (1-100 nm) & Surface Coating",
+        "productScope": ["MOISTURIZER", "SUNSCREEN"],
+        "ruleType": "MIN_REQUIREMENT",
+        "threshold": "1-100 nm; notifikasi CPNP 6 bulan pra-edar; default 100% bentuk nano jika absorpsi tak tersingkirkan",
+        "condition": "Waspada bila respirable, fotokatalitik, atau berlapis permukaan; data stabilitas pelapis, serapan sel, dan penetrasi dermal wajib.",
+        "sourceLocation": "Sec. 3-6.8.1-3-6.8.3, hlm. 107-110 (PDF 111-114)"
+      },
+      {
+        "target": "Potensi Sensitisasi Kulit (Extreme/Strong/Moderate) & Larangan Uji Induksi Manusia",
+        "productScope": ["FACEWASH", "MOISTURIZER", "SUNSCREEN"],
+        "ruleType": "ALLERGEN_GROUP",
+        "threshold": "EC3 <=0,2% (Extreme); >0,2-<=2% (Strong); >2% (Moderate)",
+        "condition": "Sensitiser ekstrem/kuat berisiko tinggi dermatitis kontak alergi; uji sensitisasi prediktif pada sukarelawan manusia tidak boleh dilakukan.",
+        "sourceLocation": "Sec. 3-4.7, Table 10, Sec. 3-4.13, hlm. 60-65, 86 (PDF 64-69, 90)"
+      },
+      {
+        "target": "Alergen Pewangi Wajib Label (25 Zat Pasca-Pelarangan Lilial 1/3/2022)",
+        "productScope": ["FACEWASH", "MOISTURIZER", "SUNSCREEN"],
+        "ruleType": "ALLERGEN_GROUP",
+        "threshold": ">0,001% leave-on / >0,01% rinse-off; Lilial dilarang sejak 1/3/2022",
+        "condition": "Alergen pewangi wajib di label di atas ambang; Lilial (p-BMHCA) dilarang di UE sejak 1 Maret 2022.",
+        "sourceLocation": "Sec. 3-6.1.1, hlm. 94-95 (PDF 98-99)"
+      },
+      {
+        "target": "Ekstrak Botani, Minyak Esensial & Bahan Alami Multi-Konstituen",
+        "productScope": ["FACEWASH", "MOISTURIZER", "SUNSCREEN"],
+        "ruleType": "CLINICAL_INFO",
+        "threshold": "Botanical TTC literatur: 90 ug/org/hr (non-genotoksik) / 10 ug berat kering/org/hr (potensi genotoksik)",
+        "condition": "Bahan alami/botani tidak otomatis aman; komposisi bervariasi antar batch dan wajib karakterisasi kimia serta uji genotoksisitas/sensitisasi.",
+        "sourceLocation": "Sec. 3-6.1.1-3-6.1.2, 3-6.2(c), hlm. 94-98 (PDF 98-102)"
+      },
+      {
+        "target": "Iritasi/Korosi Kulit & Mata (termasuk Deterjen/Surfaktan pH 2-11,5 & Alkali KOH)",
+        "productScope": ["FACEWASH", "MOISTURIZER", "SUNSCREEN"],
+        "ruleType": "CLINICAL_INFO",
+        "threshold": "Iritasi reversibel <=4 jam (kulit) / <=21 hari (mata); surfaktan ICE 2<pH<11,5",
+        "condition": "Korosivitas (mis. KOH) bergantung konsentrasi akhir dan pH; evaluasi iritasi kulit/mata wajib metode NAM (OECD 431/439/492B/467).",
+        "sourceLocation": "Sec. 3-4.5-3-4.6, hlm. 56-60 (PDF 60-64)"
+      },
+      {
+        "target": "Fototoksisitas & Fotomutagenisitas Bahan Penyerap UV (290-700 nm)",
+        "productScope": ["MOISTURIZER", "SUNSCREEN"],
+        "ruleType": "UV_FILTER_PROFILE",
+        "threshold": "MEC <1000 L mol^-1 cm^-1 atau serapan hanya <313 nm bebas uji fototoksisitas",
+        "condition": "Bahan penyerap UV dengan MEC >=1000 wajib uji 3T3 NRU PT (OECD 432) dan tier-2 RhE (OECD 498).",
+        "sourceLocation": "Sec. 3-4.12.1-3-4.12.2, hlm. 83-85 (PDF 87-89)"
+      },
+      {
+        "target": "Zat CMR Kategori 1A, 1B, dan 2 (mis. CMR 2: Salicylic Acid, PHMB, Pigmentary TiO2, Lysmeral)",
+        "productScope": ["FACEWASH", "MOISTURIZER", "SUNSCREEN"],
+        "ruleType": "BAN_COSMETIC",
+        "threshold": "CMR 1A/1B/2 dilarang (kecuali evaluasi SCCS; CMR 1A/1B wajib agregat semua sumber)",
+        "condition": "CMR dilarang; pengecualian CMR 1A/1B wajib syarat pangan, tanpa alternatif, dan evaluasi paparan total termasuk anak.",
+        "sourceLocation": "Sec. 3-3.4.3, 3-6.5, Appendix 5, hlm. 31, 99-100, 138-141 (PDF 35, 103-104, 142-145)"
+      },
+      {
+        "target": "14 Bahan Prioritas Tinggi List A (EAS/ED): Benzophenone-3, Homosalate, Octocrylene, 4-MBC, Benzophenone, Kojic Acid, Propylparaben, Triclosan, Triclocarban, Resorcinol, BHT, Benzyl Salicylate, Genistein, Daidzein",
+        "productScope": ["FACEWASH", "MOISTURIZER", "SUNSCREEN"],
+        "ruleType": "AGE_RESTRICTION",
+        "threshold": "Wajib evaluasi keamanan khusus anak sesuai usia untuk seluruh kategori kosmetik terkait",
+        "condition": "Bahan diduga aktif endokrin (jalur EATS/NMDR) wajib evaluasi keamanan terpisah pada kelompok usia anak (Tabel A.7.2).",
+        "sourceLocation": "Sec. 3-3.4.3, 3-6.6.1-3-6.6.5, hlm. 31, 100-106 (PDF 35, 104-110)"
+      },
+      {
+        "target": "Benzophenone-3 (Oxybenzone / BP-3)",
+        "productScope": ["MOISTURIZER", "SUNSCREEN"],
+        "ruleType": "UV_FILTER_PROFILE",
+        "threshold": "Paparan krim tubuh & spray melampaui dosis aman; krim wajah/tangan tidak melampaui (SCCS/1625/20)",
+        "condition": "Evaluasi SCCS & biomonitoring manusia menunjukkan BP-3 melebihi dosis aman pada seluruh tubuh/spray dan individu paparan tinggi.",
+        "sourceLocation": "Sec. 3-3.5.6.2, Table 6, hlm. 46 (PDF 50)"
+      },
+      {
+        "target": "Bahan Ganda Lampiran III & Pengawet (mis. Salicylic Acid)",
+        "productScope": ["FACEWASH", "MOISTURIZER", "SUNSCREEN"],
+        "ruleType": "MAX_LIMIT",
+        "threshold": "Batas Lampiran III sudah mencakup porsi konsentrasi sebagai pengawet",
+        "condition": "Jika bahan terdaftar di Lampiran III dan Lampiran V, batas maksimum Lampiran III sudah termasuk fungsi pengawetnya.",
+        "sourceLocation": "Sec. 3-7, hlm. 116 (PDF 120)"
+      },
+      {
+        "target": "Kosmetik Bayi & Anak (Full-Term vs Prematur, <6 Bulan, <1 Tahun, 1-3 Tahun, 3-10 Tahun)",
+        "productScope": ["FACEWASH", "MOISTURIZER", "SUNSCREEN"],
+        "ruleType": "AGE_RESTRICTION",
+        "threshold": "Rasio SSA/BW 2,3x saat lahir (1,8x 6 bln; 1,6x 12 bln); BB 8,8 kg (bayi) / 11,9 kg (1-3 thn)",
+        "condition": "Barrier bayi prematur lemah dan XME bayi <1 tahun imatur; kulit rusak/iritasi meningkatkan absorpsi dermal.",
+        "sourceLocation": "Sec. 3-6.10.1-3-6.10.2, Appendix 7 Table A.7.2, hlm. 112-115, 145 (PDF 116-119, 149)"
+      },
+      {
+        "target": "Batas Mikrobiologi Produk Jadi & Uji Tantang Pengawet (Challenge Test)",
+        "productScope": ["FACEWASH", "MOISTURIZER", "SUNSCREEN"],
+        "ruleType": "MIN_REQUIREMENT",
+        "threshold": "Kat. 1 (<3 thn/area mata/mukosa) <=10^2 CFU/g atau ml; Kat. 2 <=10^3 CFU/g atau ml; patogen 0/g",
+        "condition": "Wajib bebas 4 patogen (E. coli, P. aeruginosa, S. aureus, C. albicans) dan lolos challenge test.",
+        "sourceLocation": "Appendix 9 & Table A.9, hlm. 148-150 (PDF 152-154)"
+      },
+      {
+        "target": "TTC Impuritas & Bahan Dosis Sangat Rendah (Cramer I/III & DNA-Reactive)",
+        "productScope": ["FACEWASH", "MOISTURIZER", "SUNSCREEN"],
+        "ruleType": "MAX_LIMIT",
+        "threshold": "Cramer I: 46 ug/kg bw/hr; Cramer III: 2,3 ug/kg bw/hr; DNA-reaktif: 0,0025 ug/kg bw/hr (0,15 ug/org/hr)",
+        "condition": "TTC khusus impuritas kadar rendah; dikecualikan untuk logam, steroid, protein, nanomaterial, bioakumulatif, dan zat Lampiran.",
+        "sourceLocation": "Sec. 3-4.10.2, 3-5.2.1-3-5.2.3, Table 10, hlm. 76, 91-94 (PDF 80, 95-98)"
+      },
+      {
+        "target": "Uji Genotoksisitas Dasar (Ames OECD 471 + In Vitro Micronucleus OECD 487)",
+        "productScope": ["FACEWASH", "MOISTURIZER", "SUNSCREEN"],
+        "ruleType": "MIN_REQUIREMENT",
+        "threshold": "Positif jelas tanpa sanggahan WoE = dianggap mutagen/indikasi karsinogen",
+        "condition": "Wajib baterai 2 uji (mutasi gen + aberasi kromosom); untuk nanomaterial/antibiotik pakai uji sel mamalia (OECD 476/490).",
+        "sourceLocation": "Sec. 3-4.10.2(ii)-(v), Fig. 9, hlm. 73-78 (PDF 77-82)"
+      },
+      {
+        "target": "Larangan Uji Hewan Kosmetik & Pembatasan Data Uji Hewan REACH/Negara Ketiga",
+        "productScope": ["FACEWASH", "MOISTURIZER", "SUNSCREEN"],
+        "ruleType": "BAN_COSMETIC",
+        "threshold": "Berlaku penuh sejak 11 Maret 2013; produk jadi sejak 11 Sept 2004",
+        "condition": "Data uji hewan pasca-batas untuk bahan eksklusif kosmetik (termasuk negara ketiga/REACH) dilarang dipakai membuktikan keamanan CPSR/SCCS.",
+        "sourceLocation": "Sec. 1, 2-4.2, Appendix 1 Sec. 3, Appendix 4, hlm. 5, 8, 121-124, 137 (PDF 9, 12, 125-128, 141)"
+      },
+      {
+        "target": "Bahan Turunan Hewan Kategori 1 & 2 (Reg. EC No 1069/2009 — Risiko TSE)",
+        "productScope": ["FACEWASH", "MOISTURIZER", "SUNSCREEN"],
+        "ruleType": "BAN_COSMETIC",
+        "threshold": "0% untuk bahan Kategori 1 & 2 (Annex II No. 419)",
+        "condition": "Bahan hewan Kategori 1 dan 2 dilarang total; turunan tallow sapi dikecualikan hanya setelah proses pengolahan khusus.",
+        "sourceLocation": "Sec. 3-6.3, hlm. 98 (PDF 102)"
+      },
+      {
+        "target": "Status Indikatif Database CosIng/INCI & Spesifikasi Kemurnian/CoA Bahan",
+        "productScope": ["FACEWASH", "MOISTURIZER", "SUNSCREEN"],
+        "ruleType": "CLINICAL_INFO",
+        "threshold": "CosIng bersifat indikatif (tanpa kekuatan hukum); CoA wajib tampilkan kemurnian, impuritas %, logam berat",
+        "condition": "CosIng bersifat indikatif non-hukum; ketiadaan INCI tidak otomatis melarang, namun profil impuritas dan CoA tetap wajib.",
+        "sourceLocation": "Sec. 3-2.4-3-2.5, Appendix 2, Appendix 6, hlm. 15-16, 125-127, 142 (PDF 19-20, 129-131, 146)"
+      }
+    ]
+  }
+]

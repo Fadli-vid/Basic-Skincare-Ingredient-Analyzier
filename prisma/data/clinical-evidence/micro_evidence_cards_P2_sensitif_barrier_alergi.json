@@ -1,0 +1,673 @@
+[
+  {
+    "code": "UTER-ESSCA-2026",
+    "documentType": "SYSTEMATIC_REVIEW_META",
+    "jurisdiction": "EU",
+    "pillars": [
+      "P2_SENSITIVE_BARRIER"
+    ],
+    "profileParamsAffected": [
+      "SENSITIVE_GENERAL",
+      "BARRIER_CONDITION_ECZEMA_ROSACEA",
+      "ALLERGIES"
+    ],
+    "evidenceTier": "PRIMARY",
+    "title": "Patch Test Results With the European Baseline Series, 2021/2022—Joint European Results of the ESSCA and the EBS Working Groups of the ESCD, and the GEIDAC",
+    "authors": "Wolfgang Uter et al. (ESSCA and EBS ESCD Working Groups, and the GEIDAC)",
+    "year": 2026,
+    "journalName": "Contact Dermatitis",
+    "indexing": "Lainnya",
+    "doiOrUrl": "https://doi.org/10.1111/cod.70134",
+    "clinicalTakeaway": "Surveilans uji tempel Eropa 2021–2022 pada 18.832 pasien menunjukkan pewangi (gabungan 13,8%), pengawet isotiazolinon (MCI/MI 5,52%, MI 5,28%), dan propolis (5,47%, tren naik) masih menjadi pemicu alergi kontak kosmetik utama. Sebaliknya, paraben (0,81%) dan lanolin (1,4%) jarang menyebabkan sensitasi kontak meski banyak digunakan.",
+    "aiPromptSnippet": "ESSCA 2021/22 (n=18.832): pewangi 13,8% (M. pereirae 6,5%, FM I 6,39%, FM II 3,63%), MCI/MI 5,52%, propolis 5,47%, MDBGN 5,31%, MI 5,28%, formaldehida 2,05%; paraben (0,81%) dan lanolin (1,4%) jarang memicu alergi.",
+    "typeSpecificNotes": {
+      "studyDesignOrLegalScope": "Surveilans epidemiologi multisenter uji tempel (EBS versi 2019 & TRUE Test) prospektif-terkumpul/analisis retrospektif pada 59 departemen di 14 negara Eropa (01/2021–12/2022); n=18.832 EBS, n=2.702 TRUE Test Spanyol (340 menjalani keduanya), total n=21.194 dari 22.891 pasien konsultasi; luaran reaksi maksimum D3–D5.",
+      "populationOrContext": "Pasien suspek/eksklusi dermatitis kontak alergi di 14 negara Eropa (AT, BE, CH, DE, ES, GR, HU, IT, LT, NL, PL, PT, SI, UK; N=21.194): 31% pria, 12,8% dermatitis okupasional, 24,2% dermatitis atopik, 30,7% dermatitis tangan, 5% tungkai, 18,1% wajah, 61,5% usia >=40 tahun, dan 40,9% positif minimal satu alergen seri dasar (P-measure; rentang 30,3% IT–66,7% GR).",
+      "coiAndFunding": "Open Access didanai Projekt DEAL; REIDAC disponsori Fundación Piel Sana serta didanai AEMPS, Sanofi-Aventis, dan LEO Pharma (sponsor tidak terlibat dalam naskah/analisis). Penulis utama (W.U.) menerima dana riset departemen dari asosiasi industri pewangi/kosmetik IFRA, IVDK (tempat S.S. bekerja) disponsori asosiasi industri kosmetik/pewangi dan dana publik, S.M.W. menerima penggantian perjalanan rapat industri kosmetik, serta sejumlah penulis memiliki COI dengan perusahaan farmasi/dermokosmetik (L'Oréal/La Roche-Posay, Bioderma/NAOS, Pierre Fabre, Avène, Galderma, Sanofi, LEO Pharma, dll.).",
+      "internalCaveatsOrErrors": "1) Tidak menganalisis relevansi klinis (alergi aktif vs historis). 2) Pembacaan hanya D3–D5 (tanpa D7 rutin) berpotensi bias turun pada alergen reaksi lambat. 3) Konsentrasi uji berbeda (formaldehida 1% vs 2%, MCI/MI 0,01% vs 0,02%, MI 0,05% vs 0,2%, MDBGN 0,3% vs 0,5%) diuji pada pasien berbeda. 4) Heterogenitas tinggi antarnegara (AT & PL hanya 1 pusat; korelasi ekologis FM I–FM II Spearman rho=0,62, p=0,029 hilang setelah penyesuaian P-measure) serta komposisi propolis bervariasi. 5) TRUE Test memiliki sensitivitas FM I buruk dan dosis MDBGN sangat rendah (0,005 mg/cm2). 6) Diskrepansi numerik internal: seluruh prevalensi TRUE Test di teks (hlm. 19, 21, 25) sedikit berbeda dari Tabel 3 (hlm. 22, n=2.702), mis. MCI/MI 5,59% vs 5,44%, MDBGN 0,33% vs 0,3%, nikel 24,12% vs 24,61%, kolofonium 1,22% vs 1,07%; selain itu HICC dibulatkan 0,9% di Diskusi (hlm. 23) padahal 0,95% di Tabel 2, dan Ref. 7 (hlm. 27) terduplikasi dengan Ref. 10 (EBS 2019/20) alih-alih artikel audit allergens."
+    },
+    "limitationNote": "Surveilans ini hanya mencatat prevalensi sensitasi D3–D5 tanpa data relevansi klinis saat ini dan dengan variasi protokol/konsentrasi antarnegara, sehingga hasil positif tidak otomatis mencerminkan paparan kosmetik aktif.",
+    "deterministicRules": [
+      {
+        "target": "fragrance allergen group (FM I, FM II, Myroxylon pereirae)",
+        "productScope": [
+          "FACEWASH",
+          "MOISTURIZER",
+          "SUNSCREEN"
+        ],
+        "ruleType": "ALLERGEN_GROUP",
+        "threshold": "13,8% (1.853/13.475) gabungan; OR FM I–FM II 10,85 (95% CI 8,97–13,12)",
+        "condition": "Grup pewangi risiko tinggi; 9,3% (1.250/13.511) positif FM I dan/atau FM II pada pasien uji tempel.",
+        "sourceLocation": "Results, hlm. 21 (PDF p. 5); Section 4.2, hlm. 24 (PDF p. 8)"
+      },
+      {
+        "target": "fragrance mix I",
+        "productScope": [
+          "FACEWASH",
+          "MOISTURIZER",
+          "SUNSCREEN"
+        ],
+        "ruleType": "ALLERGEN_GROUP",
+        "threshold": "prevalensi 6,39% (95% CI 6,04–6,76%; 8,0% pet., n=17.999)",
+        "condition": "Grup pewangi risiko tinggi; stabil sejak 2009–2012 (7,4%) tanpa tren turun jelas di data ESSCA.",
+        "sourceLocation": "Table 2, hlm. 20 (PDF p. 4); Section 4.2, hlm. 23 (PDF p. 7)"
+      },
+      {
+        "target": "fragrance mix II",
+        "productScope": [
+          "FACEWASH",
+          "MOISTURIZER",
+          "SUNSCREEN"
+        ],
+        "ruleType": "ALLERGEN_GROUP",
+        "threshold": "prevalensi 3,63% (95% CI 3,37–3,89%; 14% pet., n=20.324)",
+        "condition": "Grup pewangi risiko sedang-tinggi; mendeteksi sebagian besar alergi HICC dan ko-reaktif kuat dengan FM I.",
+        "sourceLocation": "Table 2, hlm. 20 (PDF p. 4); Results, hlm. 21 (PDF p. 5); Section 4.2, hlm. 23 (PDF p. 7)"
+      },
+      {
+        "target": "Myroxylon pereirae resin (balsam of Peru)",
+        "productScope": [
+          "FACEWASH",
+          "MOISTURIZER",
+          "SUNSCREEN"
+        ],
+        "ruleType": "ALLERGEN_GROUP",
+        "threshold": "prevalensi 6,5% (95% CI 6,15–6,87%; 25% pet., n=18.282)",
+        "condition": "Grup pewangi alami risiko tinggi; penanda alergi pewangi relevan dan berko-reaktivitas dengan propolis (OR 4,28).",
+        "sourceLocation": "Table 2, hlm. 20 (PDF p. 4); Results, hlm. 21 (PDF p. 5); Section 4.2, hlm. 24 (PDF p. 8)"
+      },
+      {
+        "target": "hydroxyisohexyl 3-cyclohexene carboxaldehyde (HICC)",
+        "productScope": [
+          "FACEWASH",
+          "MOISTURIZER",
+          "SUNSCREEN"
+        ],
+        "ruleType": "ALLERGEN_GROUP",
+        "threshold": "prevalensi 0,95% (95% CI 0,81–1,1%; 5,0% pet., n=16.805)",
+        "condition": "Grup pewangi terlarang kosmetik EU sejak Agustus 2021; prevalensi turun hampir separuh dari 1,79% (2009–2012).",
+        "sourceLocation": "Table 2, hlm. 20 (PDF p. 4); Section 4.2, hlm. 23 (PDF p. 7)"
+      },
+      {
+        "target": "limonene and linalool hydroperoxides",
+        "productScope": [
+          "FACEWASH",
+          "MOISTURIZER",
+          "SUNSCREEN"
+        ],
+        "ruleType": "ALLERGEN_GROUP",
+        "threshold": null,
+        "condition": "Grup pewangi teroksidasi tambahan EBS; penting mendiagnosis alergi pewangi termasuk anak, meski tinggi reaksi iritan/meragukan.",
+        "sourceLocation": "Section 4.2, hlm. 24 (PDF p. 8)"
+      },
+      {
+        "target": "propolis",
+        "productScope": [
+          "FACEWASH",
+          "MOISTURIZER",
+          "SUNSCREEN"
+        ],
+        "ruleType": "ALLERGEN_GROUP",
+        "threshold": "prevalensi 5,47% (95% CI 5,12–5,84%; 10% pet., n=15.700)",
+        "condition": "Alergen alami risiko tinggi dan meningkat dari 3,48% (2019/2020); ko-reaktif kolofonium (OR 6,41), M. pereirae, FM I.",
+        "sourceLocation": "Table 2 & Results, hlm. 21 (PDF p. 5); Results, hlm. 23 (PDF p. 7); Section 4.5, hlm. 26 (PDF p. 10)"
+      },
+      {
+        "target": "methylchloroisothiazolinone/methylisothiazolinone (MCI/MI 3:1)",
+        "productScope": [
+          "FACEWASH",
+          "MOISTURIZER",
+          "SUNSCREEN"
+        ],
+        "ruleType": "ALLERGEN_GROUP",
+        "threshold": "5,52% (5,11–5,96%) pada 0,02% aq. (n=11.406); 3,42% (3,06–3,82%) pada 0,01% aq. (n=9.172)",
+        "condition": "Grup pengawet isotiazolinon risiko tinggi; mendekati pra-epidemi pascaregulasi kosmetik EU, namun paparan non-kosmetik meningkat.",
+        "sourceLocation": "Table 2, hlm. 20 (PDF p. 4); Results, hlm. 21 (PDF p. 5); Section 4.3, hlm. 24 (PDF p. 8)"
+      },
+      {
+        "target": "methylisothiazolinone (MI)",
+        "productScope": [
+          "FACEWASH",
+          "MOISTURIZER",
+          "SUNSCREEN"
+        ],
+        "ruleType": "ALLERGEN_GROUP",
+        "threshold": "5,28% (4,94–5,64%) pada 0,20% aq. (n=16.201); 3,46% (2,94–4,04%) pada 0,05% aq. (n=4.365)",
+        "condition": "Grup pengawet isotiazolinon risiko tinggi; pembatasan regulasi kosmetik EU terbukti menekan epidemi alergi kontak MI.",
+        "sourceLocation": "Table 2, hlm. 20 (PDF p. 4); Results, hlm. 21 (PDF p. 5); Section 4.3, hlm. 24 (PDF p. 8)"
+      },
+      {
+        "target": "formaldehyde and formaldehyde releasers",
+        "productScope": [
+          "FACEWASH",
+          "MOISTURIZER",
+          "SUNSCREEN"
+        ],
+        "ruleType": "ALLERGEN_GROUP",
+        "threshold": "2,05% (1,81–2,32%) pada 2,0% aq. (n=12.264); 1,22% (0,99–1,48%) pada 1,0% aq. (n=8.148)",
+        "condition": "Grup pengawet formaldehida risiko sedang; keberadaan tersembunyi dan pelepas formaldehida di kosmetik bermasalah, tanpa tren usia.",
+        "sourceLocation": "Table 2, hlm. 20 (PDF p. 4); Results, hlm. 21 (PDF p. 5); Section 4.3, hlm. 24 (PDF p. 8)"
+      },
+      {
+        "target": "quaternium-15, diazolidinyl urea, imidazolidinyl urea, 2-bromo-2-nitro-1,3-propanediol",
+        "productScope": [
+          "FACEWASH",
+          "MOISTURIZER",
+          "SUNSCREEN"
+        ],
+        "ruleType": "ALLERGEN_GROUP",
+        "threshold": "Quaternium-15 EBS 0,4% (0,29–0,53%; n=11.473); TRUE Test: Bronopol 1,04%, Quaternium-15 1%, Imidazolidinyl urea 0,59%, Diazolidinyl urea 0,48%",
+        "condition": "Grup pelepas formaldehida risiko rendah; prevalensi sangat rendah menjustifikasi pengeluaran Quaternium-15 dari EBS 2023.",
+        "sourceLocation": "Abstract, hlm. 18 (PDF p. 2); Table 2, hlm. 20 (PDF p. 4); Table 3, hlm. 22 (PDF p. 6)"
+      },
+      {
+        "target": "methyldibromo glutaronitrile (MDBGN)",
+        "productScope": [
+          "FACEWASH",
+          "MOISTURIZER",
+          "SUNSCREEN"
+        ],
+        "ruleType": "ALLERGEN_GROUP",
+        "threshold": "5,31% (4,82–5,83%) pada 0,5% pet. (n=7.874); 4,19% (3,64–4,81%) pada 0,3% pet. (n=4.673)",
+        "condition": "Pengawet terlarang kosmetik EU (2007/08) berprevalensi tinggi dengan gradien usia naik (p<0,001); sebagian mungkin historis.",
+        "sourceLocation": "Table 2, hlm. 20 (PDF p. 4); Results, hlm. 21 (PDF p. 5); Figure 1, hlm. 23 (PDF p. 7); Section 4.3, hlm. 24 (PDF p. 8)"
+      },
+      {
+        "target": "paraben mix",
+        "productScope": [
+          "FACEWASH",
+          "MOISTURIZER",
+          "SUNSCREEN"
+        ],
+        "ruleType": "ALLERGEN_GROUP",
+        "threshold": "prevalensi 0,81% (95% CI 0,63–1,02%; 16% pet., n=8.405)",
+        "condition": "Grup pengawet paraben berisiko alergi sangat rendah; sensitasi lebih sering dari obat topikal daripada kosmetik.",
+        "sourceLocation": "Table 2, hlm. 20 (PDF p. 4); Section 4.3, hlm. 24 (PDF p. 8)"
+      },
+      {
+        "target": "lanolin (wool alcohols)",
+        "productScope": [
+          "FACEWASH",
+          "MOISTURIZER",
+          "SUNSCREEN"
+        ],
+        "ruleType": "ALLERGEN_GROUP",
+        "threshold": "prevalensi 1,4% (95% CI 1,23–1,58%; 30% pet., n=18.135)",
+        "condition": "Eksipien emolien lanolin berisiko alergi rendah dan stabil (2019/2020: 1,38%) meski penggunaannya sangat luas.",
+        "sourceLocation": "Table 2, hlm. 20 (PDF p. 4); Section 4.5, hlm. 25 (PDF p. 9)"
+      },
+      {
+        "target": "sesquiterpene lactone mix (Compositae, Lauraceae, Magnoliaceae)",
+        "productScope": [
+          "FACEWASH",
+          "MOISTURIZER",
+          "SUNSCREEN"
+        ],
+        "ruleType": "ALLERGEN_GROUP",
+        "threshold": "prevalensi 0,66% (95% CI 0,52–0,81%; 0,1% pet., n=12.803)",
+        "condition": "Grup ekstrak tumbuhan Compositae/Lauraceae/Magnoliaceae risiko rendah dan stabil; melengkapi Compositae mix II sebagai penanda.",
+        "sourceLocation": "Table 2, hlm. 21 (PDF p. 5); Section 4.5, hlm. 26 (PDF p. 10)"
+      },
+      {
+        "target": "colophonium (rosin)",
+        "productScope": [
+          "FACEWASH",
+          "MOISTURIZER",
+          "SUNSCREEN"
+        ],
+        "ruleType": "ALLERGEN_GROUP",
+        "threshold": "prevalensi 2,95% (95% CI 2,71–3,21%; 20% pet., n=18.132)",
+        "condition": "Resin alami risiko sedang dengan banyak paparan tersembunyi (krim luka/produk resin) dan ko-reaktif propolis (OR 6,41).",
+        "sourceLocation": "Table 2, hlm. 21 (PDF p. 5); Results, hlm. 23 (PDF p. 7); Section 4.4, hlm. 25 (PDF p. 9)"
+      }
+    ]
+  },
+  {
+    "code": "IFSI-2017",
+    "documentType": "CLINICAL_GUIDELINE",
+    "jurisdiction": "GLOBAL",
+    "pillars": [
+      "P2_SENSITIVE_BARRIER"
+    ],
+    "profileParamsAffected": [
+      "SENSITIVE_GENERAL",
+      "BARRIER_CONDITION_ECZEMA_ROSACEA"
+    ],
+    "evidenceTier": "SUPPORTING",
+    "title": "Definition of Sensitive Skin: An Expert Position Paper from the Special Interest Group on Sensitive Skin of the International Forum for the Study of Itch",
+    "authors": "Laurent Misery et al. (Special Interest Group on Sensitive Skin, IFSI)",
+    "year": 2017,
+    "journalName": "Acta Dermato-Venereologica",
+    "indexing": "Lainnya",
+    "doiOrUrl": "10.2340/00015555-2397",
+    "clinicalTakeaway": "Kulit sensitif didefinisikan secara konsensus internasional sebagai sindrom sensasi tidak nyaman (perih/menyengat, terbakar, nyeri, gatal, atau kesemutan) akibat pemicu normal seperti kosmetik, sabun, air, panas, dingin, angin, atau UV, tanpa dapat dijelaskan oleh lesi penyakit kulit. Kulit sensitif dapat tampak normal atau kemerahan (eritema tidak wajib), dapat terjadi di seluruh tubuh terutama wajah, dan bisa muncul mandiri atau bersamaan dengan penyakit kulit seperti dermatitis atopik atau rosacea.",
+    "aiPromptSnippet": "IFSI (Delphi 100%): sindrom kulit sensitif (menyengat, terbakar, nyeri, gatal, kesemutan) akibat pemicu normal (kosmetik, sabun, air, UV, panas, dingin, angin), bukan lesi dermatosis; eritema opsional (74%), tersering wajah; dapat menyertai DA atau rosacea.",
+    "typeSpecificNotes": {
+      "studyDesignOrLegalScope": "Konsensus pakar metode Delphi 5 ronde oleh 12 akademisi SIG IFSI (dermatolog, psikolog, biolog; tanpa grading GRADE); ambang konsensus >=75%, persetujuan akhir 100% (Ronde 2: 100% dengan usul revisi; Ronde 3: 85%; Ronde 4 kata 'syndrome': 75%; Ronde 5 final: 100%).",
+      "populationOrContext": "Populasi umum, pasien, dan subjek dengan pruritus secara global; laporan prevalensi pasien ~50% (60% wanita, 40% pria) yang bervariasi lintas negara (Eropa, AS, Jepang, Brasil, Rusia); berlaku pada seluruh area tubuh terutama wajah (termasuk kulit kepala dan area genital).",
+      "coiAndFunding": "Pendanaan tidak disebutkan; semua 12 anggota SIG akademisi dan tidak bekerja di perusahaan kosmetik serta menyatakan bebas pengaruh komersial, namun 7/12 penulis melaporkan afiliasi/COI dengan perusahaan kosmetik atau farmasi (LM, SS, JS, AR, CLG, EB [Berardesca], EW) dan 5/12 (JW, AE, KT, EB [Brenaut], JF) tidak ada.",
+      "internalCaveatsOrErrors": "Definisi berbasis keluhan subjektif tanpa alat ukur objektif atau cut-off empiris, belum memvalidasi spesifisitas/sensitivitas, dan dapat mencakup beragam kondisi berbeda; 7/12 penulis memiliki COI industri kosmetik/farmasi meski bukan karyawan kosmetik; studi epidemiologi terdahulu dapat dipertanyakan oleh definisi baru ini; dua penulis berinisial 'EB' tercantum terpisah pada Disclosures (Emilie Brenaut: none declared; Enzo Berardesca: Abbvie, Janssen-Cilag, Johnson & Johnson)."
+    },
+    "limitationNote": "Definisi konsensus ini terutama berbasis keluhan subjektif pasien tanpa konfirmasi pengukuran objektif atau cut-off empiris, bersifat cukup umum, dan belum memiliki data validasi sensitivitas, spesifisitas, maupun ambang konsentrasi bahan topikal.",
+    "deterministicRules": [
+      {
+        "target": "SENSITIVE_GENERAL",
+        "productScope": [
+          "FACEWASH",
+          "MOISTURIZER",
+          "SUNSCREEN"
+        ],
+        "ruleType": "CLINICAL_INFO",
+        "threshold": "5 ronde Delphi; konsensus akhir 100%",
+        "condition": "Sindrom sensasi menyengat, terbakar, nyeri, gatal, atau kesemutan akibat pemicu normal; bukan disebabkan lesi penyakit kulit.",
+        "sourceLocation": "Abstract, hlm. 4 (PDF p. 1); Results (5th round), hlm. 5 (PDF p. 2)"
+      },
+      {
+        "target": "SENSITIVE_GENERAL (erythema & anatomical sites)",
+        "productScope": [
+          "FACEWASH",
+          "MOISTURIZER",
+          "SUNSCREEN"
+        ],
+        "ruleType": "CLINICAL_INFO",
+        "threshold": "eritema teridentifikasi pada 74% kasus",
+        "condition": "Kulit sensitif dapat tampak normal atau eritema (tidak wajib); mengenai seluruh tubuh, terutama wajah, kulit kepala, genital.",
+        "sourceLocation": "Results (3rd & 5th rounds) & Discussion, hlm. 5 (PDF p. 2)"
+      },
+      {
+        "target": "cosmetics, soaps, detergents, water, UV & environmental triggers",
+        "productScope": [
+          "FACEWASH",
+          "MOISTURIZER",
+          "SUNSCREEN"
+        ],
+        "ruleType": "CLINICAL_INFO",
+        "threshold": null,
+        "condition": "Pemicu kulit sensitif meliputi fisik (UV, panas, dingin, angin), kimia (kosmetik, sabun, air, polutan), stres, siklus menstruasi.",
+        "sourceLocation": "Results (1st round), hlm. 5 (PDF p. 2); Discussion, hlm. 6 (PDF p. 3)"
+      },
+      {
+        "target": "BARRIER_CONDITION_ECZEMA_ROSACEA",
+        "productScope": [
+          "FACEWASH",
+          "MOISTURIZER",
+          "SUNSCREEN"
+        ],
+        "ruleType": "CLINICAL_INFO",
+        "threshold": null,
+        "condition": "Sindrom mandiri, namun dapat menyertai DA, rosacea, psoriasis, dermatitis seboroik, akne, atau predisposisi atopik; eksklusi lesi dermatosis.",
+        "sourceLocation": "Results (5th round) & Discussion, hlm. 5 (PDF p. 2)"
+      },
+      {
+        "target": "irritation vs sensitive skin",
+        "productScope": [
+          "FACEWASH",
+          "MOISTURIZER",
+          "SUNSCREEN"
+        ],
+        "ruleType": "CLINICAL_INFO",
+        "threshold": null,
+        "condition": "Reaksi terkait intensitas atau konsentrasi pemicu merujuk iritasi, bukan kulit sensitif; tingkat sensitivitas ringan, sedang, atau berat.",
+        "sourceLocation": "Results (1st round) & Discussion, hlm. 5 (PDF p. 2)"
+      }
+    ]
+  },
+  {
+    "code": "SCHACHNER-2020",
+    "documentType": "CLINICAL_GUIDELINE",
+    "jurisdiction": "US",
+    "pillars": [
+      "P1_WASHOFF_SURFACTANT",
+      "P2_SENSITIVE_BARRIER",
+      "P6_AGE"
+    ],
+    "profileParamsAffected": [
+      "SENSITIVE_GENERAL",
+      "BARRIER_CONDITION_ECZEMA_ROSACEA",
+      "ALLERGIES",
+      "AGE"
+    ],
+    "evidenceTier": "SUPPORTING",
+    "title": "A Consensus About the Importance of Ceramide Containing Skincare for Normal and Sensitive Skin Conditions in Neonates and Infants",
+    "authors": "Schachner LA et al.",
+    "year": 2020,
+    "journalName": "Journal of Drugs in Dermatology",
+    "indexing": "Lainnya",
+    "doiOrUrl": "10.36849/JDD.2020.5252",
+    "clinicalTakeaway": "Kulit neonatus dan bayi masih belum matang hingga usia 2–4 tahun (stratum korneum ~30% lebih tipis dan pH lahir 6,34–7,5), sehingga lebih rentan iritasi serta penyerapan toksik bahan topikal. Pembersih non-sabun ber-pH fisiologis (4,0–6,0) dan pelembap bebas pewangi, bebas sensitizer, serta mengandung ceramide dan humektan dianjurkan untuk mendukung skin barrier.",
+    "aiPromptSnippet": "Konsensus bayi (hibah CeraVe USA): maturasi 2–4 tahun, SC 30% lebih tipis, pH lahir 6,34–7,5; pilih cleanser pH 4–6 non-sabun, pelembap ceramide bebas pewangi/sensitizer; waspadai toksisitas perkutan asam salisilat, isopropanol.",
+    "typeSpecificNotes": {
+      "studyDesignOrLegalScope": "Konsensus pakar dermatologi pediatrik/dermatologi dengan metode modified Delphi (pertemuan 1 hari, 7 Februari 2020, Miami Beach, FL; 6 dokter voting dari 7 penulis, ambang konsensus >=83,3% / 5 dari 6 suara; mengadopsi 8 pernyataan dari 24 draf) berbasis tinjauan literatur PubMed dan Google Scholar 13–15 Januari 2020 (literatur Inggris 2010–2020; 106 ditemukan, 42 dieksklusi, 64 diinklusi: 12 pedoman, 1 studi epidemiologi, 21 uji klinis, 24 tinjauan termasuk 6 tinjauan sistematis, 1 studi in-vitro, 5 studi in-vivo). Tidak menggunakan penilaian tingkat bukti GRADE.",
+      "populationOrContext": "Neonatus dan bayi dengan kondisi kulit normal maupun kulit sensitif non-atopik (serta pembahasan pencegahan/perawatan pada bayi rentan atau penderita dermatitis atopik); kondisi kulit lain di luar cakupan publikasi.",
+      "coiAndFunding": "Para penulis mengungkapkan menerima hibah pendidikan tidak terbatas (unrestricted educational grant) dari CeraVe USA untuk mendukung penelitian karya ini (nama perusahaan induk seperti L'Oreal tidak tertulis di naskah).",
+      "internalCaveatsOrErrors": "1) COI & metodologi: didanai hibah CeraVe USA (fokus ceramide), panel kecil (6 dokter voting), tanpa sistem GRADE; 2) Kontradiksi internal NMF pada usia 6 bulan: hlm. 772 menyatakan kadar NMF terendah pada usia 6 bulan, sedangkan hlm. 773 menyatakan kadar NMF mencapai level dewasa selama 6 bulan; 3) Ketidakkonsistenan rentang pH: Statement 7 (hlm. 772, 774) menyebut sabun pH 8–10 sedangkan Tabel 6 (hlm. 774) menyebut Soap pH 9,0–12; teks hlm. 774 menyebut cleanser cair mengandung ceramide ber-pH 4,0–6,0 sedangkan Tabel 6 mencantumkan pH 5,0–7,0; 4) Kesalahan editorial: teks hlm. 770 menukar rujukan Tabel 1 dan Tabel 2, judul Tabel 4 salah menyalin judul Tabel 3 ('Publications on the Infant Skin Barrier'), judul Gambar 3 salah menyalin judul Gambar 2 ('Timeline for skin development'), Tabel 3 melompati nomor 15, dan jumlah lipid vernix di teks (52,8%+27,7%+20,1%) berjumlah 100,6%."
+    },
+    "limitationNote": "Naskah secara eksplisit mengakui data perawatan kulit pada neonatus/bayi dengan kulit sensitif non-atopik serta perbandingan langsung antarjenis pelembap masih kurang, diperlukan studi lebih kuat, dan konsensus ini didanai hibah CeraVe USA tanpa grading GRADE.",
+    "deterministicRules": [
+      {
+        "target": "age < 4 years (neonates & infants)",
+        "productScope": [
+          "FACEWASH",
+          "MOISTURIZER"
+        ],
+        "ruleType": "CLINICAL_INFO",
+        "threshold": "maturasi 2–4 tahun; SC ~30% lebih tipis (7,3±1,1 vs 10,5±2,1 µm) hingga 3–5 tahun; pH lahir 6,34–7,5",
+        "condition": "Kulit neonatus/bayi belum matang (TEWL tinggi, hidrasi rendah hingga 5 tahun), lebih permeabel terhadap agen topikal.",
+        "sourceLocation": "Statements 1–2, Table 4, hlm. 769, 771–773 (PDF p. 1, 3–5)"
+      },
+      {
+        "target": "sensitive skin (non-atopic)",
+        "productScope": [
+          "FACEWASH",
+          "MOISTURIZER"
+        ],
+        "ruleType": "CLINICAL_INFO",
+        "threshold": null,
+        "condition": "Kulit tampak normal non-atopik namun bereaksi berlebihan terhadap faktor yang tidak memicu reaksi pada kulit sehat.",
+        "sourceLocation": "Background, hlm. 769 (PDF p. 1)"
+      },
+      {
+        "target": "ceramides, cholesterol, free fatty acids",
+        "productScope": [
+          "MOISTURIZER"
+        ],
+        "ruleType": "CLINICAL_INFO",
+        "threshold": "SC postnatal: 50% ceramides, 25% cholesterol, 25% FFA (vernix: 20%/20,1% ceramides, 52%/52,8% cholesterol, 28%/27,7% FFA)",
+        "condition": "Rasio lipid antarsel penting menjaga permeabilitas dan TEWL; deplesi ceramide terkait dermatitis atopik dan disfungsi barrier.",
+        "sourceLocation": "Statements 3–4, Table 5, hlm. 772–773 (PDF p. 4–5)"
+      },
+      {
+        "target": "fragrance and sensitizing agents",
+        "productScope": [
+          "FACEWASH",
+          "MOISTURIZER",
+          "SUNSCREEN"
+        ],
+        "ruleType": "ALLERGEN_GROUP",
+        "threshold": "fragrance-free & sensitizing agent-free",
+        "condition": "Grup pewangi dan sensitizer berisiko tinggi iritasi/sensitisasi; harus disingkirkan dari skincare neonatus dan bayi.",
+        "sourceLocation": "Abstract, Statement 5, Conclusions, hlm. 769, 772, 774–775 (PDF p. 1, 4, 6–7)"
+      },
+      {
+        "target": "salicylic acid, isopropanol, benzocaine, pyrethrin, hexachlorophene",
+        "productScope": [
+          "FACEWASH",
+          "MOISTURIZER",
+          "SUNSCREEN"
+        ],
+        "ruleType": "AGE_RESTRICTION",
+        "threshold": "hingga 25% bayi & anak kecil memiliki barrier terganggu rentan toksisitas perkutan",
+        "condition": "Agen aman bagi dewasa ini dapat memicu methemoglobinemia, gangguan napas, neurotoksisitas, hingga kematian pada neonatus/bayi/anak.",
+        "sourceLocation": "Statement 5, hlm. 773–774 (PDF p. 5–6)"
+      },
+      {
+        "target": "suspected transcutaneous poisoning (neonates, infants, AD, ichthyosis)",
+        "productScope": [
+          "FACEWASH",
+          "MOISTURIZER",
+          "SUNSCREEN"
+        ],
+        "ruleType": "MEDICAL_REFERRAL_RED_FLAG",
+        "threshold": null,
+        "condition": "Paparan transkutan pada barrier rusak (neonatus, bayi, AD, iktiosis) berisiko keracunan sistemik berat; perlu evaluasi dokter.",
+        "sourceLocation": "Statement 5, hlm. 774 (PDF p. 6)"
+      },
+      {
+        "target": "soap, combar, alkaline surfactants/detergents",
+        "productScope": [
+          "FACEWASH"
+        ],
+        "ruleType": "CLINICAL_INFO",
+        "threshold": "Soap pH 9.0–12 (Statement 7: pH 8–10); Combar pH 10–12",
+        "condition": "Pembersih alkali mengikis NMF dan lipid serta menaikkan pH kulit; secara eksplisit merusak kulit neonatus dan bayi.",
+        "sourceLocation": "Statement 7 & Table 6, hlm. 772, 774 (PDF p. 4, 6)"
+      },
+      {
+        "target": "physiological pH non-soap cleansers (syndet, polymer-surfactant, ceramide/lipid-free, liquid)",
+        "productScope": [
+          "FACEWASH"
+        ],
+        "ruleType": "CLINICAL_INFO",
+        "threshold": "target pH 4.0–6.0 (Syndet 4.0–6.0; Polymer-surfactant 4.0–5.8; Lipid-free/ceramide 5.0–7.0; Liquid 6.0–7.0)",
+        "condition": "Pembersih non-sabun beremolien/ceramide dekat pH fisiologis (4–6) lebih disarankan daripada air saja atau sabun pada bayi.",
+        "sourceLocation": "Abstract, Statement 7 & Table 6, hlm. 769, 772, 774 (PDF p. 1, 4, 6)"
+      },
+      {
+        "target": "ceramides + humectants moisturizer",
+        "productScope": [
+          "MOISTURIZER"
+        ],
+        "ruleType": "SYNERGY_BUFFER",
+        "threshold": "aplikasi harian (studi AD 6 minggu tanpa efek samping; RCT profilaksis 2x/hari selama 6 bulan pertama)",
+        "condition": "Pelembap ceramide dan humektan meniru lipid fisiologis, mengurangi kekambuhan AD, serta menurunkan kebutuhan steroid topikal.",
+        "sourceLocation": "Statements 5, 6, 8, hlm. 772, 774–775 (PDF p. 4, 6–7)"
+      },
+      {
+        "target": "daily moisturizer from birth (high-risk AD neonates)",
+        "productScope": [
+          "MOISTURIZER"
+        ],
+        "ruleType": "CLINICAL_INFO",
+        "threshold": "mencegah AD pada 32% neonatus Jepang & 50% Anglo-Amerika risiko tinggi (2 RCT prospektif)",
+        "condition": "Pelembap harian sejak lahir berpotensi mencegah dermatitis atopik pada neonatus risiko tinggi; butuh studi lanjutan.",
+        "sourceLocation": "Statement 8, hlm. 775 (PDF p. 7)"
+      }
+    ]
+  },
+  {
+    "code": "PURNAMAWATI-2017",
+    "documentType": "NARRATIVE_REVIEW_OR_OTHER",
+    "jurisdiction": "GLOBAL",
+    "pillars": [
+      "P2_SENSITIVE_BARRIER",
+      "P3_COMEDO_ACNE",
+      "P8_SKIN_TYPE_FOCUS"
+    ],
+    "profileParamsAffected": [
+      "SKIN_TYPE",
+      "SENSITIVE_GENERAL",
+      "BARRIER_CONDITION_ECZEMA_ROSACEA",
+      "ACNE_SEVERITY",
+      "ALLERGIES",
+      "PRESCRIPTION_MED"
+    ],
+    "evidenceTier": "SUPPORTING",
+    "title": "The Role of Moisturizers in Addressing Various Kinds of Dermatitis: A Review",
+    "authors": "Schandra Purnamawati et al.",
+    "year": 2017,
+    "journalName": "Clinical Medicine & Research",
+    "indexing": "Lainnya",
+    "doiOrUrl": "doi:10.3121/cmr.2017.1363",
+    "clinicalTakeaway": "Pelembap memperbaiki barier kulit dan meredakan gejala dermatitis melalui kombinasi bahan oklusif, humektan, dan emolien yang disesuaikan dengan tipe kulit serta tingkat kekeringan. Pemilihan komposisi dan jenis sediaan perlu hati-hati karena bahan tertentu—seperti minyak zaitun, wewangian, lanolin, pengawet, atau minyak oklusif W/O—dapat memicu iritasi, alergi kontak, folikulitis, atau akne kosmetik.",
+    "aiPromptSnippet": "Pelembap: oklusif (petrolatum >=5% turunkan TEWL >98%; lanolin, mineral oil, dimethicone 20-30%), humektan (urea 10%, gliserol; butuh oklusif), emolien, protein rejuvenator. Ceramide:kolesterol:FFA 3:1:1 dan niacinamide perbaiki barier; olive oil rusak barier.",
+    "typeSpecificNotes": {
+      "studyDesignOrLegalScope": "Tinjauan naratif (88 referensi) tentang klasifikasi, mekanisme kerja, formulasi, cara aplikasi, efek samping, dan penggunaan klinis pelembap pada dermatitis atopik, seboroik, kontak, dan numularis.",
+      "populationOrContext": "Kulit normal/kering dan pasien berbagai dermatitis (atopik, seboroik, kontak iritan/alergi, numularis) termasuk rujukan studi anak/dewasa/bayi prematur serta panduan UK dan Asia-Pasifik.",
+      "coiAndFunding": "Tidak disebutkan (tidak terdapat pernyataan sumber pendanaan maupun konflik kepentingan di dalam naskah).",
+      "internalCaveatsOrErrors": "Terdapat beberapa ketidaktepatan/tumpang tindih internal: (1) hlm. 77 menyebut asam linoleat dan oleat sebagai asam lemak jenuh serta menyisipkan koma pada 'sodium pyrrolidine, carboxylic acid' di daftar AHA; (2) hlm. 78 menyebut krim sebagai W/O sedangkan Tabel 4 hlm. 79 menyatakan krim bisa W/O atau O/W; (3) bahan seperti propylene glycol, dimethicone, cholesterol, squalene, dan stearic acid tumpang tindih di lebih dari satu tabel kelas; (4) naskah mencampur kosmetik OTC dengan alat medis nonsteroid FDA (MAS063DP, Promiseb) dan obat resep; (5) naskah sendiri menegaskan data keamanan/efikasi minyak alami masih sangat terbatas (hlm. 79-80) dan tinjauan Cochrane menunjukkan barrier cream mungkin tidak memberi proteksi jangka panjang (hlm. 83)."
+    },
+    "limitationNote": "Dokumen ini merupakan tinjauan naratif (bukti sekunder) tanpa metodologi pencarian sistematis maupun deklarasi COI/pendanaan, sehingga bukan sumber tunggal penetapan ambang batas deterministik.",
+    "deterministicRules": [
+      {
+        "target": "petrolatum",
+        "productScope": [
+          "MOISTURIZER"
+        ],
+        "ruleType": "CLINICAL_INFO",
+        "threshold": ">=5% (penurunan TEWL >98%; resistensi uap air 170x olive oil)",
+        "condition": "Oklusif klasik paling efektif pada kulit lembap; berisiko memicu folikulitis oklusif bila digosok kuat.",
+        "sourceLocation": "Bagian Occlusives hlm. 77 (PDF p. 3), Application Methods hlm. 78 (PDF p. 4), Tabel 5 hlm. 80 (PDF p. 6)"
+      },
+      {
+        "target": "lanolin, mineral oil, silicones (dimethicone)",
+        "productScope": [
+          "MOISTURIZER"
+        ],
+        "ruleType": "CLINICAL_INFO",
+        "threshold": "penurunan TEWL 20%-30%",
+        "condition": "Oklusif penurun TEWL moderat; lanolin berisiko dermatitis kontak alergi dan mineral oil berisiko folikulitis.",
+        "sourceLocation": "Tabel 1 hlm. 76 (PDF p. 2), Bagian Occlusives hlm. 77 (PDF p. 3), Tabel 5 hlm. 80 (PDF p. 6)"
+      },
+      {
+        "target": "humectants (glycerol, hyaluronic acid, sorbitol, panthenol, urea, propylene glycol) + occlusives",
+        "productScope": [
+          "MOISTURIZER"
+        ],
+        "ruleType": "SYNERGY_BUFFER",
+        "threshold": null,
+        "condition": "Humektan tunggal dapat meningkatkan TEWL lewat evaporasi; kombinasi oklusif dan gliserol sinergis tingkatkan hidrasi.",
+        "sourceLocation": "Tabel 1 hlm. 76 (PDF p. 2), Bagian Humectants & Formulations hlm. 77-78 (PDF p. 3-4)"
+      },
+      {
+        "target": "urea",
+        "productScope": [
+          "MOISTURIZER"
+        ],
+        "ruleType": "CLINICAL_INFO",
+        "threshold": "10%",
+        "condition": "Humektan keratolitik penurun TEWL atopik dan iritasi SLS, namun berisiko menimbulkan iritasi subjektif atau iritan.",
+        "sourceLocation": "Tabel 1 hlm. 76 (PDF p. 2), Tabel 5 & Atopic Dermatitis hlm. 80 (PDF p. 6), Contact Dermatitis hlm. 83 (PDF p. 9)"
+      },
+      {
+        "target": "alpha hydroxy acids (lactic acid, glycolic acid)",
+        "productScope": [
+          "MOISTURIZER"
+        ],
+        "ruleType": "CLINICAL_INFO",
+        "threshold": null,
+        "condition": "L-lactic acid stimulasi sintesis ceramide untuk xerosis; berisiko iritasi subjektif, reaksi iritan, dan fotosensitivitas.",
+        "sourceLocation": "Tabel 1 hlm. 76 (PDF p. 2), Bagian Humectants hlm. 77 (PDF p. 3), Tabel 5 & Atopic Dermatitis hlm. 80 (PDF p. 6)"
+      },
+      {
+        "target": "ceramide + cholesterol + free fatty acids",
+        "productScope": [
+          "MOISTURIZER"
+        ],
+        "ruleType": "SYNERGY_BUFFER",
+        "threshold": "rasio molar 3:1:1",
+        "condition": "Lipid fisiologis menembus stratum korneum utuh/rusak dan mempercepat pemulihan barier pada dermatitis atopik atau eksem.",
+        "sourceLocation": "Bagian Moisturizer for Atopic Dermatitis hlm. 80 (PDF p. 6), Bagian Contact Dermatitis hlm. 83 (PDF p. 9)"
+      },
+      {
+        "target": "niacinamide",
+        "productScope": [
+          "MOISTURIZER"
+        ],
+        "ruleType": "SYNERGY_BUFFER",
+        "threshold": "aplikasi 2x sehari",
+        "condition": "Tingkatkan ceramide dan tebal stratum korneum; turunkan TEWL kulit atopik lebih baik dari white petrolatum.",
+        "sourceLocation": "Bagian Moisturizer for Atopic Dermatitis hlm. 81 (PDF p. 7)"
+      },
+      {
+        "target": "olive oil vs sunflower seed oil / safflower oil / sea buckthorn seed oil",
+        "productScope": [
+          "MOISTURIZER"
+        ],
+        "ruleType": "INTERACTION_CLASH",
+        "threshold": "penurunan infeksi nosokomial 41% (sunflower seed oil, bayi prematur)",
+        "condition": "Olive oil rasio linoleat:oleat rendah merusak barier kulit dan berisiko alergi; minyak linoleat tinggi bantu pemulihan.",
+        "sourceLocation": "Bagian Moisturizer for Atopic Dermatitis hlm. 79-80 (PDF p. 5-6), Tabel 5 hlm. 80 (PDF p. 6)"
+      },
+      {
+        "target": "aloe vera extract",
+        "productScope": [
+          "MOISTURIZER"
+        ],
+        "ruleType": "CLINICAL_INFO",
+        "threshold": "0,1%, 0,25%, dan 0,5% (2 minggu)",
+        "condition": "Meningkatkan hidrasi kulit tanpa efek signifikan pada TEWL; berpotensi memicu dermatitis kontak alergi.",
+        "sourceLocation": "Tabel 5 & Bagian Moisturizer for Atopic Dermatitis hlm. 80 (PDF p. 6)"
+      },
+      {
+        "target": "squalane & emollients (fatty acids, fatty alcohols, cholesterol, pseudoceramides)",
+        "productScope": [
+          "MOISTURIZER"
+        ],
+        "ruleType": "CLINICAL_INFO",
+        "threshold": null,
+        "condition": "Emolien mengisi celah interkorneosit (jarang iritasi); squalane non-komedogenik, kurang berminyak, aman untuk kulit sensitif.",
+        "sourceLocation": "Tabel 1 hlm. 76 (PDF p. 2), Tabel 2 hlm. 77 (PDF p. 3), Bagian Contact Dermatitis hlm. 84 (PDF p. 10)"
+      },
+      {
+        "target": "protein rejuvenators (collagen, elastin, keratin)",
+        "productScope": [
+          "MOISTURIZER"
+        ],
+        "ruleType": "ALLERGEN_GROUP",
+        "threshold": null,
+        "condition": "Grup protein berat molekul kecil untuk kulit fotodamage; tercatat berisiko menyebabkan dermatitis kontak.",
+        "sourceLocation": "Tabel 1 hlm. 76 (PDF p. 2)"
+      },
+      {
+        "target": "moisturizer vehicles (ointment, cream, lotion, gel)",
+        "productScope": [
+          "MOISTURIZER"
+        ],
+        "ruleType": "CLINICAL_INFO",
+        "threshold": "salep ~80% minyak/20% air (kelembapan <60%); krim O/W 50%/50%; retensi 50% setelah 8 jam",
+        "condition": "Salep kontraindikasi area intertriginosa/lembap; gel non-komedogenik untuk wajah/lipatan; salep minim pengawet dibanding krim.",
+        "sourceLocation": "Bagian Application Methods hlm. 78 (PDF p. 4), Tabel 4 hlm. 79 (PDF p. 5), Contact Dermatitis hlm. 83 (PDF p. 9)"
+      },
+      {
+        "target": "occlusive oils in water-in-oil (W/O) preparations",
+        "productScope": [
+          "MOISTURIZER"
+        ],
+        "ruleType": "CLINICAL_INFO",
+        "threshold": null,
+        "condition": "Minyak oklusif dalam sediaan W/O dapat memicu akne kosmetik, erupsi akneiformis, atau folikulitis oklusif.",
+        "sourceLocation": "Tabel 1 hlm. 76 (PDF p. 2), Tabel 5 hlm. 80 (PDF p. 6)"
+      },
+      {
+        "target": "lanolin, propylene glycol, vitamin E, Kathon CG, preservatives (benzoic/sorbic acid), fragrances, sunscreens, herbal oils (tea tree, olive, chamomile, aloe), balsam of Peru",
+        "productScope": [
+          "MOISTURIZER"
+        ],
+        "ruleType": "ALLERGEN_GROUP",
+        "threshold": null,
+        "condition": "Grup pemicu dermatitis kontak alergi, urtikaria kontak, atau fotosensitivitas; risiko lebih tinggi pada dermatitis atopik.",
+        "sourceLocation": "Bagian Moisturizer for Atopic Dermatitis hlm. 79 (PDF p. 5), Tabel 5 hlm. 80 (PDF p. 6)"
+      },
+      {
+        "target": "emulsifiers & preservatives in creams",
+        "productScope": [
+          "MOISTURIZER"
+        ],
+        "ruleType": "INTERACTION_CLASH",
+        "threshold": null,
+        "condition": "Emulsifier dapat melemahkan barier kulit dan mengiritasi ringan; pengawet krim berisiko sensitisasi pada dermatitis kontak.",
+        "sourceLocation": "Bagian Moisturizer Constituents hlm. 77 (PDF p. 3), Bagian Contact Dermatitis hlm. 83 (PDF p. 9)"
+      },
+      {
+        "target": "propylene glycol & salicylic acid",
+        "productScope": [
+          "MOISTURIZER"
+        ],
+        "ruleType": "MEDICAL_REFERRAL_RED_FLAG",
+        "threshold": null,
+        "condition": "Propylene glycol berisiko keracunan pada pasien luka bakar; salicylic acid berisiko intoksikasi; perlu evaluasi medis.",
+        "sourceLocation": "Tabel 5 hlm. 80 (PDF p. 6)"
+      },
+      {
+        "target": "palmitoylethanolamide, bisabolol, licochalcone A, glycyrrhetinic acid, zinc gluconate, sterol-enriched canola oil",
+        "productScope": [
+          "MOISTURIZER"
+        ],
+        "ruleType": "CLINICAL_INFO",
+        "threshold": "PEA: 56% hentikan kortikosteroid (n=2.456); bisabolol+heparin 2x/hari 8 minggu (n=278)",
+        "condition": "Bahan antiinflamasi adjuvan bantu redakan pruritus atau dermatitis ringan-sedang; tetap pertimbangkan risiko alergi individu.",
+        "sourceLocation": "Bagian Moisturizer for Atopic Dermatitis hlm. 80-81 (PDF p. 6-7), Bagian Contact Dermatitis hlm. 83 (PDF p. 9)"
+      },
+      {
+        "target": "MAS063DP, nonsteroidal topical device cream (piroctone olamine), topical corticosteroids, pimecrolimus 1%, ketoconazole 2%, ciclopirox 1%",
+        "productScope": [
+          "MOISTURIZER"
+        ],
+        "ruleType": "RX_DRUG_NOT_COSMETIC",
+        "threshold": "MAS063DP & device cream disetujui US FDA; aplikasi 2-3x/hari",
+        "condition": "Bukan kosmetik OTC biasa; sediaan alat medis atau obat resep untuk dermatitis atopik, seboroik, dan kontak.",
+        "sourceLocation": "Bagian Atopic Dermatitis hlm. 81 (PDF p. 7), Seborrheic Dermatitis hlm. 82-83 (PDF p. 8-9), Contact Dermatitis hlm. 83 (PDF p. 9)"
+      }
+    ]
+  }
+]

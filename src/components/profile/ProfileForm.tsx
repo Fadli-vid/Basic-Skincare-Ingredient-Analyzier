@@ -5,6 +5,66 @@ import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { motion, Variants } from "framer-motion";
+import { QUICK_ALLERGY_CHIPS } from "@/lib/clinicalEvidence/ruleTokenMap";
+
+type PregnancyStatus = "NONE" | "PREGNANT" | "NURSING" | "BOTH";
+
+const PREGNANCY_OPTIONS: { id: PregnancyStatus; label: string; emoji: string }[] = [
+  { id: "NONE", label: "Tidak Keduanya", emoji: "✨" },
+  { id: "PREGNANT", label: "Sedang Hamil", emoji: "🤰" },
+  { id: "NURSING", label: "Sedang Menyusui", emoji: "🤱" },
+  { id: "BOTH", label: "Hamil & Menyusui", emoji: "💜" },
+];
+
+function parseAllergyList(raw: string): string[] {
+  return raw
+    .split(",")
+    .map((item) => item.trim())
+    .filter(Boolean);
+}
+
+function toggleAllergyToken(currentRaw: string, tokenValue: string): string {
+  const list = parseAllergyList(currentRaw);
+  const targetLower = tokenValue.toLowerCase();
+  const exists = list.some((item) => item.toLowerCase() === targetLower);
+  const next = exists
+    ? list.filter((item) => item.toLowerCase() !== targetLower)
+    : [...list, tokenValue];
+  return next.join(", ");
+}
+
+function hasAllergyToken(currentRaw: string, tokenValue: string): boolean {
+  const targetLower = tokenValue.toLowerCase();
+  return parseAllergyList(currentRaw).some(
+    (item) => item.toLowerCase() === targetLower
+  );
+}
+
+function resolveInitialPregnancyStatus(
+  status?: string,
+  legacyFlag?: boolean
+): PregnancyStatus {
+  if (
+    status === "NONE" ||
+    status === "PREGNANT" ||
+    status === "NURSING" ||
+    status === "BOTH"
+  ) {
+    return status;
+  }
+  return legacyFlag ? "PREGNANT" : "NONE";
+}
+
+function splitSkinType(skinType?: string): { baseSkin: string; isSensitive: boolean } {
+  const current = skinType || "Normal";
+  if (current.includes(" & Sensitif")) {
+    return { baseSkin: current.replace(" & Sensitif", ""), isSensitive: true };
+  }
+  if (current === "Sensitif") {
+    return { baseSkin: "Normal", isSensitive: true };
+  }
+  return { baseSkin: current, isSensitive: false };
+}
 
 interface ProfileFormProps {
   initialData?: {
@@ -15,6 +75,9 @@ interface ProfileFormProps {
     primaryFocus?: string;
     allergies?: string | null;
     isPregnantOrNursing?: boolean;
+    pregnancyStatus?: string;
+    hasBarrierCondition?: boolean;
+    usingPrescriptionAcneMed?: boolean;
   } | null;
 }
 
@@ -23,13 +86,21 @@ export default function ProfileForm({ initialData }: ProfileFormProps) {
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState("");
 
+  const initialPregnancyStatus = resolveInitialPregnancyStatus(
+    initialData?.pregnancyStatus,
+    initialData?.isPregnantOrNursing
+  );
+
   const [formData, setFormData] = useState({
     name: initialData?.name || "",
     skinType: initialData?.skinType || "Normal",
     age: initialData?.age ? String(initialData.age) : "",
     severity: initialData?.severity || "BIASA",
     allergies: initialData?.allergies || "",
-    isPregnantOrNursing: initialData?.isPregnantOrNursing || false,
+    pregnancyStatus: initialPregnancyStatus,
+    isPregnantOrNursing: initialPregnancyStatus !== "NONE",
+    hasBarrierCondition: initialData?.hasBarrierCondition ?? false,
+    usingPrescriptionAcneMed: initialData?.usingPrescriptionAcneMed ?? false,
   });
 
   // STATE BARU V3: Array untuk menyimpan banyak fokus (Maksimal 3)
@@ -37,8 +108,9 @@ export default function ProfileForm({ initialData }: ProfileFormProps) {
     initialData?.primaryFocus ? initialData.primaryFocus.split(",") : []
   );
 
-  const [baseSkin, setBaseSkin] = useState("Normal");
-  const [isSensitive, setIsSensitive] = useState(false);
+  const initialSkin = splitSkinType(initialData?.skinType);
+  const [baseSkin, setBaseSkin] = useState(initialSkin.baseSkin);
+  const [isSensitive, setIsSensitive] = useState(initialSkin.isSensitive);
 
   useEffect(() => {
     if (localStorage.getItem("theme") === "dark") {
@@ -47,26 +119,21 @@ export default function ProfileForm({ initialData }: ProfileFormProps) {
   }, []);
 
   useEffect(() => {
-    let currentSkinType = initialData?.skinType || "Normal";
-
     const quizResult = localStorage.getItem("quizSkinType");
-    if (quizResult) {
-      currentSkinType = quizResult;
-    }
+    if (!quizResult) return;
 
-    if (currentSkinType.includes(" & Sensitif")) {
-      setIsSensitive(true);
-      setBaseSkin(currentSkinType.replace(" & Sensitif", ""));
-    } else if (currentSkinType === "Sensitif") {
-      setIsSensitive(true);
-      setBaseSkin("Normal");
-    } else {
-      setIsSensitive(false);
-      setBaseSkin(currentSkinType);
-    }
-
-    setFormData((prev) => ({ ...prev, skinType: currentSkinType }));
-  }, [initialData]);
+    let cancelled = false;
+    queueMicrotask(() => {
+      if (cancelled) return;
+      const parsed = splitSkinType(quizResult);
+      setIsSensitive(parsed.isSensitive);
+      setBaseSkin(parsed.baseSkin);
+      setFormData((prev) => ({ ...prev, skinType: quizResult }));
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   const handleBaseSkinChange = (type: string) => {
     setBaseSkin(type);
@@ -125,7 +192,7 @@ export default function ProfileForm({ initialData }: ProfileFormProps) {
         const data = await response.json();
         setError(data.message || "Gagal menyimpan profil.");
       }
-    } catch (err) {
+    } catch {
       setError("Terjadi kesalahan jaringan.");
     } finally {
       setIsLoading(false);
@@ -214,10 +281,106 @@ export default function ProfileForm({ initialData }: ProfileFormProps) {
           <input id="age" type="number" required min="10" max="100" value={formData.age} onChange={(e) => setFormData({ ...formData, age: e.target.value })} placeholder="Contoh: 22" className="w-full px-4 py-3 rounded-xl premium-input text-gray-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 font-medium text-sm" />
         </motion.div>
 
-        {/* Kondisi Khusus: Hamil */}
-        <motion.div variants={itemVariants} className={`flex items-center gap-3 p-4 rounded-xl transition-all border-2 ${formData.isPregnantOrNursing ? "bg-indigo-50/80 dark:bg-indigo-950/40 border-indigo-300 dark:border-indigo-700/70 shadow-sm" : "bg-white dark:bg-slate-800/80 border-slate-300 dark:border-slate-700 shadow-sm hover:bg-indigo-50/30 dark:hover:bg-indigo-950/20 hover:border-indigo-300 dark:hover:border-indigo-700/60"}`}>
-          <input type="checkbox" id="pregnant" checked={formData.isPregnantOrNursing} onChange={(e) => setFormData({ ...formData, isPregnantOrNursing: e.target.checked })} className="w-5 h-5 text-indigo-600 bg-white dark:bg-slate-800 border-gray-300 dark:border-slate-600 rounded focus:ring-indigo-500 cursor-pointer accent-indigo-500" />
-          <label htmlFor="pregnant" className="text-sm font-bold text-slate-800 dark:text-slate-200 cursor-pointer select-none">Saya sedang Hamil atau Menyusui 🤰</label>
+        {/* Kondisi Khusus: Status Kehamilan / Menyusui (4-Opsi) */}
+        <motion.div variants={itemVariants} className="space-y-3">
+          <div>
+            <label className="block text-sm font-bold text-gray-900 dark:text-slate-100">
+              Status Kehamilan &amp; Menyusui 🤰
+            </label>
+            <p className="text-[11px] font-medium text-gray-500 dark:text-slate-400 mt-0.5">
+              Beberapa bahan aktif (seperti Retinoid atau Salicylic Acid dosis tinggi) memiliki aturan keamanan berbeda antara masa hamil dan menyusui.
+            </p>
+          </div>
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+            {PREGNANCY_OPTIONS.map((opt) => {
+              const isSelected = formData.pregnancyStatus === opt.id;
+              return (
+                <button
+                  key={opt.id}
+                  type="button"
+                  onClick={() =>
+                    setFormData({
+                      ...formData,
+                      pregnancyStatus: opt.id,
+                      isPregnantOrNursing: opt.id !== "NONE",
+                    })
+                  }
+                  className={`py-2.5 px-3 rounded-xl border-2 text-xs sm:text-sm font-bold transform active:scale-95 transition-all flex items-center justify-center gap-1.5 ${
+                    isSelected
+                      ? opt.id === "NONE"
+                        ? "bg-gradient-to-br from-teal-500 to-cyan-500 text-white border-teal-500 shadow-md shadow-teal-200/50 dark:shadow-teal-900/40"
+                        : "bg-gradient-to-br from-indigo-500 to-violet-500 text-white border-indigo-500 shadow-md shadow-indigo-200/50 dark:shadow-indigo-900/40"
+                      : "bg-white dark:bg-slate-800/80 text-gray-600 dark:text-slate-300 border-slate-300 dark:border-slate-700 shadow-sm hover:border-indigo-400 dark:hover:border-indigo-500 hover:bg-indigo-50/40 dark:hover:bg-slate-800"
+                  }`}
+                >
+                  <span>{opt.emoji}</span>
+                  <span>{opt.label}</span>
+                </button>
+              );
+            })}
+          </div>
+        </motion.div>
+
+        {/* Kondisi Klinis Tambahan (Opsional) */}
+        <motion.div variants={itemVariants} className="space-y-3">
+          <label className="block text-sm font-bold text-gray-900 dark:text-slate-100">
+            Kondisi Klinis Tambahan <span className="font-normal text-slate-400">(Opsional)</span>
+          </label>
+          <div className="space-y-2.5">
+            <label
+              htmlFor="barrierCondition"
+              className={`flex items-start gap-3 p-4 rounded-xl transition-all border-2 cursor-pointer select-none ${
+                formData.hasBarrierCondition
+                  ? "bg-rose-50/80 dark:bg-rose-950/40 border-rose-300 dark:border-rose-700/70 shadow-sm"
+                  : "bg-white dark:bg-slate-800/80 border-slate-300 dark:border-slate-700 shadow-sm hover:bg-rose-50/30 dark:hover:bg-rose-950/20 hover:border-rose-300 dark:hover:border-rose-700/60"
+              }`}
+            >
+              <input
+                type="checkbox"
+                id="barrierCondition"
+                checked={formData.hasBarrierCondition}
+                onChange={(e) =>
+                  setFormData({ ...formData, hasBarrierCondition: e.target.checked })
+                }
+                className="w-5 h-5 mt-0.5 text-rose-600 bg-white dark:bg-slate-800 border-gray-300 dark:border-slate-600 rounded focus:ring-rose-500 cursor-pointer accent-rose-500 shrink-0"
+              />
+              <div>
+                <div className="text-sm font-bold text-slate-800 dark:text-slate-200">
+                  Saya memiliki riwayat Eksim / Dermatitis Atopik / Rosacea 🩹
+                </div>
+                <p className="text-[11px] font-medium text-slate-500 dark:text-slate-400 mt-0.5">
+                  Memperketat deteksi iritan, pewangi alergenik, minyak atsiri, dan eksfolian kuat pada skin barrier rentan.
+                </p>
+              </div>
+            </label>
+
+            <label
+              htmlFor="prescriptionAcneMed"
+              className={`flex items-start gap-3 p-4 rounded-xl transition-all border-2 cursor-pointer select-none ${
+                formData.usingPrescriptionAcneMed
+                  ? "bg-violet-50/80 dark:bg-violet-950/40 border-violet-300 dark:border-violet-700/70 shadow-sm"
+                  : "bg-white dark:bg-slate-800/80 border-slate-300 dark:border-slate-700 shadow-sm hover:bg-violet-50/30 dark:hover:bg-violet-950/20 hover:border-violet-300 dark:hover:border-violet-700/60"
+              }`}
+            >
+              <input
+                type="checkbox"
+                id="prescriptionAcneMed"
+                checked={formData.usingPrescriptionAcneMed}
+                onChange={(e) =>
+                  setFormData({ ...formData, usingPrescriptionAcneMed: e.target.checked })
+                }
+                className="w-5 h-5 mt-0.5 text-violet-600 bg-white dark:bg-slate-800 border-gray-300 dark:border-slate-600 rounded focus:ring-violet-500 cursor-pointer accent-violet-500 shrink-0"
+              />
+              <div>
+                <div className="text-sm font-bold text-slate-800 dark:text-slate-200">
+                  Saya sedang memakai obat jerawat resep dokter 💊
+                </div>
+                <p className="text-[11px] font-medium text-slate-500 dark:text-slate-400 mt-0.5">
+                  Seperti Tretinoin, Adapalene, Benzoyl Peroxide, atau Antibiotik topikal — membantu mencegah iritasi tumpuk (over-exfoliation).
+                </p>
+              </div>
+            </label>
+          </div>
         </motion.div>
 
         {/* 4. Tingkat Keparahan */}
@@ -271,8 +434,50 @@ export default function ProfileForm({ initialData }: ProfileFormProps) {
 
         {/* 6. Alergi */}
         <motion.div variants={itemVariants} className="space-y-3">
-          <label htmlFor="allergies" className="block text-sm font-bold text-gray-900 dark:text-slate-100">6. Alergi Bahan / Sensitivitas (Opsional)</label>
-          <input id="allergies" type="text" value={formData.allergies} onChange={(e) => setFormData({ ...formData, allergies: e.target.value })} placeholder="Contoh: Fragrance, Alcohol..." className="w-full px-4 py-3 rounded-xl premium-input text-gray-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 font-medium text-sm" />
+          <div>
+            <label htmlFor="allergies" className="block text-sm font-bold text-gray-900 dark:text-slate-100">
+              6. Alergi Bahan / Sensitivitas (Opsional)
+            </label>
+            <p className="text-[11px] font-medium text-gray-500 dark:text-slate-400 mt-0.5">
+              Klik cepat alergen umum di bawah (otomatis mencakup turunan INCI terkait sesuai standar EU/ESSCA), atau ketik nama bahan lain dipisah koma.
+            </p>
+          </div>
+
+          <div className="flex flex-wrap gap-2">
+            {QUICK_ALLERGY_CHIPS.map((chip) => {
+              const active = hasAllergyToken(formData.allergies, chip.tokenValue);
+              return (
+                <button
+                  key={chip.id}
+                  type="button"
+                  title={chip.hint}
+                  onClick={() =>
+                    setFormData({
+                      ...formData,
+                      allergies: toggleAllergyToken(formData.allergies, chip.tokenValue),
+                    })
+                  }
+                  className={`px-3 py-1.5 rounded-full text-xs font-bold border transition-all active:scale-95 flex items-center gap-1.5 ${
+                    active
+                      ? "bg-amber-500 text-white border-amber-500 shadow-sm"
+                      : "bg-white dark:bg-slate-800/80 text-slate-700 dark:text-slate-300 border-slate-300 dark:border-slate-700 hover:border-amber-400 dark:hover:border-amber-500 hover:bg-amber-50/60 dark:hover:bg-amber-950/30"
+                  }`}
+                >
+                  <span>{active ? "✓" : "+"}</span>
+                  <span>{chip.label}</span>
+                </button>
+              );
+            })}
+          </div>
+
+          <input
+            id="allergies"
+            type="text"
+            value={formData.allergies}
+            onChange={(e) => setFormData({ ...formData, allergies: e.target.value })}
+            placeholder="Contoh: Fragrance, Essential Oil, Niacinamide..."
+            className="w-full px-4 py-3 rounded-xl premium-input text-gray-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 font-medium text-sm"
+          />
         </motion.div>
 
         <motion.div variants={itemVariants} className="pt-4 space-y-3">

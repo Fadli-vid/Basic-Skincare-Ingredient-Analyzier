@@ -296,6 +296,15 @@ Tuliskan interaksi bahan ini dengan bahan skincare lain dalam format terstruktur
 - PENETRAL: Bahan apa yang mampu menetralisir efek negatif bahan ini? (misal: "PENETRAL untuk iritasi: Ceramide NP dan Panthenol terbukti mengurangi TEWL akibat SLS sebesar 40% (Rosso 2016)")
 Tujuan section ini: Memberi AI Hybrid data interaksi TERVERIFIKASI sehingga saat mengevaluasi penalti netralisasi, AI tidak menebak — melainkan berdasarkan data dari Deep Research.
 
+[GUARDRAIL REGULASI RI & KONSENSUS 30 JURNAL — WAJIB DIPATUHI]
+Sumber luar tetap aktif untuk meriset bahan INCI individual, NAMUN klasifikasi akhir WAJIB selaras dengan konsensus regulasi berikut:
+1. TERLARANG MUTLAK BPOM (Lampiran V PerBPOM 25/2025): Hydroquinone, Mercury, Lead/Arsenic/Cadmium, Tretinoin, Kortikosteroid, Antibiotik topikal, Hormon, Formaldehida bebas, Quaternium-15, Lilial (Butylphenyl Methylpropional), Lyral (HICC), Atranol, 3-Benzylidene Camphor, D4, 2-Chloroacetamide → WAJIB type="TOXIC" & jelaskan larangan RI di blacklistReason dan aiContext.
+2. STATUS OBAT / NON-KOSMETIK RI (DIPISAHKAN DARI RACUN): Azelaic Acid, Benzoyl Peroxide, dan Adapalene BUKAN racun seperti Merkuri/Hydroquinone, tetapi di Indonesia berstatus OBAT terdaftar (bukan kosmetik NA) → tetapkan type="HARSH" (BUKAN TOXIC) dan catat status obat BPOM RI secara eksplisit di warnings & aiContext.
+3. KHUSUS BILAS (RINSE-OFF ONLY): Methylchloroisothiazolinone (MCI), Methylisothiazolinone (MI), Zinc Pyrithione, dan Phenoxyisopropanol dilarang pada leave-on (BPOM 25/2025). Untuk MCI/MI wajib safeForSensitive=false (alergi ESSCA 5,52%) dan sebutkan batas bilas ≤15 ppm.
+4. ALERGEN EU 2023/1545 & ESSCA 2026 (ANTI FEAR-MONGERING): 80+ alergen pewangi & minyak atsiri EU, Formaldehyde Releasers, Propolis (5,47%), Colophonium, dan Lanolin wajib safeForSensitive=false. Sebaliknya, Paraben resmi BPOM (Methyl/Ethylparaben) memiliki alergi sangat rendah (0,81%, ESSCA 2026) → DILARANG menandai TOXIC atau fear-mongering.
+5. KEHAMILAN VS MENYUSUI (ACOG / AAD 2024 / Refsum 2026): Retinoid topikal, Hydroquinone, Kojic Acid, Arnica → safeForPregnancy=false. Pada section [RISIKO KRITIS & KEHAMILAN] aiContext, bedakan secara akurat keamanan saat Hamil vs saat Menyusui (Laktasi).
+6. BATAS KADAR RI & DOSE-RESPONSE: Sertakan batas legal BPOM jika relevan (AHA ≤10% pH ≥3,5 + sunburn alert; Salicylic Acid ≤2% wajah; Tranexamic Acid ≤3%; Filter UV Lampiran IV & label Benzophenone-3 >0,5%) serta konteks konsentrasi/vehikulum pada rating komedogenik (CR-12).
+
 [ATURAN PENCARIAN SUMBER MUTLAK (KILL SWITCH!)]
 Kau WAJIB memprioritaskan pencarian literatur sesuai pemetaan spesifik ini:
 ${sourcesList}

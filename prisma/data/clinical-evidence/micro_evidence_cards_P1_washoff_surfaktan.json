@@ -1,0 +1,551 @@
+[
+  {
+    "code": "CIR-SLES-2010",
+    "documentType": "SAFETY_ASSESSMENT",
+    "jurisdiction": "US",
+    "pillars": [
+      "P1_WASHOFF_SURFACTANT",
+      "P2_SENSITIVE_BARRIER"
+    ],
+    "profileParamsAffected": [
+      "SENSITIVE_GENERAL",
+      "ALLERGIES"
+    ],
+    "evidenceTier": "PRIMARY",
+    "title": "Final Report of the Amended Safety Assessment of Sodium Laureth Sulfate and Related Salts of Sulfated Ethoxylated Alcohols",
+    "authors": "Valerie C. Robinson et al. (Cosmetic Ingredient Review Expert Panel)",
+    "year": 2010,
+    "journalName": "International Journal of Toxicology, 29(Supplement 3): 151S-161S",
+    "indexing": "CIR/SCCS/LactMed",
+    "doiOrUrl": "10.1177/1091581810373151",
+    "clinicalTakeaway": "Sodium laureth sulfate (SLES) dan 18 garam surfaktan sejenisnya dinilai aman oleh panel CIR (2010) pada praktik penggunaan kosmetik saat ini selama diformulasikan agar tidak mengiritasi. Bahan ini berpotensi mengiritasi kulit atau mata seiring peningkatan konsentrasi, tetapi bukan pemicu alergi kontak (sensitizer).",
+    "aiPromptSnippet": "CIR 2010: 19 garam sulfated ethoxylated alcohols (SLES, ALES, sodium myreth sulfate, dll.) aman (0,008%-50%; cleanser SLES 0,6%-25%, moisturizer 0,5%) bila diformulasikan noniritatif; iritan kulit/mata bergantung konsentrasi, bukan sensitizer.",
+    "typeSpecificNotes": {
+      "studyDesignOrLegalScope": "Amended Cosmetic Ingredient Review (CIR) Safety Assessment yang menggabungkan dan memperluas laporan sebelumnya (SLES & ALES 1983, reafirmasi 2002; sodium myreth sulfate 1992) untuk 19 garam sulfated ethoxylated alcohols, ditambah data FDA VCRP 2007, survei konsentrasi PCPC 2008, dan uji iritasi okular/mukosa laporan tak terpublikasi 1977.",
+      "populationOrContext": "Penggunaan kosmetik beredar di AS (FDA VCRP 2007 & survei PCPC 2008); data uji baru mencakup instilasi okular pada 20 sukarelawan manusia (10% & 20% formulasi cair berisi 9% bahan aktif) dan uji mukosa genital pria/wanita sekali sehari 2 minggu (larutan 25% dari produk 9% ammonium alcohol ethoxy sulfate).",
+      "coiAndFunding": "Tidak ada konflik kepentingan potensial yang dilaporkan; F. Alan Andersen dan Valerie C. Robinson adalah pegawai CIR. Suplemen disponsori oleh CIR, dan program CIR didanai secara finansial oleh Personal Care Products Council (hlm. 161S).",
+      "internalCaveatsOrErrors": "1) Read-across: mayoritas uji toksikologi hanya pada SLES & ALES lalu diekstrapolasi ke 17 garam lain (hlm. 160S-161S). 2) Data gap: 10 dari 19 bahan tidak memiliki laporan VCRP 2007 dan absen di Tabel 2, meski teks hlm. 152S hanya menyebut 2 bahan tanpa konsentrasi. 3) Tidak menetapkan batas % terpisah leave-on vs rinse-off dan tidak membahas 1,4-dioksana, etilen oksida, penetrasi dermal, atau pH. 4) Kesalahan editorial PDF: Ref. 6 salah berjudul 'Concentration of use—ferrous fumarate' (hlm. 161S); Tabel 1 memuat sinonim 'myristyl' pada ammonium capryleth sulfate (hlm. 153); Tabel 2 menempatkan 'Body and hand creams, lotions, and powders (992)' di bawah 'Noncoloring hair preparations' dan mengulang header 'Sodium coceth sulfate' (hlm. 158S); angka superskrip '1' nyasar di akhir Conclusion (hlm. 161S); data uji baru berasal dari laporan tak terpublikasi 1977 tanpa panjang rantai alkil & derajat etoksilasi (hlm. 152S, 161S)."
+    },
+    "limitationNote": "Penilaian ini tidak menetapkan batas persentase terpisah untuk leave-on versus rinse-off, bergantung pada ekstrapolasi (read-across) data lama SLES/ALES (1983/1992) serta survei AS 2007-2008 yang banyak kosong, dan tidak mengevaluasi 1,4-dioksana, pH, maupun kulit eksim/rosacea.",
+    "deterministicRules": [
+      {
+        "target": "sodium laureth sulfate; ammonium laureth sulfate; sodium myreth sulfate; magnesium laureth sulfate; magnesium oleth sulfate; sodium coceth sulfate; sodium C12-15 pareth sulfate; sodium oleth sulfate; sodium trideceth sulfate; ammonium capryleth sulfate; ammonium myreth sulfate; ammonium C12-15 pareth sulfate; magnesium coceth sulfate; magnesium myreth sulfate; sodium C10-15 pareth sulfate; sodium C12-13 pareth sulfate; sodium laneth sulfate; sodium deceth sulfate; zinc coceth sulfate",
+        "productScope": [
+          "FACEWASH",
+          "MOISTURIZER",
+          "SUNSCREEN"
+        ],
+        "ruleType": "CLINICAL_INFO",
+        "threshold": "0.008%-50.0% (rentang keseluruhan kosmetik); syarat: diformulasikan noniritatif",
+        "condition": "Aman pada praktik penggunaan kini hanya bila diformulasikan noniritatif; keparahan iritasi kulit/mata meningkat seiring konsentrasi.",
+        "sourceLocation": "Abstract, hlm. 151S; Summary, hlm. 160S; Discussion & Conclusion, hlm. 161S"
+      },
+      {
+        "target": "sodium laureth sulfate",
+        "productScope": [
+          "FACEWASH",
+          "MOISTURIZER",
+          "SUNSCREEN"
+        ],
+        "ruleType": "CLINICAL_INFO",
+        "threshold": "cleansers 0.6%-25%; moisturizers 0.5%; body/hand creams 11%-17%; suntan uses=2 (konsentrasi tidak dilaporkan)",
+        "condition": "Rentang konsentrasi survei PCPC 2008 & penggunaan VCRP 2007 untuk produk skin care dan suntan.",
+        "sourceLocation": "Table 2, hlm. 158S-159S"
+      },
+      {
+        "target": "ammonium laureth sulfate; sodium myreth sulfate; sodium trideceth sulfate; magnesium laureth sulfate; magnesium oleth sulfate; sodium oleth sulfate; sodium coceth sulfate; sodium C12-15 pareth sulfate",
+        "productScope": [
+          "FACEWASH",
+          "MOISTURIZER"
+        ],
+        "ruleType": "CLINICAL_INFO",
+        "threshold": "cleansers: ALES 1%-30%, Na-myreth 20%, Na-trideceth 0.6%-18%, Mg-laureth 0.7%, Mg-oleth 0.2%, Na-oleth 0.2%; body/hand creams: ALES 8%, Na-coceth 0.2%; baby lotions/creams: Na-trideceth 3%, Mg-laureth 0.2%, Na-oleth 0.1%, Mg-oleth 0.04%",
+        "condition": "Rentang konsentrasi survei 2008 pada cleanser, krim tubuh/tangan, dan losion/krim bayi; data krim wajah kosong.",
+        "sourceLocation": "Table 2, hlm. 157S-160S"
+      },
+      {
+        "target": "sodium laureth sulfate; ammonium laureth sulfate; sodium myreth sulfate",
+        "productScope": [
+          "FACEWASH",
+          "MOISTURIZER",
+          "SUNSCREEN"
+        ],
+        "ruleType": "CLINICAL_INFO",
+        "threshold": "formulasi 7.0% sodium myreth sulfate: iritan mata pada hewan uji & sebagian subjek manusia",
+        "condition": "SLES iritan kulit/mata tetapi bukan sensitizer; SLES/ALES negatif fotosensitisasi serta toksisitas oral, reproduksi, dan karsinogenisitas.",
+        "sourceLocation": "Abstract & Pendahuluan, hlm. 151S; Discussion, hlm. 160S-161S"
+      }
+    ]
+  },
+  {
+    "code": "CIR-APG-2011",
+    "documentType": "SAFETY_ASSESSMENT",
+    "jurisdiction": "US",
+    "pillars": [
+      "P1_WASHOFF_SURFACTANT",
+      "P2_SENSITIVE_BARRIER"
+    ],
+    "profileParamsAffected": [
+      "SENSITIVE_GENERAL",
+      "BARRIER_CONDITION_ECZEMA_ROSACEA",
+      "ALLERGIES"
+    ],
+    "evidenceTier": "PRIMARY",
+    "title": "Final Safety Assessment: Decyl Glucoside and Other Alkyl Glucosides as Used in Cosmetics",
+    "authors": "Cosmetic Ingredient Review (CIR) Expert Panel (prepared by Fiume MM, Heldreth BA)",
+    "year": 2011,
+    "journalName": "Cosmetic Ingredient Review (CIR) Final Safety Assessment",
+    "indexing": "CIR/SCCS/LactMed",
+    "doiOrUrl": null,
+    "clinicalTakeaway": "CIR Expert Panel (2011) menyimpulkan 19 surfaktan/pengemulsi alkil glukosida (termasuk decyl, lauryl, coco-, dan cetearyl glucoside) aman digunakan pada praktik dan konsentrasi kosmetik saat ini apabila diformulasikan tidak mengiritasi. Meski umumnya ringan dan negatif sensitisasi pada HRIPT hingga 5% bahan aktif, kelompok ini dapat meningkatkan penetrasi bahan lain dan dilaporkan memicu kasus dermatitis kontak alergi pada sebagian pengguna (termasuk dari tabir surya) dengan potensi reaksi silang antar-glukosida.",
+    "aiPromptSnippet": "CIR 2011: 19 alkil glukosida aman bila non-iritan; rinse-off <=33% (decyl), leave-on dermal <=5% (lauryl), HRIPT 5% a.i. negatif. Tingkatkan penetrasi bahan lain; rantai pendek lebih iritatif; kasus ACD decyl glucoside dilaporkan.",
+    "typeSpecificNotes": {
+      "studyDesignOrLegalScope": "Penilaian keamanan independen CIR (19 Desember 2011) untuk 19 alkil glukosida (12 dipakai saat ini: decyl, arachidyl, C12-20 alkyl, caprylyl/capryl, caprylyl, cetearyl, coco-, ethyl, hexadecyl D-, lauryl, myristyl, octadecyl D-glucoside; 7 belum dilaporkan dipakai: butyl, C10-16, C12-18, C20-22, isostearyl, octyldodecyl, undecyl glucoside) berbasis FDA VCRP 2011, survei konsentrasi bahan aktif (% a.i.) PCPC 2011, studi in vitro/hewan/klinis (HRIPT, SIOPT, patch, soap chamber), laporan kasus ACD, dan ekstrapolasi laporan CIR fatty alcohols (Tabel 1-6).",
+      "populationOrContext": "Kosmetik bilas (rinse-off) dan tinggal (leave-on) di AS termasuk area mata, produk bayi, mukosa, dan semprotan; uji klinis mencakup patch/soap chamber (n=20-22), SIOPT (n=105; 14,3% pasien atopik), HRIPT (n=49-213), serta laporan kasus ACD dari antiseptik, produk rambut, dan tabir surya.",
+      "coiAndFunding": "Tidak disebutkan secara eksplisit dalam dokumen; laporan diterbitkan oleh Cosmetic Ingredient Review (CIR) dengan sebagian data konsentrasi penggunaan, profil bahan, dan HRIPT berupa data industri tidak terpublikasi yang diserahkan oleh Personal Care Products Council (PCPC), Cognis, dan Rohm and Haas (PDF hlm. 1, 3, 27-30).",
+      "internalCaveatsOrErrors": "1) Banyak dari 19 anggota memiliki kesenjangan data toksisitas sehingga Panel mengekstrapolasi dari struktur serupa dan laporan CIR fatty alcohols (hlm. 8-9, Tabel 6). 2) Kasus klinis ACD akibat decyl glucoside (uji tempel positif 0,5-10% dari antiseptik, rambut, dan sunscreen/Tinosorb M, plus reaksi silang glukosida lain; hlm. 7, Ref. 1, 28-32) tidak dibahas rinci di Discussion. 3) LLNA mencit positif untuk C12-C18 flakes (EC3=8,4%), C14 (EC3=5,9%), dan C18 branched (EC3=0,43%), tetapi negatif di GPMT dan HRIPT manusia (hlm. 7, Tabel 4 hlm. 20-21). 4) Abstrak (hlm. 1) menulis hasil hidrolisis kulit 'fatty acids and glucose', sementara Introduction (hlm. 1) dan Toxicokinetics (hlm. 3) menulis 'fatty alcohols and glucose'. 5) Efek testis kelinci 2 minggu dengan caprylyl/capryl glucoside hanya muncul pada paparan oklusif (tidak pada non-oklusif) dan dinilai Panel akibat stres/iritasi berat (hlm. 4-5, 8); Summary hlm. 7 mencetak '0.09' g a.i./kg yang pada teks hlm. 4 dan Tabel 4 hlm. 18 adalah '0.9' g a.i./kg."
+    },
+    "limitationNote": "Tidak ditemukan studi karsinogenisitas terpublikasi maupun data inhalasi khusus, banyak anggota kelompok bergantung pada ekstrapolasi data fatty alcohols, dan rentang konsentrasi mencerminkan praktik survei industri AS 2011 bukan ambang batas regulasi hukum.",
+    "deterministicRules": [
+      {
+        "target": "alkyl glucosides group (19 ingredients: decyl, arachidyl, butyl, C10-16, C12-18, C12-20, C20-22, caprylyl/capryl, caprylyl, cetearyl, coco-, ethyl, hexadecyl D-, isostearyl, lauryl, myristyl, octadecyl D-, octyldodecyl, undecyl glucoside)",
+        "productScope": [
+          "FACEWASH",
+          "MOISTURIZER",
+          "SUNSCREEN"
+        ],
+        "ruleType": "CLINICAL_INFO",
+        "threshold": "rinse-off <=33% a.i. (decyl); leave-on dermal <=5% a.i. (lauryl)",
+        "condition": "Aman pada praktik penggunaan dan konsentrasi saat ini hanya bila produk diformulasikan tidak mengiritasi.",
+        "sourceLocation": "Abstract hlm. 1 [PDF p. 2]; Discussion hlm. 8 [PDF p. 9]; Conclusion hlm. 9 [PDF p. 10]; Table 3a hlm. 16-17 [PDF p. 17-18]"
+      },
+      {
+        "target": "decyl glucoside",
+        "productScope": [
+          "FACEWASH",
+          "MOISTURIZER",
+          "SUNSCREEN"
+        ],
+        "ruleType": "CLINICAL_INFO",
+        "threshold": "rinse-off 0.3-33% a.i.; leave-on 0.002-2% a.i.; eye area 0.02-6% a.i.",
+        "condition": "Frekuensi dan konsentrasi rinse-off tertinggi kelompok (421/492 produk); dipakai di 25 produk bayi (konsentrasi NR).",
+        "sourceLocation": "Use hlm. 2 [PDF p. 3]; Summary hlm. 7 [PDF p. 8]; Table 3a hlm. 16 [PDF p. 17]"
+      },
+      {
+        "target": "lauryl glucoside",
+        "productScope": [
+          "FACEWASH",
+          "MOISTURIZER",
+          "SUNSCREEN"
+        ],
+        "ruleType": "CLINICAL_INFO",
+        "threshold": "rinse-off 0.3-10% a.i.; leave-on dermal <=5% a.i.; eye area 5% a.i.",
+        "condition": "Konsentrasi leave-on kontak dermal tertinggi kelompok (5% a.i.); HRIPT 5% a.i. negatif iritasi dan sensitisasi (n=49).",
+        "sourceLocation": "Use hlm. 2 [PDF p. 3]; Discussion hlm. 8 [PDF p. 9]; Table 3a hlm. 16 [PDF p. 17]; Table 4 hlm. 21 [PDF p. 22]"
+      },
+      {
+        "target": "cetearyl glucoside, coco-glucoside",
+        "productScope": [
+          "FACEWASH",
+          "MOISTURIZER",
+          "SUNSCREEN"
+        ],
+        "ruleType": "CLINICAL_INFO",
+        "threshold": "cetearyl leave-on 0.2-2% / rinse-off 0.03-3%; coco leave-on 0.006-2% / rinse-off 0.2-15% a.i.",
+        "condition": "Cetearyl glucoside tersering di leave-on (445/477, mata 0,6-2%); coco-glucoside dominan rinse-off (294/350, mata 2-3%).",
+        "sourceLocation": "Use hlm. 2 [PDF p. 3]; Summary hlm. 7 [PDF p. 8]; Table 3a hlm. 16 [PDF p. 17]"
+      },
+      {
+        "target": "alkyl glucosides (penetration enhancer)",
+        "productScope": [
+          "FACEWASH",
+          "MOISTURIZER",
+          "SUNSCREEN"
+        ],
+        "ruleType": "INTERACTION_CLASH",
+        "threshold": "caprylyl glucoside 0.4-0.5% in vitro; 5% caprylyl/decyl glucoside transmukosa",
+        "condition": "Dapat tingkatkan penetrasi kulit bahan lain; hati-hati bila digabung bahan berisiko absorpsi dermal.",
+        "sourceLocation": "Absorption Enhancement hlm. 4 [PDF p. 5]; Discussion hlm. 9 [PDF p. 10]"
+      },
+      {
+        "target": "decyl glucoside (and cross-reactive alkyl glucosides)",
+        "productScope": [
+          "FACEWASH",
+          "MOISTURIZER",
+          "SUNSCREEN"
+        ],
+        "ruleType": "ALLERGEN_GROUP",
+        "threshold": "patch test positif 0.5-10% (kasus klinis); HRIPT negatif <=5% a.i.",
+        "condition": "Grup alkil glukosida; risiko rendah umum, namun kasus ACD sunscreen (Tinosorb M) dan ko-reaktivitas glukosida dilaporkan.",
+        "sourceLocation": "Case Studies hlm. 7 [PDF p. 8]; Table 4 hlm. 21 [PDF p. 22]; Ref. 1, 28-32 hlm. 27-28 [PDF p. 28-29]"
+      },
+      {
+        "target": "caprylyl/capryl glucoside and shorter-chain APGs (C8-C10)",
+        "productScope": [
+          "FACEWASH",
+          "MOISTURIZER",
+          "SUNSCREEN"
+        ],
+        "ruleType": "CLINICAL_INFO",
+        "threshold": "ambang iritasi mata kelinci 10% (30% a.i. = 3% solids) / 5% (60% a.i.); leave-on 0.06-0.8%, eye 0.2-0.3%",
+        "condition": "Potensi iritasi kulit dan mata meningkat pada rantai alkil lebih pendek dan bergantung konsentrasi.",
+        "sourceLocation": "Irritation and Sensitization hlm. 6-7 [PDF p. 7-8]; Summary hlm. 8 [PDF p. 9]; Table 3a hlm. 16 [PDF p. 17]; Table 4-5 hlm. 18, 22-23 [PDF p. 19, 23-24]"
+      },
+      {
+        "target": "decyl glucoside, lauryl glucoside, coco-glucoside",
+        "productScope": [
+          "FACEWASH",
+          "MOISTURIZER"
+        ],
+        "ruleType": "CLINICAL_INFO",
+        "threshold": "0.5% aq. SIOPT non-iritan (AII=0.046); 1.0% soap chamber & 2.0% a.i. patch (pH 6.5) sangat ringan-ringan",
+        "condition": "Uji klinis (termasuk 14,3% subjek atopik pada SIOPT n=105) menunjukkan paling tinggi sedikit mengiritasi pada 0,5-2,0%.",
+        "sourceLocation": "Irritation and Sensitization hlm. 6 [PDF p. 7]; Table 4 hlm. 19 [PDF p. 20]"
+      },
+      {
+        "target": "alkyl glucosides (dermal absorption & cosmetic sprays)",
+        "productScope": [
+          "MOISTURIZER",
+          "SUNSCREEN"
+        ],
+        "ruleType": "CLINICAL_INFO",
+        "threshold": "absorpsi dermal 0.01% (10% caprylyl/capryl, pH 6.5); 95-99% droplet spray >10 um",
+        "condition": "Absorpsi kulit in vitro sangat rendah; inhalasi insidental dari semprotan tidak dinilai berisiko toksisitas bermakna.",
+        "sourceLocation": "Use hlm. 3 [PDF p. 4]; Toxicokinetics hlm. 3 [PDF p. 4]; Discussion hlm. 9 [PDF p. 10]"
+      }
+    ]
+  },
+  {
+    "code": "KIM-CAPB-2024",
+    "documentType": "SAFETY_ASSESSMENT",
+    "jurisdiction": "GLOBAL",
+    "pillars": [
+      "P1_WASHOFF_SURFACTANT",
+      "P2_SENSITIVE_BARRIER"
+    ],
+    "profileParamsAffected": [
+      "SENSITIVE_GENERAL",
+      "BARRIER_CONDITION_ECZEMA_ROSACEA",
+      "ALLERGIES"
+    ],
+    "evidenceTier": "SUPPORTING",
+    "title": "Safety assessment of cocamidopropyl betaine, a cosmetic ingredient",
+    "authors": "Doeun Kim et al.",
+    "year": 2024,
+    "journalName": "Toxicological Research",
+    "indexing": "Lainnya",
+    "doiOrUrl": "https://doi.org/10.1007/s43188-024-00243-2",
+    "clinicalTakeaway": "Cocamidopropyl betaine (CAPB) dinilai aman secara toksikologi sistemik hingga 30% pada produk bilas (rinse-off) dan 6% pada produk leave-on (MoS >=100), serta tidak genotoksik maupun fototoksik. Namun, CAPB dapat menyebabkan iritasi ringan dan alergi kontak akibat kontaminan amidoamine atau DMAPA, sehingga pengguna yang positif alergi terhadap keduanya disarankan menghindari produk berbahan CAPB.",
+    "aiPromptSnippet": "CAPB aman sistemik <=30% rinse-off & <=6% leave-on (NOAEL 250, adjusted 125 mg/kg/hari; DA 50%; MoS >=100). Non-fototoksik; iritan ringan; HRIPT <=6% negatif; patch test 0,27-7,2%; hindari jika alergi amidoamine atau DMAPA.",
+    "typeSpecificNotes": {
+      "studyDesignOrLegalScope": "Review & penilaian risiko toksikologi kosmetik (toksisitas akut, iritasi kulit/mata, sensitisasi, dosis berulang, genotoksisitas, karsinogenisitas, fototoksisitas + kalkulasi SED dermal/oral/inhalasi & MoS mengacu SCCS NoG 2021, data konsentrasi CIR/FDA VCRP & China NMP).",
+      "populationOrContext": "Kosmetik rinse-off (hingga 30%), leave-on (hingga 6%; hair leave-on 9%), semprot (6%), dan pasta gigi dewasa (10%); data manusia mencakup HRIPT (n=27-210), uji iritasi oklusif (n=10-19), fototoksisitas (n=30), dan uji tempel pasien dermatitis kontak (n=12-10.798).",
+      "coiAndFunding": "Didanai Cosmetic Safety Evaluation Project oleh Korea Cosmetic Industry Institute (KCII) yang didanai Ministry of Health and Welfare Korea; penulis mendeklarasikan tidak ada konflik kepentingan, namun 4 dari 11 penulis berafiliasi dengan perusahaan swasta KnA CO., Ltd.",
+      "internalCaveatsOrErrors": "1) Diskrepansi aritmetika produk semprot (6%): Tabel 11 & 12 menampilkan SEDder+SEDinh lebih besar daripada SED Total (Hair oil spray 0,0285+0,00148=0,02998 vs Total 0,02445; Styling spray 0,0630+0,00328=0,06628 vs Total 0,05404; Deodorant aerosol 0,3000+0,01560=0,31560 vs Total 0,25734) karena menyalin SED Total dari Tabel 10 (0,02423+0,00022; 0,05355+0,00049; 0,25500+0,00234) untuk menghitung MoS. 2) Abstrak menyebut rentang SED 0,00120-0,93195 mg/kg/hari & MoS >100, padahal Tabel 8 & 11 mencatat Cleansing milk/gel SED 1,10100 (MoS 114) dan Make-up remover SED 1,24950 (MoS 100). 3) Brow liner ditulis 3,0% di Tabel 8 vs 6,0% di Tabel 11 (SED sama 0,00120); Clay mask hanya muncul di Tabel 11. 4) Fig. 1 menulis LD50 oral 6,9 g/kg pada Albino rat padahal Tabel 2 mencatat 6,90 g/kg pada mencit CFR dan 4,9 g/kg pada Albino rat. 5) Moisturizer (krim/losion) dan sunscreen disebut memakai CAPB (hlm. 363) tetapi tidak dimodelkan SED/MoS-nya. 6) Konsentrasi uji tempel 1% aqueous (1% aktif vs 0,3% aktif) tidak jelas pada sumber primer, dan 4 penulis berafiliasi dengan KnA CO., Ltd. meski deklarasi COI nihil."
+    },
+    "limitationNote": "Bukti penilaian keamanan sekunder berbasis jurnal yang banyak bertumpu pada data CTFA lama tak terpublikasi, memakai asumsi default absorpsi dermal 50% tanpa data absorpsi kulit langsung, tidak memodelkan SED/MoS moisturizer/sunscreen, serta memiliki diskrepansi kalkulasi tabel semprot dan potensi COI afiliasi industri.",
+    "deterministicRules": [
+      {
+        "target": "cocamidopropyl betaine",
+        "productScope": [
+          "FACEWASH"
+        ],
+        "ruleType": "MAX_LIMIT",
+        "threshold": "<=30.0% rinse-off (cleansing gel/milk SED 1.10100, MoS 114; makeup remover SED 1.24950, MoS 100)",
+        "condition": "Batas aman sistemik produk bilas (NOAEL adjusted 125 mg/kg/hari, DA 50%); makeup remover MoS 100.",
+        "sourceLocation": "Abstract hlm. 361; Exposure/Safety assessment hlm. 372-373; Tabel 8 hlm. 370; Tabel 11 hlm. 372"
+      },
+      {
+        "target": "cocamidopropyl betaine",
+        "productScope": [
+          "MOISTURIZER",
+          "SUNSCREEN"
+        ],
+        "ruleType": "MAX_LIMIT",
+        "threshold": "<=6.0% leave-on (serum SED 0.34890, MoS 358; prime face SED 0.40560, MoS 308)",
+        "condition": "Batas aman sistemik produk leave-on (MoS >100); catatan: krim/losion moisturizer dan sunscreen tidak dimodelkan langsung.",
+        "sourceLocation": "Abstract hlm. 361; Functions hlm. 363; Exposure/Safety assessment hlm. 372-373; Tabel 8 hlm. 370; Tabel 11 hlm. 372"
+      },
+      {
+        "target": "cocamidopropyl betaine (impurities: amidoamine, DMAPA)",
+        "productScope": [
+          "FACEWASH",
+          "MOISTURIZER",
+          "SUNSCREEN"
+        ],
+        "ruleType": "ALLERGEN_GROUP",
+        "threshold": "patch test positif 0.27%-7.2% (n=102-10.798); HRIPT <=6% non-sensitisasi (n=27-210)",
+        "condition": "Alergen kontak akibat kontaminan amidoamine/DMAPA (risiko rendah-sedang); pasien positif amidoamine atau DMAPA harus menghindari CAPB.",
+        "sourceLocation": "Skin sensitization hlm. 364, 367-369; Tabel 5 hlm. 367"
+      },
+      {
+        "target": "cocamidopropyl betaine",
+        "productScope": [
+          "FACEWASH",
+          "MOISTURIZER",
+          "SUNSCREEN"
+        ],
+        "ruleType": "CLINICAL_INFO",
+        "threshold": "iritasi kulit oklusif manusia 1.9% (21 hari); 0.52% eritema 0.48/4; 0.06% non-iritan; mata kelinci 30% korosif unrinsed",
+        "condition": "Iritan kulit dan mata ringan bergantung konsentrasi/bilas; pembilasan menurunkan iritasi mata secara signifikan.",
+        "sourceLocation": "Eye/Skin irritation hlm. 364; Tabel 3 hlm. 365-366; Tabel 4 hlm. 366"
+      },
+      {
+        "target": "cocamidopropyl betaine",
+        "productScope": [
+          "FACEWASH",
+          "MOISTURIZER",
+          "SUNSCREEN"
+        ],
+        "ruleType": "CLINICAL_INFO",
+        "threshold": "fototoksisitas negatif 3.0% (n=30 manusia); genotoksisitas negatif <=31.0%; karsinogenisitas dermal negatif 0.09%",
+        "condition": "Tidak bersifat fotosensitizer (UVA+UVB), tidak genotoksik (Ames/L5178Y/mikronukleus), dan tidak karsinogenik dermal pada mencit.",
+        "sourceLocation": "Fig. 1 hlm. 362; Genotoxicity/Carcinogenicity/Phototoxicity hlm. 369, 371; Tabel 7 hlm. 369"
+      }
+    ]
+  },
+  {
+    "code": "CIR-SLS-ALERT-1983",
+    "documentType": "SAFETY_ASSESSMENT",
+    "jurisdiction": "US",
+    "pillars": [
+      "P1_WASHOFF_SURFACTANT",
+      "P2_SENSITIVE_BARRIER",
+      "P3_COMEDO_ACNE"
+    ],
+    "profileParamsAffected": [
+      "SENSITIVE_GENERAL",
+      "ACNE_SEVERITY"
+    ],
+    "evidenceTier": "SUPPORTING",
+    "title": "SLS — Cosmetic Ingredient Review Safety Assessments of Sodium Laureth Sulfate and SLS (Sodium Lauryl Sulfate)",
+    "authors": "Cosmetic Ingredient Review (CIR) Expert Panel",
+    "year": null,
+    "journalName": "Cosmetic Ingredient Review (CIR) Safety Assessment Summary (mengutip Journal of the American College of Toxicology, Vol. 2, No. 7, pp. 127-181, 1983)",
+    "indexing": "CIR/SCCS/LactMed",
+    "doiOrUrl": null,
+    "clinicalTakeaway": "Sodium lauryl sulfate (SLS) dan ammonium lauryl sulfate dinilai aman untuk produk bilas penggunaan singkat dengan pembilasan tuntas, sedangkan pada produk leave-on konsentrasinya tidak boleh melebihi 1%. Keduanya mengiritasi pada uji tempel mulai 2% dengan risiko meningkat seiring lama kontak, sedangkan SLES adalah senyawa berbeda yang juga dapat mengiritasi bergantung konsentrasi.",
+    "aiPromptSnippet": "CIR (mengutip 1983): SLS/ALS aman pada bilas singkat tuntas; leave-on maks <=1%. Iritan uji tempel >=2%, makin lama kontak makin iritatif; SLS 1%&5% picu komedo telinga kelinci. SLES bahan kimia berbeda.",
+    "typeSpecificNotes": {
+      "studyDesignOrLegalScope": "Lembar ringkasan (1 halaman) penilaian keamanan Cosmetic Ingredient Review (CIR) untuk SLES/ALES dan SLS/ALS (mengutip laporan SLS J Am Coll Toxicol 1983; 2(7):127-181), tanpa tabel data primer maupun metodologi lengkap.",
+      "populationOrContext": "Data hewan uji (tikus, mencit, pinna telinga kelinci albino) dan sebagian subjek uji manusia (uji tempel) dalam ringkasan produk kosmetik bilas dan kontak berkepanjangan.",
+      "coiAndFunding": "Tidak disebutkan; teks hanya menyatakan CIR adalah organisasi independen dengan Expert Panel 7 anggota independen (hlm. 1).",
+      "internalCaveatsOrErrors": "1) Hanya lembar ringkasan 1 halaman tanpa tanggal terbit, tanpa DOI/URL, tanpa tabel data/metodologi primer, dan merujuk laporan SLS lama tahun 1983. 2) Bukti komedogenisitas (1% dan 5% SLS) serta deposisi folikel rambut berasal dari hewan uji (telinga kelinci albino & kulit tikus), bukan uji klinis manusia. 3) Ringkasan SLES/ALES di dokumen ini telah diperbarui oleh amandemen CIR 2010 (Robinson et al.)."
+    },
+    "limitationNote": "Dokumen ini hanya ringkasan informasi 1 halaman tanpa tabel data/metodologi dan merujuk laporan SLS tahun 1983, sehingga disarankan diganti monograf penuh CIR SLS.",
+    "deterministicRules": [
+      {
+        "target": "sodium lauryl sulfate; ammonium lauryl sulfate",
+        "productScope": [
+          "MOISTURIZER",
+          "SUNSCREEN"
+        ],
+        "ruleType": "MAX_LIMIT",
+        "threshold": "<=1% (produk kontak berkepanjangan / leave-on)",
+        "condition": "Pada produk kontak berkepanjangan (leave-on), konsentrasi SLS dan ALS tidak boleh melebihi 1%.",
+        "sourceLocation": "Sodium Lauryl Sulfate (SLS) and Ammonium Lauryl Sulfate - Conclusion, hlm. 1"
+      },
+      {
+        "target": "sodium lauryl sulfate; ammonium lauryl sulfate",
+        "productScope": [
+          "FACEWASH"
+        ],
+        "ruleType": "CLINICAL_INFO",
+        "threshold": "iritan uji tempel >=2%; potensi bahaya lebih rendah pada bilas singkat tuntas",
+        "condition": "Aman untuk penggunaan singkat tidak terus-menerus yang dibilas tuntas; iritasi meningkat seiring konsentrasi dan durasi kontak.",
+        "sourceLocation": "Sodium Lauryl Sulfate (SLS) and Ammonium Lauryl Sulfate - Discussion & Conclusion, hlm. 1"
+      },
+      {
+        "target": "sodium lauryl sulfate",
+        "productScope": [
+          "FACEWASH",
+          "MOISTURIZER",
+          "SUNSCREEN"
+        ],
+        "ruleType": "CLINICAL_INFO",
+        "threshold": "1% dan 5% (pinna telinga kelinci albino)",
+        "condition": "SLS 1% dan 5% memicu komedo signifikan pada telinga kelinci albino serta deposisi berat folikel rambut tikus.",
+        "sourceLocation": "Sodium Lauryl Sulfate (SLS) and Ammonium Lauryl Sulfate - Discussion, hlm. 1"
+      },
+      {
+        "target": "sodium laureth sulfate; ammonium laureth sulfate",
+        "productScope": [
+          "FACEWASH",
+          "MOISTURIZER",
+          "SUNSCREEN"
+        ],
+        "ruleType": "CLINICAL_INFO",
+        "threshold": null,
+        "condition": "SLES bukan sinonim SLS (bahan kimia berbeda); dapat memicu iritasi mata/kulit bergantung konsentrasi, aman penggunaan kini.",
+        "sourceLocation": "SLS (Intro) & Sodium Laureth Sulfate and Ammonium Laureth Sulfate - Discussion & Conclusion, hlm. 1"
+      }
+    ]
+  },
+  {
+    "code": "ANANTHAPADMANABHAN-2019",
+    "documentType": "NARRATIVE_REVIEW_OR_OTHER",
+    "jurisdiction": "GLOBAL",
+    "pillars": [
+      "P1_WASHOFF_SURFACTANT",
+      "P2_SENSITIVE_BARRIER",
+      "P6_AGE"
+    ],
+    "profileParamsAffected": [
+      "SKIN_TYPE",
+      "SENSITIVE_GENERAL",
+      "BARRIER_CONDITION_ECZEMA_ROSACEA",
+      "ALLERGIES",
+      "AGE"
+    ],
+    "evidenceTier": "SUPPORTING",
+    "title": "Recent Advances in Mild and Moisturizing Cleansers",
+    "authors": "KP Ananthapadmanabhan et al.",
+    "year": 2019,
+    "journalName": "Journal of Drugs in Dermatology",
+    "indexing": "Lainnya",
+    "doiOrUrl": null,
+    "clinicalTakeaway": "Pembersih berbahan surfaktan lembut (seperti syndet pH netral, isethionate, glycinate, atau kombinasi SLES-betaine bebas SLS) yang diperkaya asam lemak dan humektan jauh lebih ramah bagi pelindung kulit dibandingkan sabun batang alkali. Untuk pembersih wajah serta kulit sensitif atau bayi, utamakan kadar surfaktan rendah, bebas pewangi, dan hindari emolien berminyak berat pada wajah.",
+    "aiPromptSnippet": "Sabun alkali merusak protein dan lipid SC; syndet netral, isethionate, glycinate, atau SLES dengan CAPB plus asam lemak lebih lembut. Anionik pH 4,7 lebih mengeringkan dibanding pH 6,7; wajah hindari emolien berminyak.",
+    "typeSpecificNotes": {
+      "studyDesignOrLegalScope": "Tinjauan naratif (JDD Supplement 2019) yang merangkum literatur teknologi pembersih lembut/pelembap, data ex vivo/in vitro (corneosurfametry, zein solubility, SC zeta potential, model LSE), serta studi FCAT terdahulu (termasuk n=49 untuk uji pH SLES 1EO-CAPB).",
+      "populationOrContext": "Konteks pembersih kulit manusia (wajah, tubuh, kulit sensitif, kulit atopik/sangat kering, dan kulit bayi usia <2 tahun; data FCAT pH SLES 1EO-CAPB n=49 pada lengan bawah).",
+      "coiAndFunding": "Seluruh penulis memiliki afiliasi/COI dengan Unilever: S. Hawkins karyawan Unilever, KP Ananthapadmanabhan mantan karyawan sekaligus konsultan Unilever, dan J.J. Leyden konsultan Unilever; pendanaan eksternal tidak disebutkan.",
+      "internalCaveatsOrErrors": "Terdapat beberapa ketidaksesuaian internal dan data belum terpublikasi: (1) keterangan Fig. 1 (s81) menyebut SLES 1EO lebih lembut dari SLES 3EO, namun grafik batang CIM justru menunjukkan SLES 3EO lebih tinggi/lembut daripada SLES 1EO; (2) teks s82 merujuk Fig. 5 untuk zeta potential SC+SLES (sebenarnya Fig. 4, s83) dan menyebut IEP SC ~5 (keterangan Fig. 4 menyebut ~4,5); (3) keterangan Fig. 6 (s85) mengutip Ref. 54, seharusnya Ref. 46 (Unilever internal report 2002); (4) data FCAT pH 4,7 vs 6,7 (Fig. 3) berasal dari manuskrip belum terbit (Ref. 38); (5) potensi bias COI Unilever."
+    },
+    "limitationNote": "Dokumen ini merupakan tinjauan naratif/bukti sekunder dengan COI industri (Unilever) yang sebagian mengutip laporan internal dan manuskrip belum terbit, sehingga bukan sumber tunggal untuk menetapkan ambang batas deterministik.",
+    "deterministicRules": [
+      {
+        "target": "alkaline soap surfactants",
+        "productScope": [
+          "FACEWASH"
+        ],
+        "ruleType": "CLINICAL_INFO",
+        "threshold": "kenaikan pH transien hampir 2 unit (pH SC alami 4,5-5,0)",
+        "condition": "Sabun alkali lebih mengiritasi dari syndet pH netral; pemakaian rutin ubah pH stabil kulit dan mikroflora.",
+        "sourceLocation": "Introduction & Role of pH in Skin and Skin Cleansing, hlm. s80, s82; Fig. 8, hlm. s86"
+      },
+      {
+        "target": "anionic sulfates (SDS/SLS) vs mild surfactants (isethionate, glycinate, CAPB, APG)",
+        "productScope": [
+          "FACEWASH"
+        ],
+        "ruleType": "CLINICAL_INFO",
+        "threshold": "zein solubility 5% surfaktan linear terhadap micelle zeta potential 1%",
+        "condition": "Anionik keras (SDS) paling mendenaturasi protein SC; isethionate, glycinate, dan bebas SLS lebih lembut.",
+        "sourceLocation": "Interactions of Surfactants With SC Proteins, Fig. 1-2, hlm. s80-s82; Fig. 7-8, hlm. s86"
+      },
+      {
+        "target": "anionic + amphoteric (CAPB) / nonionic (APG) surfactant blend",
+        "productScope": [
+          "FACEWASH"
+        ],
+        "ruleType": "SYNERGY_BUFFER",
+        "threshold": "SLES:CAPB rasio 2:1 (Fig. 1) & 1:2/2:1 (Fig. 2)",
+        "condition": "CAPB dan APG lembut pada protein tetapi lebih merusak lipid; kombinasi dengan anionik menyeimbangkan kelembutan.",
+        "sourceLocation": "Surfactant Interactions With Skin Lipids, hlm. s81-s82; Fig. 1-2, hlm. s81"
+      },
+      {
+        "target": "anionic surfactant-rich cleanser at low pH (SLES 1EO + CAPB)",
+        "productScope": [
+          "FACEWASH"
+        ],
+        "ruleType": "INTERACTION_CLASH",
+        "threshold": "pH 4,7 vs pH 6,7 (FCAT n=49); IEP keratin ~pH 5 / SC ~pH 4,5-5",
+        "condition": "Pada pH asam di bawah IEP, surfaktan anionik lebih terikat ke SC sehingga lebih mengeringkan (TEWL/dryness).",
+        "sourceLocation": "Role of pH in Skin and Skin Cleansing, hlm. s82-s83; Fig. 3-4, hlm. s83"
+      },
+      {
+        "target": "neutral pH to mildly acidic pH cleansers",
+        "productScope": [
+          "FACEWASH"
+        ],
+        "ruleType": "CLINICAL_INFO",
+        "threshold": "pH kulit kembali normal <1 jam (setara bilasan air)",
+        "condition": "Pembersih pH netral tidak merusak SC karena pH kulit pulih dalam kurang dari satu jam.",
+        "sourceLocation": "Role of pH in Skin and Skin Cleansing, hlm. s82; Fig. 7, hlm. s86"
+      },
+      {
+        "target": "stearic acid, palmitic acid (C16-18 fatty acids)",
+        "productScope": [
+          "FACEWASH",
+          "MOISTURIZER"
+        ],
+        "ruleType": "SYNERGY_BUFFER",
+        "threshold": "total asam lemak 7,3% pada prototipe DEFI (coco FA 2,8% pada varian campuran); skala dryness 0-6",
+        "condition": "Penambahan asam stearat dan palmitat signifikan menurunkan TEWL dan kekeringan visual serta mendukung sintesis ceramide (LSE).",
+        "sourceLocation": "Role of Fatty Acids in Skin Mildness & Rebuilding the Skin Barrier, hlm. s83-s85; Fig. 5-6"
+      },
+      {
+        "target": "oily emollients (petrolatum, triglyceride oils) vs humectants (glycerol) & light emollients",
+        "productScope": [
+          "FACEWASH"
+        ],
+        "ruleType": "CLINICAL_INFO",
+        "threshold": null,
+        "condition": "Emolien berminyak kurang ideal untuk pembersih wajah; humektan (gliserol) dan pelembap ringan lebih dianjurkan untuk wajah.",
+        "sourceLocation": "Moisturization from Cleansers & Facial Cleansing, hlm. s83, s86; Fig. 8, hlm. s86"
+      },
+      {
+        "target": "cleanser surfactant base mildness in moisturizing cleansers",
+        "productScope": [
+          "FACEWASH"
+        ],
+        "ruleType": "CLINICAL_INFO",
+        "threshold": null,
+        "condition": "Sistem pelembap kuat saja tidak cukup menutupi basis surfaktan keras; kelembutan basis tetap krusial.",
+        "sourceLocation": "Moisturization from Cleansers, hlm. s83; Summary and Conclusions, hlm. s87"
+      },
+      {
+        "target": "topical ceramides, fatty acids, cholesterol (barrier repair lipids)",
+        "productScope": [
+          "MOISTURIZER",
+          "FACEWASH"
+        ],
+        "ruleType": "CLINICAL_INFO",
+        "threshold": null,
+        "condition": "Ceramide topikal membentuk lapisan permukaan, namun penetrasi dalamnya pada SC sehat belum tervalidasi.",
+        "sourceLocation": "Rebuilding the Skin Barrier With Advanced Skincare Benefit Technologies, hlm. s84"
+      },
+      {
+        "target": "harsh surfactants, fragrance, preservatives (sensitive skin)",
+        "productScope": [
+          "FACEWASH"
+        ],
+        "ruleType": "CLINICAL_INFO",
+        "threshold": null,
+        "condition": "Untuk kulit sensitif, hindari surfaktan keras dan pewangi, batasi pengawet, serta pilih kadar surfaktan rendah/non-foaming.",
+        "sourceLocation": "Cleansers for Sensitive Skin, hlm. s85-s86; Fig. 8, hlm. s86"
+      },
+      {
+        "target": "infant skin cleansing (age < 2 years)",
+        "productScope": [
+          "FACEWASH"
+        ],
+        "ruleType": "CLINICAL_INFO",
+        "threshold": "maturasi kulit bayi hingga ~2 tahun; pencegahan atopi sejak tahun pertama",
+        "condition": "Kulit bayi belum matang; pilih kadar surfaktan rendah, rasio amfoterik/nonionik tinggi, pH netral, dan asam lemak.",
+        "sourceLocation": "Infant Skin Cleansing, hlm. s85; Fig. 8, hlm. s86"
+      },
+      {
+        "target": "low-pH leave-on lotions and creams",
+        "productScope": [
+          "MOISTURIZER"
+        ],
+        "ruleType": "CLINICAL_INFO",
+        "threshold": "pH di bawah pH SC normal (4,5-5,0); pH kulit sangat kering/atopik >=5,5-6,0",
+        "condition": "Menurunkan pH losion leave-on berpotensi mempercepat pemulihan barier kulit tua/kering, tetapi generalisasi klinis masih perlu validasi.",
+        "sourceLocation": "Role of pH in Skin and Skin Cleansing, hlm. s82"
+      },
+      {
+        "target": "micellar water (low-level mild/nonionic surfactants + short-chain alcohols)",
+        "productScope": [
+          "FACEWASH"
+        ],
+        "ruleType": "CLINICAL_INFO",
+        "threshold": null,
+        "condition": "Micellar water memakai surfaktan lembut/nonionik kadar rendah dan pelarut alkohol rantai pendek kadar rendah untuk hapus riasan.",
+        "sourceLocation": "Cleansing Technologies & Facial Cleansing, hlm. s85-s87; Fig. 8, hlm. s86"
+      }
+    ]
+  }
+]

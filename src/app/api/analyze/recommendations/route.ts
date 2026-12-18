@@ -1,11 +1,17 @@
 import { NextResponse } from "next/server";
+import { getServerSession } from "next-auth";
 import { ProductType } from "@prisma/client";
+import { authOptions } from "@/app/api/auth/[...nextauth]/route";
 import { prisma } from "@/lib/prisma";
-import { runScoringEngine } from "../perhitunganlogic/scoringEngine";
+import {
+  runScoringEngine,
+  type UserProfile,
+} from "../perhitunganlogic/scoringEngine";
 import {
   buildIngredientMatchIndex,
   resolveIngredientsFromText,
 } from "@/lib/ingredientMatcher";
+import { getClinicalEvidenceBundle } from "@/lib/clinicalEvidence/evidenceLoader";
 
 export const dynamic = "force-dynamic";
 
@@ -25,7 +31,11 @@ export async function POST(req: Request) {
       return NextResponse.json([], { status: 200 });
     }
 
-    const [dictionary, catalogProducts] = await Promise.all([
+    // Prioritaskan profil kulit dari sesi server (anti-spoofing & selalu sinkron dengan 10 parameter terbaru)
+    const session = await getServerSession(authOptions);
+    const sessionUserId = (session?.user as { id?: string } | undefined)?.id;
+
+    const [dictionary, catalogProducts, evidenceBundle, serverUser] = await Promise.all([
       prisma.ingredientDictionary.findMany(),
       prisma.productCatalog.findMany({
         where: {
@@ -47,7 +57,38 @@ export async function POST(req: Request) {
           },
         },
       }),
+      getClinicalEvidenceBundle(),
+      sessionUserId
+        ? prisma.user.findUnique({
+            where: { id: sessionUserId },
+            include: { profile: true },
+          })
+        : Promise.resolve(null),
     ]);
+
+    const resolvedProfile: UserProfile = serverUser?.profile
+      ? {
+          skinType: serverUser.profile.skinType,
+          age: serverUser.profile.age,
+          isPregnantOrNursing: serverUser.profile.isPregnantOrNursing,
+          pregnancyStatus: serverUser.profile.pregnancyStatus,
+          hasBarrierCondition: serverUser.profile.hasBarrierCondition,
+          usingPrescriptionAcneMed: serverUser.profile.usingPrescriptionAcneMed,
+          severity: serverUser.profile.severity,
+          primaryFocus: serverUser.profile.primaryFocus,
+          allergies: serverUser.profile.allergies || "",
+        }
+      : {
+          skinType: userProfile?.skinType || "Normal",
+          age: Number(userProfile?.age) || 20,
+          isPregnantOrNursing: Boolean(userProfile?.isPregnantOrNursing),
+          pregnancyStatus: userProfile?.pregnancyStatus,
+          hasBarrierCondition: Boolean(userProfile?.hasBarrierCondition),
+          usingPrescriptionAcneMed: Boolean(userProfile?.usingPrescriptionAcneMed),
+          severity: userProfile?.severity || "BIASA",
+          primaryFocus: userProfile?.primaryFocus || "",
+          allergies: userProfile?.allergies || "",
+        };
 
     if (catalogProducts.length === 0) {
       return NextResponse.json([], { status: 200 });
@@ -99,15 +140,16 @@ export async function POST(req: Request) {
         Math.min(100, Math.round(baseSimilarity - excessPenalty + sizeBonus))
       );
 
-      // Scoring engine untuk matchScore & safetyScore
+      // Scoring engine V6 untuk matchScore & safetyScore
       const analysis = runScoringEngine(
-        userProfile,
+        resolvedProfile,
         {
           productName: productBase.namaProduk,
           productType: productBase.tipeProduk,
           ingredientsRaw: productBase.komposisiAsli,
         },
-        dictionary
+        dictionary,
+        evidenceBundle
       );
 
       const avgRating =

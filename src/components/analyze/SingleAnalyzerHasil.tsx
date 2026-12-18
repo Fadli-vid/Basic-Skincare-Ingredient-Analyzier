@@ -1,12 +1,24 @@
 // src/components/analyze/SingleAnalyzerHasil.tsx
 "use client";
 
-import { useState, useEffect } from "react";
-import { motion } from "framer-motion";
+import { useState, useEffect, useMemo } from "react";
+import {
+  CitationBadgeList,
+  CitationDetailModal,
+  ClinicalEvidencePanels,
+  type ActiveProfileSummary,
+  type AllergenSummary,
+  type CitationEntry,
+  type RedFlagReferral,
+  type RegulatoryAlert,
+  type UvFilterSummary,
+} from "./ClinicalEvidencePanels";
 
 // --- TIPE DATA EXPORT ---
 export interface IngredientDb {
   name: string;
+  canonicalName?: string;
+  positionIndex?: number;
   type: string;
   functionalCategory: string;
   benefits: string;
@@ -23,9 +35,13 @@ export interface FlagDetail {
   pointsDeducted: number;
   culprits?: string[];
   neutralizers?: string[];
+  ruleIds?: string[];
+  referenceCodes?: string[];
+  enforcementTier?: "HARD_GATE" | "SAFETY_WARNING" | "CLINICAL_GUIDANCE";
 }
 
 export interface EngineResult {
+  engineVersion?: string;
   matchScore: number;
   matchLabel: string;
   matchFlags: FlagDetail[];
@@ -37,6 +53,13 @@ export interface EngineResult {
   primaryProductFocus?: string | null;
   secondaryProductFocuses?: string[];
   focusIngredientsMap?: Record<string, string[]>;
+  matchedRuleIds?: string[];
+  citations?: CitationEntry[];
+  regulatoryAlerts?: RegulatoryAlert[];
+  uvFilterSummary?: UvFilterSummary;
+  allergenSummary?: AllergenSummary;
+  redFlagReferral?: RedFlagReferral;
+  activeProfileSummary?: ActiveProfileSummary;
 }
 
 export interface AiAnalysis {
@@ -69,37 +92,43 @@ export interface FullAnalysisResponse {
 
 export interface UserProfileSummary {
   skinType: string;
+  age?: number;
   severity: string;
   isPregnantOrNursing: boolean;
+  pregnancyStatus?: string;
+  hasBarrierCondition?: boolean;
+  usingPrescriptionAcneMed?: boolean;
+  allergies?: string | null;
+  primaryFocus?: string;
 }
 
-// --- KOMPONEN FLAG ITEM (DENGAN TRUNCATE 30 KATA) ---
+// --- KOMPONEN FLAG ITEM (DENGAN TRUNCATE 30 KATA + SITASI INTERAKTIF) ---
 const FlagItem = ({ 
   flag, 
   parentScore, 
-  detectedIngredients = [] 
+  detectedIngredients = [],
+  citationMap,
+  onSelectCitation,
 }: { 
   flag: FlagDetail; 
   parentScore: number; 
   detectedIngredients?: IngredientDb[];
+  citationMap: Record<string, CitationEntry>;
+  onSelectCitation: (citation: CitationEntry) => void;
 }) => {
   const [expanded, setExpanded] = useState(false);
 
   let style = "border-slate-300 bg-slate-50 text-slate-800 dark:bg-slate-800 dark:text-slate-200 dark:border-slate-600";
   let icon = "ℹ️";
-  let badgeStyle = "bg-slate-400/80 text-white";
 
   if (flag.type === "CRITICAL") {
     style = "border-rose-400/60 bg-rose-50 text-rose-900 dark:bg-rose-950/40 dark:text-rose-200 dark:border-rose-700/50";
-    badgeStyle = "bg-rose-400/80 text-white shadow-sm";
     icon = "🚨";
   } else if (flag.type === "WARNING") {
     style = "border-amber-400/60 bg-amber-50 text-amber-900 dark:bg-amber-950/40 dark:text-amber-200 dark:border-amber-700/50";
-    badgeStyle = "bg-amber-400/80 text-white shadow-sm";
     icon = "⚠️";
   } else if (flag.type === "SUCCESS") {
     style = "border-emerald-400/60 bg-emerald-50 text-emerald-900 dark:bg-emerald-950/40 dark:text-emerald-200 dark:border-emerald-700/50";
-    badgeStyle = "bg-emerald-400/80 text-white shadow-sm";
     icon = "✅";
   }
 
@@ -173,6 +202,13 @@ const FlagItem = ({
             Penalti Skor: -{flag.pointsDeducted} Poin
           </span>
         )}
+        {/* BADGE SITASI ILMIAH INTERAKTIF */}
+        <CitationBadgeList
+          codes={flag.referenceCodes}
+          citationMap={citationMap}
+          onSelectCitation={onSelectCitation}
+          size="xs"
+        />
       </div>
     </div>
   );
@@ -182,11 +218,15 @@ const FlagItem = ({
 const RenderFlags = ({ 
   flags, 
   score, 
-  detectedIngredients = [] 
+  detectedIngredients = [],
+  citationMap,
+  onSelectCitation,
 }: { 
   flags: FlagDetail[]; 
   score: number; 
   detectedIngredients?: IngredientDb[];
+  citationMap: Record<string, CitationEntry>;
+  onSelectCitation: (citation: CitationEntry) => void;
 }) => {
   if (!flags || flags.length === 0) return (
     <div className="p-4 mt-6 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-600 dark:text-slate-300 text-sm font-medium text-center">
@@ -197,7 +237,14 @@ const RenderFlags = ({
   return (
     <div className="space-y-3 mt-6 w-full animate-in fade-in-50 slide-in-from-top-2 duration-300">
       {flags.map((flag, idx) => (
-        <FlagItem key={idx} flag={flag} parentScore={score} detectedIngredients={detectedIngredients} />
+        <FlagItem
+          key={idx}
+          flag={flag}
+          parentScore={score}
+          detectedIngredients={detectedIngredients}
+          citationMap={citationMap}
+          onSelectCitation={onSelectCitation}
+        />
       ))}
     </div>
   );
@@ -295,10 +342,42 @@ export default function SingleAnalyzerHasil({
   userProfile: UserProfileSummary | null;
   onGoToAiSummary?: () => void;
 }) {
+  const [activeCitation, setActiveCitation] = useState<CitationEntry | null>(null);
   const hasWarning = result.engineResult.safetyScore < 70 || result.engineResult.matchScore < 40;
+
+  const citationMap = useMemo(() => {
+    const map: Record<string, CitationEntry> = {};
+    for (const c of result.engineResult.citations || []) {
+      map[c.code] = c;
+    }
+    return map;
+  }, [result.engineResult.citations]);
+
+  const activeProf = result.engineResult.activeProfileSummary;
+  const effectivePregnancyStatus =
+    activeProf?.pregnancyStatus ||
+    userProfile?.pregnancyStatus ||
+    (userProfile?.isPregnantOrNursing ? "PREGNANT" : "NONE");
+  const effectiveBarrier = Boolean(
+    activeProf?.hasBarrierCondition ?? userProfile?.hasBarrierCondition
+  );
+  const effectiveRxAcne = Boolean(
+    activeProf?.usingPrescriptionAcneMed ?? userProfile?.usingPrescriptionAcneMed
+  );
+  const effectiveAge = activeProf?.age ?? userProfile?.age;
+  const effectiveAllergiesCount =
+    activeProf?.allergiesCount ??
+    (userProfile?.allergies
+      ? userProfile.allergies.split(",").map((s) => s.trim()).filter(Boolean).length
+      : 0);
 
   return (
     <div className="space-y-6">
+      {/* MODAL DETAIL SITASI DOI/PASAL */}
+      <CitationDetailModal
+        citation={activeCitation}
+        onClose={() => setActiveCitation(null)}
+      />
 
       {/* HEADER SKOR KLINIS DENGAN FOOTER PROFIL */}
       <div className="bg-white dark:bg-slate-900 p-4 sm:p-6 md:p-10 rounded-[1.5rem] sm:rounded-[2rem] shadow-sm border border-slate-200 dark:border-slate-700 relative">
@@ -328,7 +407,13 @@ export default function SingleAnalyzerHasil({
               </div>
             </div>
             <HalfDonutChart score={result.engineResult.matchScore} label={result.engineResult.matchLabel} colorClass={result.engineResult.matchScore >= 75 ? 'text-emerald-500' : result.engineResult.matchScore >= 50 ? 'text-amber-500' : 'text-rose-500'} />
-            <RenderFlags flags={result.engineResult.matchFlags} score={result.engineResult.matchScore} detectedIngredients={result.engineResult.detectedIngredients} />
+            <RenderFlags
+              flags={result.engineResult.matchFlags}
+              score={result.engineResult.matchScore}
+              detectedIngredients={result.engineResult.detectedIngredients}
+              citationMap={citationMap}
+              onSelectCitation={setActiveCitation}
+            />
           </div>
           <div className="flex flex-col items-center pt-8 md:pt-0 md:pl-10">
             <div className="relative group flex items-center justify-center gap-1.5 mb-6 cursor-help" tabIndex={0}>
@@ -340,23 +425,59 @@ export default function SingleAnalyzerHasil({
               </div>
             </div>
             <HalfDonutChart score={result.engineResult.safetyScore} label={result.engineResult.safetyLabel} colorClass={result.engineResult.safetyScore >= 80 ? 'text-emerald-500' : result.engineResult.safetyScore >= 60 ? 'text-amber-500' : 'text-rose-500'} />
-            <RenderFlags flags={result.engineResult.safetyFlags} score={result.engineResult.safetyScore} detectedIngredients={result.engineResult.detectedIngredients} />
+            <RenderFlags
+              flags={result.engineResult.safetyFlags}
+              score={result.engineResult.safetyScore}
+              detectedIngredients={result.engineResult.detectedIngredients}
+              citationMap={citationMap}
+              onSelectCitation={setActiveCitation}
+            />
           </div>
         </div>
 
-        {/* FOOTER PROFIL PENGGUNA TERINTEGRASI */}
+        {/* FOOTER PROFIL PENGGUNA TERINTEGRASI (10 PARAMETER AKTIF) */}
         {userProfile ? (
-          <div className="mt-6 sm:mt-10 pt-4 sm:pt-6 border-t border-slate-100 dark:border-slate-800 flex flex-wrap items-center justify-center gap-2 sm:gap-3 text-xs sm:text-sm animate-in slide-in-from-bottom-4 duration-500">
+          <div className="mt-6 sm:mt-10 pt-4 sm:pt-6 border-t border-slate-100 dark:border-slate-800 flex flex-wrap items-center justify-center gap-2 sm:gap-2.5 text-xs animate-in slide-in-from-bottom-4 duration-500">
             <span className="text-slate-500 dark:text-slate-400 font-bold text-xs uppercase tracking-widest mr-1">Berdasarkan Profil Kulitmu:</span>
             <span className="bg-blue-50 dark:bg-blue-900/30 text-blue-700 dark:text-blue-300 border border-blue-200 dark:border-blue-800 px-3 py-1.5 rounded-xl font-bold capitalize shadow-sm">
               {userProfile.skinType}
             </span>
+            {effectiveAge && (
+              <span className="bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 px-3 py-1.5 rounded-xl font-bold shadow-sm">
+                🎂 {effectiveAge} thn
+              </span>
+            )}
             <span className="bg-rose-50 dark:bg-rose-900/30 text-rose-700 dark:text-rose-300 border border-rose-200 dark:border-rose-800 px-3 py-1.5 rounded-xl font-bold capitalize shadow-sm">
               Jerawat {userProfile.severity.toLowerCase()}
             </span>
-            {userProfile.isPregnantOrNursing && (
+            {effectivePregnancyStatus === "PREGNANT" && (
               <span className="bg-pink-50 dark:bg-pink-900/30 text-pink-700 dark:text-pink-300 border border-pink-200 dark:border-pink-800 px-3 py-1.5 rounded-xl font-bold shadow-sm">
-                🤰 Bumil / Busui
+                🤰 Sedang Hamil
+              </span>
+            )}
+            {effectivePregnancyStatus === "NURSING" && (
+              <span className="bg-pink-50 dark:bg-pink-900/30 text-pink-700 dark:text-pink-300 border border-pink-200 dark:border-pink-800 px-3 py-1.5 rounded-xl font-bold shadow-sm">
+                🤱 Sedang Menyusui
+              </span>
+            )}
+            {effectivePregnancyStatus === "BOTH" && (
+              <span className="bg-pink-50 dark:bg-pink-900/30 text-pink-700 dark:text-pink-300 border border-pink-200 dark:border-pink-800 px-3 py-1.5 rounded-xl font-bold shadow-sm">
+                💜 Hamil &amp; Menyusui
+              </span>
+            )}
+            {effectiveBarrier && (
+              <span className="bg-rose-50 dark:bg-rose-950/40 text-rose-700 dark:text-rose-300 border border-rose-200 dark:border-rose-800 px-3 py-1.5 rounded-xl font-bold shadow-sm">
+                🩹 Riwayat Eksim/Atopik/Rosacea
+              </span>
+            )}
+            {effectiveRxAcne && (
+              <span className="bg-violet-50 dark:bg-violet-950/40 text-violet-700 dark:text-violet-300 border border-violet-200 dark:border-violet-800 px-3 py-1.5 rounded-xl font-bold shadow-sm">
+                💊 Obat Jerawat Resep
+              </span>
+            )}
+            {effectiveAllergiesCount > 0 && (
+              <span className="bg-amber-50 dark:bg-amber-950/40 text-amber-700 dark:text-amber-300 border border-amber-200 dark:border-amber-800 px-3 py-1.5 rounded-xl font-bold shadow-sm">
+                ⚠️ {effectiveAllergiesCount} Alergi Aktif
               </span>
             )}
           </div>
@@ -379,6 +500,16 @@ export default function SingleAnalyzerHasil({
           </div>
         )}
       </div>
+
+      {/* PANEL TRANSPARANSI ILMIAH: RED-FLAG SpKK, BPOM RI, FILTER UV, ALERGEN, & SITASI DOI */}
+      <ClinicalEvidencePanels
+        citations={result.engineResult.citations}
+        regulatoryAlerts={result.engineResult.regulatoryAlerts}
+        uvFilterSummary={result.engineResult.uvFilterSummary}
+        allergenSummary={result.engineResult.allergenSummary}
+        redFlagReferral={result.engineResult.redFlagReferral}
+        onSelectCitation={setActiveCitation}
+      />
     </div>
   );
 }

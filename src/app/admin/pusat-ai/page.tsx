@@ -153,6 +153,29 @@ export default function PusatAIPage() {
               </div>
             </Link>
           </motion.div>
+
+          {/* Card Referensi & Aturan Klinis */}
+          <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.4, delay: 0.45 }} className="md:col-span-2">
+            <Link href="/admin/pusat-ai/referensi" className="block group">
+              <div className="bg-white dark:bg-slate-900 p-6 md:p-8 rounded-2xl shadow-sm border border-slate-200 dark:border-slate-700 hover:border-amber-400 dark:hover:border-amber-600 hover:shadow-lg transition-all duration-300 space-y-4">
+                <div className="flex items-center gap-3">
+                  <div className="w-12 h-12 bg-amber-100 dark:bg-amber-900/50 rounded-xl flex items-center justify-center text-2xl group-hover:scale-110 transition-transform">📚</div>
+                  <div>
+                    <h3 className="text-lg font-black text-slate-900 dark:text-slate-100 group-hover:text-amber-700 dark:group-hover:text-amber-400 transition-colors">Referensi &amp; Aturan Klinis</h3>
+                    <p className="text-xs font-bold text-amber-600 dark:text-amber-500">Basis Bukti 30 Jurnal &amp; 61 Master Rules</p>
+                  </div>
+                </div>
+                <p className="text-sm text-slate-500 dark:text-slate-400 leading-relaxed">Kelola 30 sumber jurnal/regulasi resmi (BPOM RI, EU, SCCS, AAD, ESSCA), aktif/nonaktifkan 61 aturan deterministik, serta tinjau 15 log resolusi konflik secara langsung.</p>
+                <div className="flex flex-wrap gap-2">
+                  <span className="text-[10px] font-bold px-2 py-1 rounded-full bg-amber-50 dark:bg-amber-900/30 text-amber-700 dark:text-amber-400 border border-amber-100 dark:border-amber-800">30 Sumber Jurnal</span>
+                  <span className="text-[10px] font-bold px-2 py-1 rounded-full bg-amber-50 dark:bg-amber-900/30 text-amber-700 dark:text-amber-400 border border-amber-100 dark:border-amber-800">61 Aturan Klinis</span>
+                  <span className="text-[10px] font-bold px-2 py-1 rounded-full bg-amber-50 dark:bg-amber-900/30 text-amber-700 dark:text-amber-400 border border-amber-100 dark:border-amber-800">15 Log Konflik</span>
+                  <span className="text-[10px] font-bold px-2 py-1 rounded-full bg-amber-50 dark:bg-amber-900/30 text-amber-700 dark:text-amber-400 border border-amber-100 dark:border-amber-800">Auto-Reset Cache</span>
+                </div>
+                <div className="flex items-center gap-1 text-xs font-bold text-amber-600 dark:text-amber-400 group-hover:translate-x-1 transition-transform">Buka Panel Referensi →</div>
+              </div>
+            </Link>
+          </motion.div>
         </div>
       </div>
     </div>

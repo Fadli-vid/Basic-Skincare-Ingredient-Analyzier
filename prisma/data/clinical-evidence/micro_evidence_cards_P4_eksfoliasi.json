@@ -1,0 +1,251 @@
+[
+  {
+    "code": "ALMEMAN-2024-AHA",
+    "documentType": "NARRATIVE_REVIEW_OR_OTHER",
+    "jurisdiction": "GLOBAL",
+    "pillars": [
+      "P4_EXFOLIATION",
+      "P2_SENSITIVE_BARRIER",
+      "P3_COMEDO_ACNE",
+      "P5_PREGNANCY_LACTATION",
+      "P7_UV_INCI",
+      "P8_SKIN_TYPE_FOCUS"
+    ],
+    "profileParamsAffected": [
+      "SKIN_TYPE",
+      "SENSITIVE_GENERAL",
+      "BARRIER_CONDITION_ECZEMA_ROSACEA",
+      "ACNE_SEVERITY",
+      "PRIMARY_FOCUS",
+      "PREGNANCY",
+      "PRESCRIPTION_MED"
+    ],
+    "evidenceTier": "SUPPORTING",
+    "title": "Evaluating the Efficacy and Safety of Alpha-Hydroxy Acids in Dermatological Practice: A Comprehensive Clinical and Legal Review",
+    "authors": "Ahmad Abdulrahman Almeman",
+    "year": 2024,
+    "journalName": "Clinical, Cosmetic and Investigational Dermatology",
+    "indexing": "Lainnya",
+    "doiOrUrl": "https://doi.org/10.2147/CCID.S453243",
+    "clinicalTakeaway": "AHA (seperti asam glikolat, laktat, dan mandelat) membantu eksfoliasi, meratakan tekstur, serta mengatasi jerawat, hiperpigmentasi, dan tanda penuaan, namun meningkatkan kepekaan kulit terhadap sinar UV sehingga penggunaan tabir surya siang hari sangat penting. Untuk pemakaian harian OTC, panduan internasional membatasi kadar AHA <=10% (pH >=3,5 menurut US FDA) atau lebih ketat di Uni Eropa (glikolat <=4% pH >=3,8; laktat <=2,5% pH >=5), sedangkan kadar tinggi (>10–30%+) termasuk prosedur profesional atau medis.",
+    "aiPromptSnippet": "OTC AHA: FDA <=10% pH >=3,5 wajib SPF; EU SCCS glikolat <=4% pH >=3,8, laktat <=2,5% pH >=5; >30% pH <3 medis. AHA picu fotosensitivitas; laktat dan mandelat lebih lembut bagi kulit sensitif.",
+    "typeSpecificNotes": {
+      "studyDesignOrLegalScope": "Tinjauan naratif (narrative review) klinis, regulasi internasional (US FDA/CIR, EU SCCS/EC 1223/2009, Jerman BgVV, Australia NICNAS/ASCC), dan analisis pasar AHA yang mencakup RCT, studi kohort, dan laporan kasus.",
+      "populationOrContext": "Beragam tipe kulit dan fototipe (normal, berminyak, kering, sensitif, kulit Asia/India/Mesir, fototipe gelap III-VI, lansia, eksim) dengan kondisi jerawat, melasma, hiperpigmentasi, photoaging, keratosis aktinik, dan bekas jerawat.",
+      "coiAndFunding": "Publikasi didanai oleh Deanship of Scientific Research, Qassim University; penulis menyatakan tidak ada konflik kepentingan (no competing interests).",
+      "internalCaveatsOrErrors": "Mayoritas bukti klinis di Tabel 2-4 adalah peel klinik 20-92%, bukan skincare harian OTC. Ditemukan inkonsistensi internal: (1) Tabel 1 menukar gugus hidroksil Mandelic Acid ('Poly') dan Malic Acid ('Single') berlawanan dengan teks hlm. 1664 & Gambar 1 serta salah ketik 'only' untuk 'oily'; (2) salah ketik batas korosif NICNAS ('less than 30%' untuk rentang 10-25%, hlm. 1664); (3) kontradiksi Garg et al 2008 mengenai hidrokuinon 2% meningkatkan vs menurunkan PIH (teks hlm. 1668 vs Tabel 3 hlm. 1673); (4) Peric et al 2011 tertulis 30% di teks vs 35% di Tabel 2; (5) TCA keliru disebut AHA (hlm. 1663), SCCNFP 2000/2004 disebut 'SCCS', regulasi kosmetik dikaitkan dengan EMA, desain Dixit et al 2022 tertulis sekaligus double-blind dan open-label, serta beberapa sitasi populer/non-manusia (Ref 46 kulit unggas, Ref 78 Verywell Health, Ref 114, 122)."
+    },
+    "limitationNote": "Merupakan bukti sekunder berupa tinjauan naratif tanpa meta-analisis atau protokol standar (bukan sumber tunggal ambang batas deterministik), dan mayoritas data efikasinya berasal dari chemical peel profesional 20-92%.",
+    "deterministicRules": [
+      {
+        "target": "alpha-hydroxy acids (AHA)",
+        "productScope": [
+          "FACEWASH",
+          "MOISTURIZER",
+          "SUNSCREEN"
+        ],
+        "ruleType": "MAX_LIMIT",
+        "threshold": "<=10%, pH >=3.5",
+        "condition": "Batas aman penggunaan kosmetik OTC harian menurut panduan US FDA 2005 dan evaluasi CIR 1998/2013.",
+        "sourceLocation": "Section 'Regulation of AHA Peels', hlm. 1663-1664 (PDF p. 3-4)"
+      },
+      {
+        "target": "alpha-hydroxy acids (AHA)",
+        "productScope": [
+          "FACEWASH",
+          "MOISTURIZER",
+          "SUNSCREEN"
+        ],
+        "ruleType": "LABEL_WARNING",
+        "threshold": "Wajib SPF atau peringatan SPF pada label",
+        "condition": "AHA tingkatkan fotosensitivitas UV; wajib formulasi ber-SPF atau label peringatan SPF, hindari matahari dan kontak mata.",
+        "sourceLocation": "Section 'Regulation of AHA Peels', hlm. 1663 (PDF p. 3); 'Discussion', hlm. 1680 (PDF p. 20)"
+      },
+      {
+        "target": "glycolic acid",
+        "productScope": [
+          "FACEWASH",
+          "MOISTURIZER",
+          "SUNSCREEN"
+        ],
+        "ruleType": "MAX_LIMIT",
+        "threshold": "<=4%, pH >=3.8",
+        "condition": "Batas keamanan OTC Uni Eropa (SCCS/SCCNFP 2000, 2004) yang lebih ketat untuk meminimalkan iritasi kulit.",
+        "sourceLocation": "Section 'Regulation of AHA Peels', hlm. 1663 (PDF p. 3)"
+      },
+      {
+        "target": "lactic acid",
+        "productScope": [
+          "FACEWASH",
+          "MOISTURIZER",
+          "SUNSCREEN"
+        ],
+        "ruleType": "MAX_LIMIT",
+        "threshold": "<=2.5%, pH >=5.0",
+        "condition": "Batas keamanan OTC Uni Eropa (SCCS/SCCNFP 2000, 2004) dengan pencegahan paparan matahari, SPF, dan kontak mata.",
+        "sourceLocation": "Section 'Regulation of AHA Peels', hlm. 1663 (PDF p. 3)"
+      },
+      {
+        "target": "alpha-hydroxy acids (AHA) high concentration",
+        "productScope": [
+          "FACEWASH",
+          "MOISTURIZER"
+        ],
+        "ruleType": "RX_DRUG_NOT_COSMETIC",
+        "threshold": ">10-15% (EU non-cosmetic); <=30% pH ~3 (salon); >30% pH <3 (drug/medical)",
+        "condition": "Di atas batas OTC masuk kategori produk profesional/alat medis/obat; butuh tenaga terlatih dan netralisasi.",
+        "sourceLocation": "Section 'Regulation of AHA Peels', hlm. 1663-1664 (PDF p. 3-4)"
+      },
+      {
+        "target": "glycolic acid / lactic acid 30-70% home use",
+        "productScope": [
+          "FACEWASH",
+          "MOISTURIZER"
+        ],
+        "ruleType": "MEDICAL_REFERRAL_RED_FLAG",
+        "threshold": "30-70% tanpa label profesional/netralisasi",
+        "condition": "Peel AHA 30-70% dijual bebas daring tanpa pra-perawatan/netralisasi berisiko bengkak, rasa terbakar, gatal, dan iritasi.",
+        "sourceLocation": "Section 'Market Analysis', hlm. 1679 (PDF p. 19); 'Discussion', hlm. 1680 (PDF p. 20)"
+      },
+      {
+        "target": "glycolic acid",
+        "productScope": [
+          "MOISTURIZER"
+        ],
+        "ruleType": "CLINICAL_INFO",
+        "threshold": "<=20% skincare, <=10% sekitar mata (pH >=3.5); <=5% pH 4.5-7 (exempt & pregnancy note)",
+        "condition": "ASCC Australia 2005: tidak ada bukti kuat glikolat <=5% membahayakan janin; batas area mata <=10% (pH >=3,5).",
+        "sourceLocation": "Section 'Regulation of AHA Peels', hlm. 1664 (PDF p. 4)"
+      },
+      {
+        "target": "glycolic acid",
+        "productScope": [
+          "FACEWASH",
+          "MOISTURIZER"
+        ],
+        "ruleType": "CLINICAL_INFO",
+        "threshold": "MW 72 Da",
+        "condition": "Molekul terkecil, penetrasi dalam; cocok untuk kulit normal-berminyak, tetapi berisiko mengiritasi kulit sensitif.",
+        "sourceLocation": "Table 1, hlm. 1665 (PDF p. 5); 'Formulation', hlm. 1676 (PDF p. 16); 'Discussion', hlm. 1680 (PDF p. 20)"
+      },
+      {
+        "target": "lactic acid",
+        "productScope": [
+          "FACEWASH",
+          "MOISTURIZER"
+        ],
+        "ruleType": "CLINICAL_INFO",
+        "threshold": "MW 90 Da",
+        "condition": "Molekul lebih besar dan menghidrasi; lebih cocok untuk kulit kering, dehidrasi, sensitif, dan krim eksim OTC.",
+        "sourceLocation": "Table 1, hlm. 1665 (PDF p. 5); 'Lactic Acid', hlm. 1669 (PDF p. 9); 'Discussion', hlm. 1680 (PDF p. 20)"
+      },
+      {
+        "target": "mandelic acid",
+        "productScope": [
+          "FACEWASH",
+          "MOISTURIZER"
+        ],
+        "ruleType": "CLINICAL_INFO",
+        "threshold": "MW 152 Da (lipophilic)",
+        "condition": "Molekul besar dan lipofilik, penetrasi lambat; minim iritasi, cocok bagi kulit sensitif, berjerawat, dan gelap (risiko PIH).",
+        "sourceLocation": "Table 1, hlm. 1665 (PDF p. 5); 'Mandelic Acid', hlm. 1675 (PDF p. 15); 'Discussion', hlm. 1680 (PDF p. 20)"
+      },
+      {
+        "target": "malic acid, citric acid, tartaric acid",
+        "productScope": [
+          "FACEWASH",
+          "MOISTURIZER",
+          "SUNSCREEN"
+        ],
+        "ruleType": "SYNERGY_BUFFER",
+        "threshold": "MW 134 / 192 / 150 Da",
+        "condition": "Pengatur pH, antioksidan, dan kombinasi AHA sinergis; malat/sitrat aman (CIR), waspada iritasi pada pH rendah.",
+        "sourceLocation": "Table 1, hlm. 1665 (PDF p. 5); 'Malic/Citric/Tartaric Acid', hlm. 1675-1676 (PDF p. 15-16); 'Discussion', hlm. 1680 (PDF p. 20)"
+      },
+      {
+        "target": "titanium dioxide, zinc oxide (broad-spectrum sunscreen with AHA)",
+        "productScope": [
+          "SUNSCREEN"
+        ],
+        "ruleType": "UV_FILTER_PROFILE",
+        "threshold": "Broad-spectrum UVA+UVB (Mineral)",
+        "condition": "Mineral (TiO2/ZnO) UVA+UVB, bebas pewangi dan non-komedogenik disarankan siang hari; aplikasikan AHA pada malam hari.",
+        "sourceLocation": "Section 'Comprehensive Chemical Peel Treatment Protocol', hlm. 1668 (PDF p. 8); 'Discussion', hlm. 1680 (PDF p. 20)"
+      },
+      {
+        "target": "squalane, ceramides, fatty acids",
+        "productScope": [
+          "MOISTURIZER"
+        ],
+        "ruleType": "SYNERGY_BUFFER",
+        "threshold": null,
+        "condition": "Pelembap lembut berisi squalane, ceramides, dan fatty acids disarankan pasca-eksfoliasi untuk meredakan kering/iritasi dan memulihkan barrier.",
+        "sourceLocation": "Section 'Comprehensive Chemical Peel Treatment Protocol', hlm. 1668 (PDF p. 8)"
+      },
+      {
+        "target": "alpha-hydroxy acids (AHA) + other active treatments",
+        "productScope": [
+          "FACEWASH",
+          "MOISTURIZER"
+        ],
+        "ruleType": "INTERACTION_CLASH",
+        "threshold": null,
+        "condition": "Menggabungkan AHA dengan terapi kulit lain atau abrasi meningkatkan iritasi, kemerahan, dan risiko PIH pada fototipe III-VI.",
+        "sourceLocation": "Section 'Introduction', hlm. 1662 (PDF p. 2); 'Combination Therapy', hlm. 1678 (PDF p. 18)"
+      }
+    ]
+  },
+  {
+    "code": "PENG-2025-PHA",
+    "documentType": "PRIMARY_STUDY",
+    "jurisdiction": "GLOBAL",
+    "pillars": [
+      "P4_EXFOLIATION",
+      "P2_SENSITIVE_BARRIER"
+    ],
+    "profileParamsAffected": [
+      "BARRIER_CONDITION_ECZEMA_ROSACEA",
+      "SENSITIVE_GENERAL",
+      "SKIN_TYPE",
+      "PRIMARY_FOCUS"
+    ],
+    "evidenceTier": "SUPPORTING",
+    "title": "Comparison of Efficacy and Willingness to a 5% Gluconolactone-Based Topical Serum and Intense Pulsed Light in Mild Erythema of Rosacea: A Paired Control Study",
+    "authors": "Yiran Peng et al.",
+    "year": 2025,
+    "journalName": "Journal of Cosmetic Dermatology",
+    "indexing": "Lainnya",
+    "doiOrUrl": "https://doi.org/10.1111/jocd.70025",
+    "clinicalTakeaway": "Pemakaian serum topikal PHA (5% gluconolactone + 1% lactobionic acid) selama 30 hari membantu mengurangi kemerahan ringan rosacea (perbaikan eritema nyata pada 56% peserta) sekaligus meningkatkan hidrasi dan elastisitas kulit. Meski menjadi alternatif perawatan harian yang lebih rendah biaya dan waktu, penurunan eritema dan kondisi wajah menyeluruh masih lebih rendah dibandingkan terapi klinis IPL, serta studi ini tidak mengukur TEWL maupun mencatat efek samping subjektif secara sistematis.",
+    "aiPromptSnippet": "Retrospektif rosacea eritema ringan (TS n=100, 30 hari): 5% gluconolactone + 1% lactobionic acid turunkan CEA (p<0,001; nyata 56%), naikkan hidrasi (p=0,021), elastisitas (p=0,004); kalah dari IPL; TEWL & efek samping tak diukur.",
+    "typeSpecificNotes": {
+      "studyDesignOrLegalScope": "Studi kontrol berpasangan retrospektif non-acak (n=200; peserta memilih sendiri terapi): serum topikal PHA komersial (Redness Neutralizing Serum, NeoStrata: 5% gluconolactone + 1% lactobionic acid; pH, daftar INCI lengkap, & frekuensi oles tidak dilaporkan) dipakai 30 hari berturut-turut (n=100) vs komparator klinis 1 sesi IPL (n=100), dinilai hari ke-30 lewat foto VISIA oleh 3 penilai independen (CEA, VAS) dan dermoskopi API-100 (hidrasi, elastisitas, eritema, pori, sebum, melanin; tanpa pengukuran TEWL); bersifat eksploratori/bukan dasar larangan klinis.",
+      "populationOrContext": "Pasien rosacea eritema ringan di RS Xiangya, Changsha, Tiongkok (n=200; usia 18–32 tahun, rerata Tabel 1: 24,7±3,0 tahun [TS 24,8±2,5; IPL 24,6±3,4]; perempuan 83,5%; Fitzpatrick IV 79,0% & III 21,0%; Baumann kombinasi berminyak 55,5% & kombinasi kering 44,5%; CEA baseline 2 pada 76,0% dan CEA 1 pada 24,0%).",
+      "coiAndFunding": "Didanai National Natural Science Foundation of China (grant nos. 81573074, 81874246); penulis menyatakan tidak ada konflik kepentingan (no conflicts of interest).",
+      "internalCaveatsOrErrors": "Ketidakkonsistenan & keterbatasan internal: (1) Teks Bagian 3.3 (hlm. 4) menyebut IPL lebih unggul pada 'CEA dan sebum (p<0,05)' lalu di kalimat berikutnya menyebut sebum sebanding (NS), padahal Tabel 4 (hlm. 6) menunjukkan keunggulan IPL signifikan pada eritema (p<0,001) dan melanin (p=0,001) sementara sebum tidak signifikan (p=0,532); (2) Bagian 2.1 (hlm. 2) menyatakan seluruh subjek menandatangani informed consent, tetapi bagian Consent (hlm. 9) menyatakan mendapat pengecualian tertulis; (3) Rerata usia total di teks hlm. 3 tertulis 24,6±3,0 vs Tabel 1 tertulis 24,7±3,0; (4) Tabel 2 memuat galat penjumlahan/persentase (Skin tone TS berjumlah 101 untuk n=100; Pore baseline TS 49 ditulis 49,9%) serta VAS baseline tidak seimbang (TS 4,30 vs IPL 5,54); (5) Abstrak menyebut ChiCTR2400087665 sebagai identifier ClinicalTrials.gov padahal merupakan Chinese Clinical Trial Registry (hlm. 2, 9); (6) TEWL, insiden efek samping, dan gejala subjektif (perih, nyeri, gatal, flushing) tidak diukur, sedangkan kuesioner kepuasan/preferensi hanya melibatkan subkelompok responden eritema 'obvious improvement' (TS n=56; IPL n=79)."
+    },
+    "limitationNote": "Studi retrospektif non-acak tanpa kontrol vehikulum/plasebo, berdurasi singkat 30 hari, tidak mengukur TEWL maupun efek samping/gejala subjektif, serta tidak melaporkan pH, frekuensi pemakaian harian, maupun daftar INCI lengkap serum uji.",
+    "deterministicRules": [
+      {
+        "target": "gluconolactone + lactobionic acid",
+        "productScope": [
+          "MOISTURIZER"
+        ],
+        "ruleType": "CLINICAL_INFO",
+        "threshold": "5% gluconolactone + 1% lactobionic acid (30 hari)",
+        "condition": "Rosacea eritema ringan: turunkan CEA (p<0,001; nyata 56%), naikkan hidrasi (p=0,021) dan elastisitas (p=0,004); tanpa data TEWL.",
+        "sourceLocation": "Section 1 (hlm. 2), Section 2.2 (hlm. 2), Section 3.2–3.3 (hlm. 3–4), Table 2 (hlm. 4), Table 3 (hlm. 5), Table 4 (hlm. 6)"
+      },
+      {
+        "target": "rosacea erythema with capillary dilatation or melasma",
+        "productScope": [
+          "MOISTURIZER"
+        ],
+        "ruleType": "MEDICAL_REFERRAL_RED_FLAG",
+        "threshold": null,
+        "condition": "Eritema rosacea disertai dilatasi kapiler atau melasma: serum PHA terbatas; konsultasi dermatolog bila ingin perbaikan menyeluruh.",
+        "sourceLocation": "Section 3.2–3.3 (hlm. 4), Table 2–3 (hlm. 4–5), Table 4 (hlm. 6), Section 4 Discussion (hlm. 7)"
+      }
+    ]
+  }
+]

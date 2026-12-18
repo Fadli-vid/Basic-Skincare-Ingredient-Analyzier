@@ -1,8 +1,14 @@
 // src/components/analyze/SingleAnalyzerHasil2.tsx
 "use client";
 
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect, useRef, useMemo } from "react";
 import { motion, AnimatePresence } from "framer-motion"; // Pastikan framer-motion diimpor untuk animasi pop-up
+import {
+  CitationBadgeList,
+  CitationDetailModal,
+  type ActiveProfileSummary,
+  type CitationEntry,
+} from "./ClinicalEvidencePanels";
 
 // --- TIPE DATA EXPORT ---
 export interface IngredientDb {
@@ -38,6 +44,8 @@ export interface EngineResult {
   primaryProductFocus?: string | null;
   secondaryProductFocuses?: string[];
   focusIngredientsMap?: Record<string, string[]>;
+  citations?: CitationEntry[];
+  activeProfileSummary?: ActiveProfileSummary;
 }
 
 export interface AiAnalysis {
@@ -262,8 +270,17 @@ export default function SingleAnalyzerHasil2({
 
   // State untuk Pop-up Detail Bahan & Laporan (Klik)
   const [activeIngredient, setActiveIngredient] = useState<IngredientDb | null>(null);
+  const [activeCitation, setActiveCitation] = useState<CitationEntry | null>(null);
   const [reportReason, setReportReason] = useState(""); // <-- TAMBAHAN BARU: State untuk input teks keluhan
   const [isReporting, setIsReporting] = useState(false);
+
+  const citationMap = useMemo(() => {
+    const map: Record<string, CitationEntry> = {};
+    for (const c of result.engineResult.citations || []) {
+      map[c.code] = c;
+    }
+    return map;
+  }, [result.engineResult.citations]);
 
   // State untuk Detail Penjelasan Ilmiah Mitigasi Bahan (Penyelamatan & Netralisasi)
   const [activeMitigationDetail, setActiveMitigationDetail] = useState<{
@@ -339,6 +356,10 @@ export default function SingleAnalyzerHasil2({
 
   return (
     <div className="space-y-6">
+      <CitationDetailModal
+        citation={activeCitation}
+        onClose={() => setActiveCitation(null)}
+      />
 
       {/* POP-UP MODAL UNTUK DETAIL BAHAN TERDETEKSI */}
       {activeIngredient && (
@@ -840,12 +861,21 @@ export default function SingleAnalyzerHasil2({
                       return statusStr.trim().toUpperCase().replace(/[-\s]/g, "_");
                     };
 
+                    const isSensitiveOrBarrierProfile = Boolean(
+                      result.engineResult.activeProfileSummary?.isSensitive ||
+                        result.engineResult.activeProfileSummary?.hasBarrierCondition
+                    );
+
                     const getMaximumAllowedStatus = (matchScore: number, safetyScore: number): string => {
                       if (matchScore >= 90 && safetyScore >= 90) {
-                        return "SANGAT_DIREKOMENDASIKAN";
+                        return isSensitiveOrBarrierProfile
+                          ? "BOLEH_DICOBA"
+                          : "SANGAT_DIREKOMENDASIKAN";
                       }
                       if (matchScore >= 85 && safetyScore >= 85) {
-                        return "DIREKOMENDASIKAN";
+                        return isSensitiveOrBarrierProfile
+                          ? "BOLEH_DICOBA"
+                          : "DIREKOMENDASIKAN";
                       }
                       if (matchScore >= 70 && safetyScore >= 70) {
                         return "BOLEH_DICOBA";
@@ -933,6 +963,19 @@ export default function SingleAnalyzerHasil2({
                       <div className="text-xs md:text-sm font-semibold text-slate-700 dark:text-slate-300 leading-relaxed">
                         {parseRecommendationText(result.aiHybridData.rekomendasiAkhir)}
                       </div>
+                      {result.engineResult.citations && result.engineResult.citations.length > 0 && (
+                        <div className="mt-4 pt-3 border-t border-indigo-100/70 dark:border-indigo-900/40">
+                          <span className="text-[10px] font-bold uppercase tracking-wider text-indigo-600/80 dark:text-indigo-400 block">
+                            Rujukan Ilmiah Terverifikasi pada Ringkasan Ini:
+                          </span>
+                          <CitationBadgeList
+                            codes={result.engineResult.citations.map((c) => c.code)}
+                            citationMap={citationMap}
+                            onSelectCitation={setActiveCitation}
+                            size="xs"
+                          />
+                        </div>
+                      )}
                     </div>
                   )}
 

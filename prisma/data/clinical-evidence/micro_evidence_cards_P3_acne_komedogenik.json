@@ -1,0 +1,804 @@
+[
+  {
+    "code": "AAD-2024",
+    "documentType": "CLINICAL_GUIDELINE",
+    "jurisdiction": "US",
+    "pillars": [
+      "P2_SENSITIVE_BARRIER",
+      "P3_COMEDO_ACNE",
+      "P4_EXFOLIATION",
+      "P5_PREGNANCY_LACTATION",
+      "P6_AGE",
+      "P8_SKIN_TYPE_FOCUS"
+    ],
+    "profileParamsAffected": [
+      "SKIN_TYPE",
+      "SENSITIVE_GENERAL",
+      "ACNE_SEVERITY",
+      "PRIMARY_FOCUS",
+      "PREGNANCY",
+      "LACTATION",
+      "AGE",
+      "PRESCRIPTION_MED"
+    ],
+    "evidenceTier": "PRIMARY",
+    "title": "Guidelines of care for the management of acne vulgaris",
+    "authors": "Rachel V. Reynolds et al. (American Academy of Dermatology)",
+    "year": 2024,
+    "journalName": "J Am Acad Dermatol",
+    "indexing": "Lainnya",
+    "doiOrUrl": "https://doi.org/10.1016/j.jaad.2023.12.017",
+    "clinicalTakeaway": "Pedoman klinis AAD 2024 merekomendasikan kombinasi terapi topikal multimekanisme—terutama benzoyl peroxide, retinoid topikal (adapalene 0,1% tersedia OTC), serta opsi asam salisilat 0,5–2% atau asam azelaic—untuk jerawat usia >=9 tahun, tanpa menggunakan antibiotik topikal secara tunggal. Jerawat berat, menimbulkan parut, berdampak psikososial, atau tidak membaik dengan terapi standar memerlukan rujukan dokter untuk evaluasi obat resep maupun sistemik.",
+    "aiPromptSnippet": "AAD 2024 (GRADE, >=9 th): kuat BP, retinoid topikal (adapalene 0,1% OTC), antibiotik topikal (+BP, non-monoterapi); kondisional salicylic acid 0,5-2%, azelaic acid, clascoterone. Hindari retinoid saat hamil; jerawat berat, parut, psikososial rujuk dokter.",
+    "typeSpecificNotes": {
+      "studyDesignOrLegalScope": "Tinjauan sistematis (Mei 2021–November 2022) dan pedoman praktik klinis GRADE atas 9 pertanyaan klinis (18 rekomendasi berbasis bukti & 5 good practice statements; analisis GRADE hanya menyertakan RCT).",
+      "populationOrContext": "Dewasa, remaja, dan praremaja usia >=9 tahun dengan acne vulgaris (fokus terapi disetujui FDA AS; perspektif klinisi AS & Kanada dan pasien); mengecualikan jerawat usia <9 tahun, erupsi akneiformis, jerawat akibat obat, serta tatalaksana hiperpigmentasi/parut.",
+      "coiAndFunding": "Didanai sepenuhnya oleh dana internal American Academy of Dermatology; 5 anggota (Reynolds, Cheng, Druby, Tollefson, Han) tanpa COI, sedangkan anggota lain melaporkan hubungan finansial (penasihat, konsultan, hibah riset, pembicara, atau saham) dengan banyak perusahaan farmasi/skincare (a.l. Galderma, Ortho Dermatologics, Almirall, AbbVie, Pfizer, L'Oreal, Beiersdorf).",
+      "internalCaveatsOrErrors": "1) Kontradiksi internal tingkat kepastian bukti salicylic acid: Tabel III (Rec 1.6, hlm. 1006.e7) menulis 'Low', sedangkan teks (hlm. 1006.e10) menulis 'moderate certainty evidence from 1 RCT'. 2) Kemungkinan salah cetak konsentrasi pada teks persetujuan usia FDA (hlm. 1006.e10) yang tertulis 'BP 2.5%/adapalene 1% gel' (di bagian lain adapalene adalah 0,1%/0,3%). 3) Rekomendasi kondisional clascoterone (Rec 1.5) & sarecycline (Rec 2.3) disebabkan biaya tinggi meski kepastian bukti 'High'. 4) Teks menyebut IGA (hlm. 1006.e3) sedangkan Fig. 1 (hlm. 1006.e6) menulis PGA. 5) COI industri ekstensif pada sebagian anggota panel meski didanai internal AAD."
+    },
+    "limitationNote": "Tinjauan dibatasi pada RCT berbahasa Inggris (Mei 2021–Nov 2022), minim uji komparator aktif antar-topikal, kurang representasi kulit gelap (hanya 4/55 studi menilai Fitzpatrick IV–VI), dan banyak bahan OTC/komplementer belum cukup bukti.",
+    "deterministicRules": [
+      {
+        "target": "acne severity grading (IGA)",
+        "productScope": [
+          "FACEWASH",
+          "MOISTURIZER",
+          "SUNSCREEN"
+        ],
+        "ruleType": "CLINICAL_INFO",
+        "threshold": "IGA 0-4 (clear, almost clear, mild, moderate, severe)",
+        "condition": "Skala ordinal 5-poin konsensus AAD untuk keparahan jerawat; dampak kualitas hidup mungkin tidak berkorelasi keparahan klinis",
+        "sourceLocation": "Acne Grading and Classification, hlm. 1006.e3; Fig. 1, hlm. 1006.e6"
+      },
+      {
+        "target": "benzoyl peroxide",
+        "productScope": [
+          "FACEWASH",
+          "MOISTURIZER"
+        ],
+        "ruleType": "CLINICAL_INFO",
+        "threshold": "GRADE Strong (Moderate); IGA RR 2,70 [1,10-6,65]; inflamasi MD -22,13%; noninflamasi MD -17,05%",
+        "condition": "Antimikroba OTC komedolitik ringan tanpa resistensi C. acnes; konsentrasi rendah, basis air, atau bilas lebih ditoleransi",
+        "sourceLocation": "Table III (Rec 1.2), hlm. 1006.e7; Benzoyl peroxide, hlm. 1006.e9"
+      },
+      {
+        "target": "adapalene 0.1% gel / topical retinoids",
+        "productScope": [
+          "MOISTURIZER"
+        ],
+        "ruleType": "RX_DRUG_NOT_COSMETIC",
+        "threshold": "Adapalene 0,1% gel = OTC; retinoid topikal lain = Rx; GRADE Strong (Moderate), IGA RR 1,57 [1,21-2,04]",
+        "condition": "Tretinoin, tazarotene, trifarotene, dan adapalene lain adalah obat resep AS; hanya adapalene 0,1% gel tersedia OTC",
+        "sourceLocation": "Table III (Rec 1.3), hlm. 1006.e7; Topical retinoids, hlm. 1006.e8-1006.e9"
+      },
+      {
+        "target": "topical retinoids + emollients",
+        "productScope": [
+          "MOISTURIZER"
+        ],
+        "ruleType": "SYNERGY_BUFFER",
+        "threshold": "Penghentian akibat efek samping 12 minggu: 1,4% (3 RCT)",
+        "condition": "Iritasi retinoid (perih, kering, eritema, mengelupas) pada konsentrasi tinggi dimitigasi pengurangan frekuensi dan pemakaian emolien bersamaan",
+        "sourceLocation": "Topical retinoids, hlm. 1006.e8-1006.e9"
+      },
+      {
+        "target": "topical retinoids + daily sunscreen",
+        "productScope": [
+          "SUNSCREEN",
+          "MOISTURIZER"
+        ],
+        "ruleType": "SYNERGY_BUFFER",
+        "threshold": null,
+        "condition": "Retinoid topikal dapat menyebabkan fotosensitivitas; pemakaian sunscreen harian bersamaan mengurangi risiko sunburn",
+        "sourceLocation": "Topical retinoids, hlm. 1006.e9"
+      },
+      {
+        "target": "tretinoin + benzoyl peroxide",
+        "productScope": [
+          "FACEWASH",
+          "MOISTURIZER"
+        ],
+        "ruleType": "INTERACTION_CLASH",
+        "threshold": null,
+        "condition": "Sebagian formulasi tretinoin fotolabil (pakai malam) dan teroksidasi/inaktif oleh BP; tretinoin microsphere, adapalene, tazarotene tidak terbatasi",
+        "sourceLocation": "Topical retinoids, hlm. 1006.e9"
+      },
+      {
+        "target": "multimodal topical therapy (BP + retinoid / antibiotic)",
+        "productScope": [
+          "FACEWASH",
+          "MOISTURIZER"
+        ],
+        "ruleType": "SYNERGY_BUFFER",
+        "threshold": "GPS (Rec 1.1); FDC Strong (Moderate): BP+retinoid RR 2,19; BP+antibiotik inflamasi MD -37,34%",
+        "condition": "Kombinasi terapi topikal multimekanisme (dan FDC) meningkatkan efikasi, kepatuhan, serta mencegah resistensi antibiotik bila disertai BP",
+        "sourceLocation": "Table III (Rec 1.1, 1.8-1.10), hlm. 1006.e7; Fixed-dose topical combinations, hlm. 1006.e9"
+      },
+      {
+        "target": "topical antibiotics (clindamycin, erythromycin, minocycline, dapsone)",
+        "productScope": [
+          "MOISTURIZER"
+        ],
+        "ruleType": "INTERACTION_CLASH",
+        "threshold": "GRADE Strong (Moderate), IGA RR 1,49 [1,28-1,73]; monoterapi tidak direkomendasikan",
+        "condition": "Monoterapi antibiotik topikal tidak direkomendasikan karena resistensi; kombinasikan dengan BP; clindamycin jarang menyebabkan kolitis C. difficile",
+        "sourceLocation": "Table III (Rec 1.4, 1.9), hlm. 1006.e7; Topical antibiotics, hlm. 1006.e9"
+      },
+      {
+        "target": "benzoyl peroxide + dapsone / sodium sulfacetamide",
+        "productScope": [
+          "FACEWASH",
+          "MOISTURIZER"
+        ],
+        "ruleType": "INTERACTION_CLASH",
+        "threshold": null,
+        "condition": "Aplikasi bersamaan BP dengan dapsone atau sulfacetamide menyebabkan perubahan warna kulit oranye-cokelat; pisahkan waktu pemakaian BP-dapsone",
+        "sourceLocation": "Topical antibiotics, hlm. 1006.e9"
+      },
+      {
+        "target": "salicylic acid",
+        "productScope": [
+          "FACEWASH",
+          "MOISTURIZER"
+        ],
+        "ruleType": "CLINICAL_INFO",
+        "threshold": "0,5%-2% OTC; GRADE Conditional (Low di Tabel III / Moderate di teks); 0,5% inflamasi -25%, komedo terbuka -11%",
+        "condition": "Agen komedolitik OTC; 0,5% menurunkan lesi inflamasi dan komedo terbuka pada 12 minggu, tanpa beda komedo tertutup",
+        "sourceLocation": "Table III (Rec 1.6), hlm. 1006.e7; Salicylic acid, hlm. 1006.e10"
+      },
+      {
+        "target": "azelaic acid",
+        "productScope": [
+          "MOISTURIZER"
+        ],
+        "ruleType": "CLINICAL_INFO",
+        "threshold": "GRADE Conditional (Moderate, 3 RCT); krim 20% 2x/hari: +28% pasien reduksi lesi 50-100% di 3 bulan",
+        "condition": "Komedolitik, antibakteri, antiinflamasi; sangat bermanfaat bagi kulit sensitif atau kulit lebih gelap karena efek mencerahkan dispigmentasi",
+        "sourceLocation": "Table III (Rec 1.7), hlm. 1006.e7; Azelaic acid, hlm. 1006.e10"
+      },
+      {
+        "target": "clascoterone",
+        "productScope": [
+          "MOISTURIZER"
+        ],
+        "ruleType": "RX_DRUG_NOT_COSMETIC",
+        "threshold": "GRADE Conditional (High, 2 RCT); IGA RR 2,08 [1,39-3,11]",
+        "condition": "Antiandrogen topikal disetujui FDA (usia >=12 tahun); rekomendasi kondisional karena biaya tinggi memengaruhi pemerataan akses",
+        "sourceLocation": "Table III (Rec 1.5 & footnote *), hlm. 1006.e7-1006.e8; Clascoterone, hlm. 1006.e9-1006.e10"
+      },
+      {
+        "target": "glycolic acid, sulfur, sodium sulfacetamide, resorcinol, tea tree oil, green tea, witch hazel, topical zinc, topical niacinamide",
+        "productScope": [
+          "FACEWASH",
+          "MOISTURIZER"
+        ],
+        "ruleType": "CLINICAL_INFO",
+        "threshold": "Bukti tidak mencukupi (insufficient evidence)",
+        "condition": "Bukti klinis belum cukup untuk menyusun rekomendasi GRADE pengobatan jerawat menggunakan bahan topikal dan komplementer tersebut",
+        "sourceLocation": "Considerations in topical therapies, hlm. 1006.e10; Complementary/Alternative Therapies, hlm. 1006.e19"
+      },
+      {
+        "target": "tazarotene / topical retinoids",
+        "productScope": [
+          "MOISTURIZER"
+        ],
+        "ruleType": "PREGNANCY_AVOID",
+        "threshold": null,
+        "condition": "Tazarotene dikontraindikasikan saat hamil; meski belum ada bukti kausal manusia, terapi topikal non-retinoid lebih dipilih saat hamil",
+        "sourceLocation": "Considerations in topical therapies, hlm. 1006.e10"
+      },
+      {
+        "target": "salicylic acid",
+        "productScope": [
+          "FACEWASH",
+          "MOISTURIZER"
+        ],
+        "ruleType": "PREGNANCY_AVOID",
+        "threshold": "Area luas atau oklusi tidak direkomendasikan saat hamil",
+        "condition": "Saat hamil dapat digunakan bila area paparan dan durasi terbatas; hindari area luas/oklusi karena potensi absorpsi sistemik",
+        "sourceLocation": "Considerations in topical therapies, hlm. 1006.e10"
+      },
+      {
+        "target": "topical minocycline, dapsone, clascoterone",
+        "productScope": [
+          "MOISTURIZER"
+        ],
+        "ruleType": "LACTATION_CAUTION",
+        "threshold": null,
+        "condition": "Minocycline topikal tidak direkomendasikan saat hamil/menyusui; belum ada data keamanan dapsone dan clascoterone topikal saat hamil/menyusui",
+        "sourceLocation": "Considerations in topical therapies, hlm. 1006.e10"
+      },
+      {
+        "target": "azelaic acid, benzoyl peroxide, topical erythromycin, topical clindamycin",
+        "productScope": [
+          "FACEWASH",
+          "MOISTURIZER"
+        ],
+        "ruleType": "CLINICAL_INFO",
+        "threshold": null,
+        "condition": "Risiko bahaya janin saat hamil tidak diperkirakan dari keempat bahan topikal ini karena absorpsi sistemik terbatas",
+        "sourceLocation": "Considerations in topical therapies, hlm. 1006.e10"
+      },
+      {
+        "target": "age < 9 / age 9-11",
+        "productScope": [
+          "FACEWASH",
+          "MOISTURIZER"
+        ],
+        "ruleType": "AGE_RESTRICTION",
+        "threshold": "Cakupan >=9 th; FDA >=9 th: BP 2,5%/adapalene 1% [sic] gel, tretinoin 0,1%/BP 3%, tretinoin 0,05% lotion, trifarotene 0,005%, dapsone 5%, minocycline 4%; lainnya >=12 th",
+        "condition": "Usia <9 tahun di luar cakupan pedoman; sebagian besar retinoid, antibiotik, clascoterone, azelaic FDA >=12 tahun",
+        "sourceLocation": "Scope and Objectives, hlm. 1006.e2; Considerations in topical therapies, hlm. 1006.e10"
+      },
+      {
+        "target": "severe acne / scarring / psychosocial burden / refractory acne",
+        "productScope": [
+          "FACEWASH",
+          "MOISTURIZER",
+          "SUNSCREEN"
+        ],
+        "ruleType": "MEDICAL_REFERRAL_RED_FLAG",
+        "threshold": "Good practice statement (Rec 4.1)",
+        "condition": "Jerawat berat, berparut, menimbulkan beban psikososial, atau gagal terapi standar wajib dirujuk untuk kandidat isotretinoin oral",
+        "sourceLocation": "Table III (Rec 4.1), hlm. 1006.e8; Fig. 1, hlm. 1006.e6; Isotretinoin, hlm. 1006.e16"
+      },
+      {
+        "target": "moderate-to-severe acne / large papules or nodules",
+        "productScope": [
+          "FACEWASH",
+          "MOISTURIZER"
+        ],
+        "ruleType": "MEDICAL_REFERRAL_RED_FLAG",
+        "threshold": "Antibiotik oral (doxycycline Strong, batas <=3-4 bln + BP), COC/spironolactone Conditional, injeksi intralesi GPS",
+        "condition": "Jerawat sedang-berat atau nodul besar berisiko parut memerlukan rujukan dokter untuk terapi sistemik resep atau kortikosteroid intralesi",
+        "sourceLocation": "Fig. 1, hlm. 1006.e6; Table III (Rec 2.1-2.6, 3.1-3.3), hlm. 1006.e7; Systemic Antibiotics & Hormonal Agents, hlm. 1006.e10-1006.e16"
+      },
+      {
+        "target": "hyperandrogenism signs / atypical eruptive or monomorphic folliculitis",
+        "productScope": [
+          "FACEWASH",
+          "MOISTURIZER"
+        ],
+        "ruleType": "MEDICAL_REFERRAL_RED_FLAG",
+        "threshold": null,
+        "condition": "Tes rutin tidak dianjurkan; rujuk evaluasi endokrin bila ada tanda hiperandrogenisme atau kultur bila dicurigai folikulitis Gram-negatif/pityrosporum",
+        "sourceLocation": "Microbiological and Endocrine Testing, hlm. 1006.e5-1006.e6; Fig. 1, hlm. 1006.e6"
+      },
+      {
+        "target": "systemic acne drugs (oral isotretinoin, tetracyclines, spironolactone, COCs)",
+        "productScope": [
+          "FACEWASH",
+          "MOISTURIZER",
+          "SUNSCREEN"
+        ],
+        "ruleType": "RX_DRUG_NOT_COSMETIC",
+        "threshold": "Isotretinoin: iPLEDGE wajib; Tetracycline: kontraindikasi hamil/laktasi/usia <9 th; Spironolactone: hindari hamil",
+        "condition": "Obat resep sistemik di luar cakupan OTC; antibiotik oral wajib didampingi BP topikal dan dibatasi <=3-4 bulan",
+        "sourceLocation": "Table III (Rec 2.5-2.6, 4.1), hlm. 1006.e7-1006.e8; hlm. 1006.e10-1006.e11, 1006.e15, 1006.e17"
+      }
+    ]
+  },
+  {
+    "code": "SHUCHENG-2024-AZA15",
+    "documentType": "PRIMARY_STUDY",
+    "jurisdiction": "GLOBAL",
+    "pillars": [
+      "P3_COMEDO_ACNE",
+      "P8_SKIN_TYPE_FOCUS",
+      "P2_SENSITIVE_BARRIER"
+    ],
+    "profileParamsAffected": [
+      "ACNE_SEVERITY",
+      "PRIMARY_FOCUS",
+      "SENSITIVE_GENERAL",
+      "SKIN_TYPE"
+    ],
+    "evidenceTier": "SUPPORTING",
+    "title": "Effects of 15% Azelaic Acid Gel in the Management of Post-Inflammatory Erythema and Post-Inflammatory Hyperpigmentation in Acne Vulgaris",
+    "authors": "Huidi Shucheng et al.",
+    "year": 2024,
+    "journalName": "Dermatol Ther (Heidelb)",
+    "indexing": "Lainnya",
+    "doiOrUrl": "https://doi.org/10.1007/s13555-024-01176-2",
+    "clinicalTakeaway": "Gel azelaic acid 15% dua kali sehari selama 12 minggu lebih efektif dibanding plasebo untuk memudarkan kemerahan (PIE), noda gelap (PIH), dan memperbaiki jerawat ringan–sedang tanpa perbedaan buruk pada sawar kulit dibanding plasebo. Namun, 66,67% pengguna mengalami iritasi ringan di awal (kemerahan, perih, kering, gatal, mengelupas) yang mereda dalam sekitar 7 hari setelah jeda 3–5 hari serta pelembap dan proteksi matahari intensif.",
+    "aiPromptSnippet": "RCT double-blind n=60/72 (12 minggu): gel AzA 15% 2x/hari signifikan menurunkan PAHPI PIE/PIH, IGA jerawat, hemoglobin PIE, melanin, dan DLQI (P<0,05); hidrasi, TEWL, sebum setara plasebo; iritasi awal 66,67% (reda ~7 hari).",
+    "typeSpecificNotes": {
+      "studyDesignOrLegalScope": "RCT double-blind terkontrol plasebo, 12 minggu (n=72 terdaftar; n=60 selesai: 30 gel AzA 15% Kelun Pharmaceutical 2x/hari vs 30 gel plasebo bebas AzA; 12 drop-out tidak dianalisis ITT; 8 absen minggu ke-8 diimputasi LOCF; registrasi retrospektif ChiCTR2300076959; pH formulasi tidak dilaporkan).",
+      "populationOrContext": "Dewasa dengan jerawat ringan–sedang (IGA 1–3) dan PIE/PIH di West China Hospital, Chengdu, China (n=60 dianalisis: 25 pria, 35 wanita; usia rerata 22,68±3,60 tahun, rentang 18–33; 58 Fitzpatrick tipe III, 2 tipe IV; durasi PIE/PIH 6–12 bulan 81,6% dan >12 bulan 18,3%; hamil/menyusui, alergi AzA, dan terapi aktif lain dieksklusi; proteksi matahari fisik ketat diwajibkan).",
+      "coiAndFunding": "Didanai National Natural Science Foundation of China (Grant No. 81502719); Rapid Service Fee jurnal dibayar penulis; seluruh penulis menyatakan tidak ada konflik kepentingan.",
+      "internalCaveatsOrErrors": "1) Abstrak/kesimpulan menyebut efek samping 'minimal', padahal Hasil melaporkan 66,67% (20/30) kelompok AzA mengalami iritasi ringan awal (eritema, tingling, kering, gatal, mengelupas) yang memerlukan jeda 3–5 hari serta pelembap/proteksi matahari sebelum toleran (~7 hari; hilang di minggu 8 & 12) vs 0% plasebo. 2) TEWL meningkat dari baseline pada kedua kelompok (Tabel 24; Fig. 5b) meski tanpa beda signifikan antarkelompok (P=0,584 minggu 12). 3) Registrasi uji retrospektif (25 Okt 2023), 12/72 (16,7%) drop-out (4 AzA, 8 plasebo) dikeluarkan dari analisis n=60 (tanpa ITT), dan Fig. 1 keliru menggambar drop-out sebelum randomisasi. 4) Typo pelaporan minor: teks hlm. 1302 menulis Wald χ²=19,470 untuk ukuran PIH (Tabel 13: 9,000); teks hlm. 1303 menukar rujukan Tabel 21 dan 22 serta kolom pertama Tabel 21–22 salah berlabel '(PIE)' padahal PIH; teks hlm. 1307 keliru menulis 'darkening of color' untuk VISIA kelompok AzA."
+    },
+    "limitationNote": "Studi pusat tunggal bersampel kecil (n=60 selesai, 96,7% Fitzpatrick III, 12 minggu, non-ITT, registrasi retrospektif) menggunakan gel AzA 15% klinis dengan proteksi matahari fisik ketat sehingga bersifat bukti pendukung dan tidak otomatis berlaku untuk produk OTC berkonsentrasi lebih rendah atau kulit Fitzpatrick V–VI.",
+    "deterministicRules": [
+      {
+        "target": "azelaic acid",
+        "productScope": [
+          "MOISTURIZER"
+        ],
+        "ruleType": "CLINICAL_INFO",
+        "threshold": "15% gel, 2x/hari selama 12 minggu",
+        "condition": "Jerawat ringan–sedang dengan PIE/PIH; menurunkan PAHPI PIE/PIH, IGA, hemoglobin PIE, melanin, DLQI (P<0,05) vs plasebo",
+        "sourceLocation": "Abstract hlm. 1293; Methods hlm. 1295; Results & Tables 8–22, 26–27 hlm. 1300–1309"
+      },
+      {
+        "target": "azelaic acid",
+        "productScope": [
+          "MOISTURIZER",
+          "SUNSCREEN"
+        ],
+        "ruleType": "SYNERGY_BUFFER",
+        "threshold": "iritasi awal ringan 66,67% (20/30); reda ~7 hari",
+        "condition": "Pengguna AzA 15% mengalami iritasi awal; jeda 3–5 hari, intensifkan pelembap dan proteksi matahari fisik hingga toleran",
+        "sourceLocation": "Methods hlm. 1295; Results hlm. 1307–1308"
+      },
+      {
+        "target": "azelaic acid",
+        "productScope": [
+          "MOISTURIZER"
+        ],
+        "ruleType": "CLINICAL_INFO",
+        "threshold": "hidrasi P=0,051; TEWL P=0,584; sebum P=0,992 (minggu 12)",
+        "condition": "AzA 15% 12 minggu tidak berbeda signifikan dari plasebo pada hidrasi, TEWL, maupun penurunan sebum",
+        "sourceLocation": "Results hlm. 1304; Tables 23–25 & Fig. 5 hlm. 1307–1309"
+      }
+    ]
+  },
+  {
+    "code": "WARANUCH-2021",
+    "documentType": "PRIMARY_STUDY",
+    "jurisdiction": "GLOBAL",
+    "pillars": [
+      "P3_COMEDO_ACNE"
+    ],
+    "profileParamsAffected": [
+      "SKIN_TYPE",
+      "ACNE_SEVERITY"
+    ],
+    "evidenceTier": "SUPPORTING",
+    "title": "Safety assessment on comedogenicity of dermatological products containing d-alpha tocopheryl acetate in Asian subjects: A double-blind randomized controlled trial",
+    "authors": "Neti Waranuch et al.",
+    "year": 2021,
+    "journalName": "Contemporary Clinical Trials Communications",
+    "indexing": "Lainnya",
+    "doiOrUrl": "https://doi.org/10.1016/j.conctc.2021.100834",
+    "clinicalTakeaway": "Uji klinis kecil pada pria Asia (n=12 dianalisis) menunjukkan 4 krim pelembap berbahan d-alpha tocopheryl acetate (5 IU/100 g) bersama lanolin dan minyak nabati bersifat non-komedogenik (perubahan mikrokomedo rata-rata −13,8% hingga −25,6%; ambang <50%), sedangkan kontrol positif octyl palmitate meningkatkan mikrokomedo +365,4%. Hasil ini menegaskan potensi komedogenik bahan tunggal tidak otomatis sama dengan produk jadi, namun masih eksploratori karena sampel sangat kecil dan uji dilakukan secara oklusif di punggung.",
+    "aiPromptSnippet": "RCT n=12 pria Asia (punggung oklusif 4 minggu): 4 krim d-alpha tocopheryl acetate 5 IU/100 g (+lanolin/minyak nabati) non-komedogenik (−13,8%–−25,6%; batas <50%); octyl palmitate +365,4%. Eksploratori, tanpa p-value, COI Blackmores.",
+    "typeSpecificNotes": {
+      "studyDesignOrLegalScope": "RCT double-blind intra-individu (6 situs punggung atas 4×4 cm, oklusi 48–72 jam, 3×/minggu selama 4 minggu, biopsi epidermal strip pad + stereomikroskop); 24 diskrining, 15+3 direkrut, 14 selesai, n=12 dianalisis (2 dieksklusi karena respons kontrol invalid); 4 krim uji Blackmores Natural Vitamin E Cream (d-alpha tocopheryl acetate 5 IU/100 g; 0,2–0,5 mL/pad), kontrol positif octyl palmitate (cosmetic grade), kontrol negatif pad kosong; statistik deskriptif saja (tanpa uji inferensial/p-value). Temuan eksploratori spesifik formulasi jadi, bukan larangan klinis bahan.",
+      "populationOrContext": "Pria sehat Thailand (Asia) usia eligibel 20–45 tahun dengan orifisium folikel menonjol atau komedo tampak di punggung atas (14 penyelesai: rata-rata usia 35 ± 6 tahun, rentang 23–43 [Tabel 1] atau 22–43 [Sec. 3.2]; 71,44% pegawai universitas); tanpa subjek wanita, tanpa data fototipe Fitzpatrick, tanpa pasien akne klinis wajah.",
+      "coiAndFunding": "Penulis menyatakan tidak ada konflik kepentingan finansial/personal, namun ko-penulis Francine Tay berafiliasi dengan Blackmores Institute (Australia) sedangkan keempat krim uji diproduksi Blackmores Ltd; dukungan fasilitas berasal dari PERCH-CIC (Office of the Higher Education Commission, Thailand) tanpa rincian sumber pendanaan uji.",
+      "internalCaveatsOrErrors": "1) Kontradiksi COI: deklarasi 'no known competing financial interests or personal relationships' bertentangan dengan afiliasi Blackmores Institute pada ko-penulis untuk 4 produk Blackmores; 2) Salah cetak tanda minus di Sec. 3.3 hlm. 5 tertulis '13.8 ± 11.1%' untuk Skin Barrier padahal Tabel 2 & 3 adalah '−13.8 ± 11.1%'; 3) Ketidaksesuaian rentang usia 14 penyelesai: teks Sec. 3.2 tertulis '22–43 years' vs Tabel 1 '23–43 years'; 4) Tidak ada uji statistik inferensial/p-value (hanya deskriptif mean ± SEM); 5) Fig. 1 mencantumkan 'Excluded Data (2)**' tanpa catatan kaki, dan Sec. 3.3 menyebut Fig. 2 menampilkan jumlah mikrokomedo tiap subjek padahal hanya foto representatif; 6) 3 subjek drop-out akibat iritasi plester oklusif dan jumlah kejadian eritema/kering minimal tidak ditabulasi."
+    },
+    "limitationNote": "Ukuran sampel analisis sangat kecil (n=12 pria Asia), tanpa uji signifikansi statistik (p-value), dilakukan secara oklusif 4 minggu di punggung (bukan pemakaian normal non-oklusif di wajah), serta terdapat potensi konflik kepentingan industri Blackmores yang tidak dideklarasikan.",
+    "deterministicRules": [
+      {
+        "target": "d-alpha tocopheryl acetate",
+        "productScope": [
+          "MOISTURIZER"
+        ],
+        "ruleType": "CLINICAL_INFO",
+        "threshold": "5 IU/100 g (perubahan mikrokomedo −13,8% s.d. −25,6%; kriteria <50%)",
+        "condition": "Emulsi jadi d-alpha tocopheryl acetate non-komedogenik pada uji oklusif punggung 4 minggu (n=12 pria Asia; eksploratori).",
+        "sourceLocation": "Abstract hlm. 1; Sec. 1 & 2.1 hlm. 2; Sec. 2.6 & 3.3 hlm. 3, 5; Tabel 2–3 hlm. 4"
+      },
+      {
+        "target": "octyl palmitate",
+        "productScope": [
+          "MOISTURIZER",
+          "SUNSCREEN"
+        ],
+        "ruleType": "CLINICAL_INFO",
+        "threshold": "+365,4 ± 87,6% mikrokomedo (12/12 subjek >50%; rentang +66,7% s.d. +1000,0%)",
+        "condition": "Kontrol positif komedogenik (cosmetic grade) memicu peningkatan mikrokomedo >50% pada seluruh subjek analisis (oklusi punggung 4 minggu).",
+        "sourceLocation": "Abstract hlm. 1; Sec. 2.1–2.2 hlm. 2; Sec. 3.3 & 4 hlm. 5; Tabel 2–3 hlm. 4"
+      },
+      {
+        "target": "lanolin, apricot kernel oil, avocado oil, sunflower seed oil (finished emulsion)",
+        "productScope": [
+          "MOISTURIZER"
+        ],
+        "ruleType": "CLINICAL_INFO",
+        "threshold": "<50% peningkatan mikrokomedo (66,7–75% turun/tetap; 25–33,3% naik <50%)",
+        "condition": "Komedogenisitas bahan tunggal tidak otomatis sama dengan produk jadi; keempat emulsi uji non-komedogenik dan ditoleransi baik (n=12).",
+        "sourceLocation": "Abstract & Sec. 1 hlm. 1–2; Sec. 2.1 hlm. 2; Sec. 3.3–3.4 & 4 hlm. 5–6; Tabel 3 hlm. 4"
+      }
+    ]
+  },
+  {
+    "code": "KIM-2024-ASIAN-ACNE-DC",
+    "documentType": "CLINICAL_GUIDELINE",
+    "jurisdiction": "GLOBAL",
+    "pillars": [
+      "P1_WASHOFF_SURFACTANT",
+      "P2_SENSITIVE_BARRIER",
+      "P3_COMEDO_ACNE",
+      "P4_EXFOLIATION",
+      "P5_PREGNANCY_LACTATION",
+      "P6_AGE",
+      "P7_UV_INCI",
+      "P8_SKIN_TYPE_FOCUS"
+    ],
+    "profileParamsAffected": [
+      "SKIN_TYPE",
+      "SENSITIVE_GENERAL",
+      "BARRIER_CONDITION_ECZEMA_ROSACEA",
+      "ACNE_SEVERITY",
+      "PRIMARY_FOCUS",
+      "PREGNANCY",
+      "LACTATION",
+      "AGE",
+      "PRESCRIPTION_MED"
+    ],
+    "evidenceTier": "SUPPORTING",
+    "title": "Addressing the Unmet Need in Acne Management: A Novel Dermocosmetics Guideline Tailored to Asian Patient Subgroups",
+    "authors": "Kim, H.S. et al.",
+    "year": 2024,
+    "journalName": "Cosmetics",
+    "indexing": "Lainnya",
+    "doiOrUrl": "https://doi.org/10.3390/cosmetics11060220",
+    "clinicalTakeaway": "Pedoman konsensus pakar Korea untuk kulit Asia menekankan dermokosmetik sebagai terapi utama jerawat ringan (termasuk anak 7–11 tahun dan ibu hamil/menyusui) serta pendamping obat jerawat untuk mengurangi iritasi dan mencegah noda hitam (PIH). Pemilihan pembersih lembut, pelembap perbaikan sawar kulit, dan tabir surya harus disesuaikan dengan tipe kulit, sensitivitas, serta riwayat eksim atopik atau pemakaian kosmetik berat.",
+    "aiPromptSnippet": "Konsensus Asia (COI L'Oreal): prioritaskan dermokosmetik pada anak 7-11 thn, hamil/menyusui, jerawat ringan; atopik wajib gentle cleanser dan barrier dulu; semua subgrup perlu barrier, tabir surya, anti-PIH; komedogenisitas bergantung konsentrasi.",
+    "typeSpecificNotes": {
+      "studyDesignOrLegalScope": "Konsensus pakar (6 pakar Korea: 5 dermatolog jerawat, 1 internis; 2 rapat 13 Feb & 4 Jul 2024 + tinjauan daring) berbasis tinjauan literatur PubMed/Google Scholar 2010–2024 (295 artikel disaring menjadi 58) dengan grading bukti A–D; tanpa skor voting Delphi atau GRADE.",
+      "populationOrContext": "Pasien jerawat Asia (fokus Korea Selatan) pada 6 subgrup: pra-remaja 7–11 thn, remaja 12–19 thn/dewasa, komorbid dermatitis atopik (AD), hamil/menyusui, jerawat akibat obat, dan acne cosmetica.",
+      "coiAndFunding": "Didanai L'Oreal Dermatological Beauty, La Roche-Posay Laboratoire, L'Oreal Korea Ltd., serta hibah pemerintah Korea NRF (2023R1A2C1007759) dan KHIDI (HI23C086000); penulis Eunsun Baek menjabat Medical Affairs di L'Oreal Korea Ltd.",
+      "internalCaveatsOrErrors": "COI industri kuat (E.B. dari L'Oreal ikut skrining literatur, penyusunan draf, dan manajemen proyek; bahan paten LRP seperti APF, Procerad, Melasyl, LRP Thermal Water, EFFACLAR H ditonjolkan). Inkonsistensi/galat internal: (1) Salicylic Acid digrade [D] di anti-inflamasi & absen di antimikroba Fig 2 namun tercantum di Tabel A1, dan sel Study Details SA anti-pigmentasi (hlm. 25) kosong; (2) Melasyl digrade [A] padahal hanya 1 studi klinis di Tabel A1; (3) Octopirox [D] dan Piroctone olamine [C] didaftar terpisah padahal senyawa sama; (4) Shea butter tanpa grade di kolom anti-inflamasi Fig 2; (5) teks hlm. 10 melarang keras isotretinoin oral pada AD namun tetap muncul sebagai cabang di Fig 6; (6) Kesimpulan hlm. 16 menghilangkan 'preadolescent acne' dan memecah remaja/dewasa; (7) salah ketik 'button' (hlm. 5), 'prototypes' (hlm. 4), tahun ref [99] 2019 vs 2018; (8) beberapa rujukan Tabel A1 adalah peel klinik, model tikus/oral, atau obat resep (hydroquinone), bukan uji OTC harian."
+    },
+    "limitationNote": "Konsensus pakar ber-COI industri (L'Oreal/La Roche-Posay) tanpa persentase kesepakatan Delphi/metodologi GRADE, serta tidak menetapkan ambang batas konsentrasi % OTC spesifik atau daftar rinci bahan kosmetik yang dilarang saat hamil.",
+    "deterministicRules": [
+      {
+        "target": "skin barrier, photoprotection, anti-pigmentation agents",
+        "productScope": [
+          "MOISTURIZER",
+          "SUNSCREEN"
+        ],
+        "ruleType": "SYNERGY_BUFFER",
+        "threshold": null,
+        "condition": "Semua subgrup jerawat Asia perlu perawatan sawar kulit, mikrobioma, fotoproteksi, dan anti-PIH untuk pemeliharaan.",
+        "sourceLocation": "Section 4, hlm. 16; Figures 3–9, hlm. 6–16"
+      },
+      {
+        "target": "benzoyl peroxide / adapalene / topical retinoids",
+        "productScope": [
+          "MOISTURIZER"
+        ],
+        "ruleType": "SYNERGY_BUFFER",
+        "threshold": "48% kepatuhan rendah di Asia",
+        "condition": "Kulit Asia (terutama fototipe III-IV) lebih sensitif terhadap BPO/retinoid; wajib dukung pelembap perbaikan sawar kulit.",
+        "sourceLocation": "Section 3.1, hlm. 4; Section 3.3.2, hlm. 8"
+      },
+      {
+        "target": "age 7-11 (preadolescent acne)",
+        "productScope": [
+          "FACEWASH",
+          "MOISTURIZER",
+          "SUNSCREEN"
+        ],
+        "ruleType": "AGE_RESTRICTION",
+        "threshold": "7-11 tahun",
+        "condition": "Cek sensitivitas dulu; prioritaskan dermokosmetik lembut (sawar kulit, kontrol sebum, keratolitik) sebelum obat pada jerawat ringan.",
+        "sourceLocation": "Section 3.3.1, hlm. 4–7; Figure 4, hlm. 7"
+      },
+      {
+        "target": "acne-specific cleanser",
+        "productScope": [
+          "FACEWASH"
+        ],
+        "ruleType": "CLINICAL_INFO",
+        "threshold": "konsensus bulat (unanimous)",
+        "condition": "Panel sepakat bulat memulai tata laksana jerawat remaja (>=12 thn) dan dewasa berminyak dengan pembersih khusus jerawat.",
+        "sourceLocation": "Section 3.3.2, hlm. 7–9; Figure 5, hlm. 9"
+      },
+      {
+        "target": "gentle cleanser + barrier/microbiome moisturizer",
+        "productScope": [
+          "FACEWASH",
+          "MOISTURIZER",
+          "SUNSCREEN"
+        ],
+        "ruleType": "SYNERGY_BUFFER",
+        "threshold": null,
+        "condition": "Pada jerawat dengan AD atau kulit sensitif, dahulukan pembersih lembut, perbaikan sawar kulit, dan fotoproteksi ketat.",
+        "sourceLocation": "Section 3.3.3, hlm. 9–10; Figure 3, hlm. 6; Figure 6, hlm. 10; Section 4, hlm. 16"
+      },
+      {
+        "target": "benzoyl peroxide / topical retinoids",
+        "productScope": [
+          "MOISTURIZER"
+        ],
+        "ruleType": "INTERACTION_CLASH",
+        "threshold": null,
+        "condition": "Pasien jerawat dengan dermatitis atopik rentan iritasi akibat BPO/retinoid; perkenalkan hati-hati bersama pelembap perbaikan sawar kulit.",
+        "sourceLocation": "Section 3.3.3, hlm. 9; Section 3.3.5, hlm. 13"
+      },
+      {
+        "target": "pregnancy and lactation acne skincare",
+        "productScope": [
+          "FACEWASH",
+          "MOISTURIZER",
+          "SUNSCREEN"
+        ],
+        "ruleType": "PREGNANCY_AVOID",
+        "threshold": null,
+        "condition": "Hamil/menyusui: prioritaskan dermokosmetik kontrol sebum/anti-inflamasi bebas bahan berisiko; hindari produk tanpa keamanan kehamilan yang jelas.",
+        "sourceLocation": "Section 3.3.4, hlm. 10–12; Figure 7, hlm. 12; Section 4, hlm. 16"
+      },
+      {
+        "target": "comedogenic ingredients / heavy oils, creams, pomades, makeup",
+        "productScope": [
+          "FACEWASH",
+          "MOISTURIZER",
+          "SUNSCREEN"
+        ],
+        "ruleType": "CLINICAL_INFO",
+        "threshold": "hentikan produk pemicu >=6 bulan",
+        "condition": "Komedogenisitas produk bergantung konsentrasi bahan; hentikan pemicu >=6 bulan, gunakan produk oil-free/non-comedogenic dan pembersih berbasis air.",
+        "sourceLocation": "Section 3.3.6, hlm. 14–16; Figure 9, hlm. 16"
+      },
+      {
+        "target": "physical sunscreen",
+        "productScope": [
+          "SUNSCREEN"
+        ],
+        "ruleType": "UV_FILTER_PROFILE",
+        "threshold": null,
+        "condition": "Mineral/fisik (spektrum UVA/UVB tidak dirinci); disarankan Suh et al. bagi pasien jerawat dewasa pengguna kosmetik warna.",
+        "sourceLocation": "Section 3.1, hlm. 4"
+      },
+      {
+        "target": "skin type stratification (sensitive / oily / dry)",
+        "productScope": [
+          "FACEWASH",
+          "MOISTURIZER",
+          "SUNSCREEN"
+        ],
+        "ruleType": "CLINICAL_INFO",
+        "threshold": null,
+        "condition": "Kulit berminyak ringan pakai acne cleanser+sebum/keratolitik; kulit kering/sensitif fokus gentle cleanser, sawar kulit, dan anti-PIH.",
+        "sourceLocation": "Section 3.2, hlm. 4; Figure 3, hlm. 6"
+      },
+      {
+        "target": "salicylic acid / glycolic acid / AHA / linoleic acid / retinoid derivatives / LHA",
+        "productScope": [
+          "FACEWASH",
+          "MOISTURIZER"
+        ],
+        "ruleType": "CLINICAL_INFO",
+        "threshold": "Level A (SA, GA, AHA); Level B (linoleic acid, retinoid derivatives); Level C (LHA); 10% GA emulsi 45 hari",
+        "condition": "Agen keratolitik dermokosmetik untuk jerawat ringan hingga sedang dan kulit berminyak guna menormalkan keratinisasi folikel.",
+        "sourceLocation": "Figure 2, hlm. 5; Figure 3, hlm. 6; Section 4, hlm. 16; Table A1, hlm. 17–18"
+      },
+      {
+        "target": "niacinamide / zinc / panthenol / ceramide / EGCG / glycerin / thermal water",
+        "productScope": [
+          "FACEWASH",
+          "MOISTURIZER"
+        ],
+        "ruleType": "SYNERGY_BUFFER",
+        "threshold": "Level A (Zinc sebum); Level B (Niacinamide 2% sebum/barrier/anti-inflamasi/PIH, Panthenol, EGCG); Level C (Ceramide)",
+        "condition": "Bahan aktif dermokosmetik multifungsi untuk kontrol sebum, anti-inflamasi, perbaikan sawar kulit, dan meminimalkan iritasi terapi obat.",
+        "sourceLocation": "Figure 2, hlm. 5; Section 4, hlm. 16; Table A1, hlm. 19–24"
+      },
+      {
+        "target": "hydroquinone",
+        "productScope": [
+          "MOISTURIZER"
+        ],
+        "ruleType": "RX_DRUG_NOT_COSMETIC",
+        "threshold": "Level B (anti-pigmentasi)",
+        "condition": "Efektif untuk hiperpigmentasi tetapi efek sampingnya mewajibkan resep dan pemantauan profesional; dibatasi regulasi di sejumlah wilayah.",
+        "sourceLocation": "Figure 2, hlm. 5; Table A1, hlm. 25"
+      },
+      {
+        "target": "severe acne / hyperandrogenism / PCOS / deep cystic jawline lesions / scarring",
+        "productScope": [
+          "FACEWASH",
+          "MOISTURIZER",
+          "SUNSCREEN"
+        ],
+        "ruleType": "MEDICAL_REFERRAL_RED_FLAG",
+        "threshold": "prevalensi PCOS 51% pada jerawat berat",
+        "condition": "Jerawat berat, kistik dalam, jaringan parut, atau dugaan hiperandrogenisme/PCOS wajib rujuk dermatolog, endokrinolog anak, atau obgin.",
+        "sourceLocation": "Section 3.3.1, hlm. 6; Section 3.3.2, hlm. 7–9; Figure 5, hlm. 9"
+      },
+      {
+        "target": "drug-induced acne (corticosteroids / JAK inhibitors)",
+        "productScope": [
+          "FACEWASH",
+          "MOISTURIZER",
+          "SUNSCREEN"
+        ],
+        "ruleType": "MEDICAL_REFERRAL_RED_FLAG",
+        "threshold": "onset <=2 minggu pasca kortikosteroid",
+        "condition": "Erupsi papul/pustul mendadak gatal akibat steroid/JAKi perlu evaluasi dokter; jangan hentikan steroid mendadak, lanjutkan perawatan sawar kulit.",
+        "sourceLocation": "Section 3.3.5, hlm. 12–14; Figure 8, hlm. 14"
+      }
+    ]
+  },
+  {
+    "code": "CHULAROJANAMONTRI-2014",
+    "documentType": "NARRATIVE_REVIEW_OR_OTHER",
+    "jurisdiction": "GLOBAL",
+    "pillars": [
+      "P3_COMEDO_ACNE",
+      "P2_SENSITIVE_BARRIER",
+      "P8_SKIN_TYPE_FOCUS"
+    ],
+    "profileParamsAffected": [
+      "ACNE_SEVERITY",
+      "SKIN_TYPE",
+      "SENSITIVE_GENERAL",
+      "ALLERGIES",
+      "PRESCRIPTION_MED",
+      "PRIMARY_FOCUS"
+    ],
+    "evidenceTier": "SUPPORTING",
+    "title": "Moisturizers for Acne: What are their Constituents?",
+    "authors": "Chularojanamontri L et al.",
+    "year": 2014,
+    "journalName": "The Journal of Clinical and Aesthetic Dermatology",
+    "indexing": "Lainnya",
+    "doiOrUrl": null,
+    "clinicalTakeaway": "Pelembap untuk kulit berjerawat umumnya menggabungkan humektan (seperti gliserin) dan oklusif ringan non-komedogenik (seperti dimetikon) agar kulit tetap terhidrasi tanpa terasa berminyak sekaligus mengurangi iritasi obat jerawat seperti benzoyl peroxide, retinoid, atau asam salisilat. Pemilihan bahan tetap perlu memperhatikan profil toleransi, misalnya lanolin sering memicu dermatitis kontak alergi sedangkan mineral oil derajat kosmetik dinilai sebagian pakar bersifat non-komedogenik.",
+    "aiPromptSnippet": "Audit 52 pelembap akne: 92% berbahan antiinflamasi (SA 35%, BP 10%, retinol 8%), >50% dimetikon/gliserin. Gliserin tunggal naikkan TEWL 29%, padukan oklusif. Dimetikon nonkomedogenik; SA >=2% mengelupas; aloe vera >=10% melembapkan; lanolin alergenik.",
+    "typeSpecificNotes": {
+      "studyDesignOrLegalScope": "Literature review dan audit deskriptif komposisi n=52 produk pelembap akne (OTC dan online) berbasis spreadsheet Excel, tanpa uji klinis atau pengukuran konsentrasi bahan.",
+      "populationOrContext": "52 produk pelembap komersial (OTC dan online) yang mengklaim cocok untuk acne, blemishes, dan pimples; konteks klinis membahas pasien akne vulgaris (remaja 15-17 tahun hingga pengguna terapi topikal/isotretinoin oral).",
+      "coiAndFunding": "Penulis menyatakan tidak memiliki konflik kepentingan yang relevan (DISCLOSURE, hlm. 36); sumber pendanaan tidak disebutkan.",
+      "internalCaveatsOrErrors": "Tabel 1 terpotong hanya sampai item ke-38 (Licochalcone A, abjad A-L) sehingga bahan M-Z tidak tercakup; Tabel 1 mengklasifikasikan jojoba oil & cetearyl isononanoate sebagai humektan dan coconut oil hanya antiinflamasi; baris propylene glycol di Tabel 4 kosong tanpa tanda centang; rujukan Matsunaga et al. (hlm. 40) salah mengutip Ref. 6 (Laquieze et al.); studi hidrasi SA 10% (Ref. 12) adalah model kulit babi; konsentrasi bahan aktual di 52 produk dan skala komedogenisitas numerik tidak dilaporkan."
+    },
+    "limitationNote": "Bukti sekunder/naratif dan audit observasional tanpa uji klinis, kriteria pencarian sistematis, maupun data konsentrasi aktual dalam 52 produk, sehingga bukan sumber tunggal ambang batas deterministik.",
+    "deterministicRules": [
+      {
+        "target": "moisturizer + topical BP / retinoid / isotretinoin",
+        "productScope": [
+          "MOISTURIZER"
+        ],
+        "ruleType": "SYNERGY_BUFFER",
+        "threshold": null,
+        "condition": "Terapi akne (BP, retinoid, isotretinoin) memicu iritasi dan kering; pelembap adjuvan meningkatkan toleransi, hidrasi, dan kepatuhan pasien",
+        "sourceLocation": "Abstract hlm. 36; Intro hlm. 36; Discussion hlm. 38-40"
+      },
+      {
+        "target": "glycerin (humectant) + occlusive (dimethicone)",
+        "productScope": [
+          "MOISTURIZER"
+        ],
+        "ruleType": "SYNERGY_BUFFER",
+        "threshold": "TEWL +29% jika gliserin tunggal; >50% produk mengandung dimetikon dan/atau gliserin",
+        "condition": "Humektan tunggal seperti gliserin dapat menaikkan TEWL 29%; kombinasikan dengan oklusif ringan seperti dimetikon",
+        "sourceLocation": "Abstract hlm. 36; Results hlm. 38; Discussion hlm. 43"
+      },
+      {
+        "target": "hyaluronic acid / sodium PCA + glycerin",
+        "productScope": [
+          "MOISTURIZER"
+        ],
+        "ruleType": "SYNERGY_BUFFER",
+        "threshold": null,
+        "condition": "Gliserin konsentrasi terlalu tinggi terasa lengket; tambahkan hyaluronic acid atau sodium PCA untuk mengurangi rasa lengket",
+        "sourceLocation": "Discussion hlm. 43"
+      },
+      {
+        "target": "dimethicone / cyclomethicone",
+        "productScope": [
+          "MOISTURIZER"
+        ],
+        "ruleType": "CLINICAL_INFO",
+        "threshold": ">50% dari 52 produk mengandung dimetikon dan/atau gliserin",
+        "condition": "Oklusif dan emolien silikon bebas minyak tanpa rasa berminyak; dimetikon nonkomedogenik dan hipoalergenik untuk akne sensitif",
+        "sourceLocation": "Abstract hlm. 36; Intro hlm. 36-38; Table 1 hlm. 37; Results hlm. 38; Discussion hlm. 40"
+      },
+      {
+        "target": "oil-free claim (mineral oil / vegetable oil)",
+        "productScope": [
+          "MOISTURIZER"
+        ],
+        "ruleType": "CLINICAL_INFO",
+        "threshold": null,
+        "condition": "Istilah oil free berarti tanpa mineral oil maupun vegetable oil, umumnya memakai turunan silikon seperti dimetikon",
+        "sourceLocation": "Discussion hlm. 40"
+      },
+      {
+        "target": "anti-inflammatory agents in acne moisturizers",
+        "productScope": [
+          "MOISTURIZER"
+        ],
+        "ruleType": "CLINICAL_INFO",
+        "threshold": "92% (48/52) anti-inflamasi; 46% (22/48) tanpa obat anti-akne",
+        "condition": "Mayoritas pelembap akne (92%) mengandung agen antiinflamasi selain pelembap dasar; 46% di antaranya tanpa obat antiakne",
+        "sourceLocation": "Abstract hlm. 36; Results hlm. 38; Table 2-5 hlm. 38-43"
+      },
+      {
+        "target": "salicylic acid",
+        "productScope": [
+          "MOISTURIZER"
+        ],
+        "ruleType": "CLINICAL_INFO",
+        "threshold": ">=2% (risiko pengelupasan lokal); prevalensi 35% (17/48 produk anti-inflamasi)",
+        "condition": "Komedolitik lipofilik dan antiinflamasi paling umum di pelembap akne; kadar >=2% memicu pengelupasan lokal, perlu pelembap",
+        "sourceLocation": "Abstract hlm. 36; Results hlm. 38; Discussion & Table 3 hlm. 39-40"
+      },
+      {
+        "target": "benzoyl peroxide",
+        "productScope": [
+          "MOISTURIZER"
+        ],
+        "ruleType": "CLINICAL_INFO",
+        "threshold": "2.5% vs 5% (tidak beda signifikan iritasi); prevalensi 10% (5/48 produk anti-inflamasi)",
+        "condition": "Agen iritatif efektif untuk lesi inflamasi; frekuensi dan keparahan iritasi kadar 5% tidak berbeda signifikan dari 2,5%",
+        "sourceLocation": "Abstract hlm. 36; Results hlm. 38; Discussion hlm. 40; Table 4 hlm. 41"
+      },
+      {
+        "target": "retinol",
+        "productScope": [
+          "MOISTURIZER"
+        ],
+        "ruleType": "CLINICAL_INFO",
+        "threshold": "prevalensi 8% (4/48 produk anti-inflamasi)",
+        "condition": "Agen iritatif golongan retinoid dengan efek komedolitik dan penurun ekskresi sebum; pelembap membantu memperbaiki toleransi lokal",
+        "sourceLocation": "Abstract hlm. 36; Results hlm. 38; Discussion hlm. 40; Table 4 hlm. 41"
+      },
+      {
+        "target": "lanolin",
+        "productScope": [
+          "MOISTURIZER"
+        ],
+        "ruleType": "ALLERGEN_GROUP",
+        "threshold": null,
+        "condition": "Oklusif emolien berminyak berisiko tinggi dermatitis kontak alergi; kurang sesuai kulit akne dan sensitif karena alergenisitas",
+        "sourceLocation": "Intro hlm. 36; Table 1 hlm. 37; Discussion hlm. 40"
+      },
+      {
+        "target": "mineral oil / petrolatum",
+        "productScope": [
+          "MOISTURIZER"
+        ],
+        "ruleType": "CLINICAL_INFO",
+        "threshold": null,
+        "condition": "Oklusif berminyak kurang ideal untuk kulit akne; mineral oil grade kosmetik dinilai sebagian pakar nonkomedogenik",
+        "sourceLocation": "Intro hlm. 36; Discussion hlm. 40, 43"
+      },
+      {
+        "target": "aloe vera (Aloe barbadensis)",
+        "productScope": [
+          "MOISTURIZER"
+        ],
+        "ruleType": "CLINICAL_INFO",
+        "threshold": ">=10% (efek melembapkan)",
+        "condition": "Antiinflamasi botanikal penghambat siklooksigenase dan penenang kulit umum di pelembap akne; butuh >=10% untuk efek melembapkan",
+        "sourceLocation": "Abstract hlm. 36; Table 1 hlm. 37; Results hlm. 38; Discussion hlm. 44"
+      },
+      {
+        "target": "witch hazel (Hamamelis virginiana)",
+        "productScope": [
+          "MOISTURIZER"
+        ],
+        "ruleType": "CLINICAL_INFO",
+        "threshold": null,
+        "condition": "Antiinflamasi botanikal penenang kulit berkadar tanin tinggi hasil distilasi uap; umum sebagai astringen kulit berminyak berjerawat",
+        "sourceLocation": "Abstract hlm. 36; Results hlm. 38; Discussion hlm. 44"
+      },
+      {
+        "target": "zinc (zinc gluconate / zinc)",
+        "productScope": [
+          "MOISTURIZER"
+        ],
+        "ruleType": "CLINICAL_INFO",
+        "threshold": null,
+        "condition": "Logam kosmeseutikal dengan bukti ilmiah kuat untuk antiinflamasi via kofaktor alkaline phosphatase dan penyembuhan luka kulit",
+        "sourceLocation": "Table 3-5 hlm. 40-41, 43; Discussion hlm. 44"
+      },
+      {
+        "target": "licochalcone A",
+        "productScope": [
+          "MOISTURIZER"
+        ],
+        "ruleType": "CLINICAL_INFO",
+        "threshold": null,
+        "condition": "Bahan antiinflamasi botanikal sekaligus mengurangi minyak (oil reducing) yang cocok untuk kulit berminyak dan berjerawat",
+        "sourceLocation": "Table 1 hlm. 37; Results hlm. 38; Table 3 hlm. 40; Table 5 hlm. 43; Discussion hlm. 44"
+      }
+    ]
+  }
+]
