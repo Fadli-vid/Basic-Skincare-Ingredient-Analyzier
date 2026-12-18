@@ -8,6 +8,7 @@ import { runScoringEngine, UserProfile, ProductInput } from "../perhitunganlogic
 import { getSubscriptionConfig } from "@/lib/config";
 import { recordUnknownProductIfNeeded } from "@/lib/unknownProductRecorder";
 import { getClinicalEvidenceBundle } from "@/lib/clinicalEvidence/evidenceLoader";
+import { getIngredientDictionaryLite } from "@/lib/ingredientDictionaryCache";
 
 export async function POST(req: Request) {
   try {
@@ -54,7 +55,7 @@ export async function POST(req: Request) {
     });
 
     const [dictionary, evidenceBundle] = await Promise.all([
-      prisma.ingredientDictionary.findMany(),
+      getIngredientDictionaryLite(),
       getClinicalEvidenceBundle(),
     ]);
 

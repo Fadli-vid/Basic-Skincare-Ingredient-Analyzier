@@ -25,6 +25,13 @@ import {
   type RedFlagReferral,
   type RegulatoryAlert,
 } from "@/lib/clinicalEvidence/ruleEvaluator";
+import {
+  computeInciPositionProfile,
+  INCI_ZONE_LABELS,
+  type InciPositionInputItem,
+  type InciPositionSummary,
+  type InciZone,
+} from "@/lib/clinicalEvidence/inciPositionModel";
 
 export type {
   CitationEntry,
@@ -34,6 +41,8 @@ export type {
   AllergenSummary,
   PregnancyStatus,
   AgeZone,
+  InciPositionSummary,
+  InciZone,
 };
 
 export type UserProfile = {
@@ -58,6 +67,10 @@ export type IngredientDb = {
   name: string;
   canonicalName?: string;
   positionIndex?: number;
+  inciZone?: InciZone;
+  positionWeight?: number;
+  isLowDosePotent?: boolean;
+  isOnePercentMarker?: boolean;
   aliases: string | null;
   type: string;
   functionalCategory: string;
@@ -119,6 +132,7 @@ export type EngineResult = {
   allergenSummary?: AllergenSummary;
   redFlagReferral?: RedFlagReferral;
   activeProfileSummary?: ActiveProfileSummary;
+  inciPositionSummary?: InciPositionSummary;
 };
 
 // Normalisasi nama fokus lama -> nama baru V3 Unified (diterapkan ke bahan DAN profil user)
@@ -262,6 +276,7 @@ export function runScoringEngine(
   const unknown: string[] = [];
   const detectedInciNames = new Set<string>();
   const tokenCandidates: TokenCandidate[] = [];
+  const positionInputs: InciPositionInputItem[] = [];
 
   inputList.forEach((inputItem, idx) => {
     const positionIndex = idx + 1;
@@ -326,7 +341,7 @@ export function runScoringEngine(
 
         detected.push(clonedMatch);
 
-        // Kumpulkan semua variasi token untuk evaluator 61 aturan
+        // Kumpulkan semua variasi token untuk evaluator 61 aturan & model posisi INCI
         const candidateTokens = new Set<string>([
           normalizeInciToken(canonical),
           ...searchTerms,
@@ -337,20 +352,51 @@ export function runScoringEngine(
             if (normAlias) candidateTokens.add(normAlias);
           }
         }
+        const tokenList = Array.from(candidateTokens);
         tokenCandidates.push({
           displayName: clonedMatch.name,
-          normalizedTokens: Array.from(candidateTokens),
+          normalizedTokens: tokenList,
+        });
+        positionInputs.push({
+          positionIndex,
+          displayName: clonedMatch.name,
+          canonicalName: canonical,
+          normalizedTokens: tokenList,
+          dbIsLowDosePotent: matched.isLowDosePotent,
+          dbIsOnePercentMarker: matched.isOnePercentMarker,
         });
       }
     } else if (!unknown.includes(inputItem)) {
       unknown.push(inputItem);
-      // Bahan unknown TETAP dikirim ke evaluator aturan & alergi agar bahan terlarang/alergen tetap tertangkap!
+      // Bahan unknown TETAP dikirim ke evaluator aturan, alergi, & model posisi INCI!
       tokenCandidates.push({
         displayName: inputItem,
         normalizedTokens: searchTerms,
       });
+      positionInputs.push({
+        positionIndex,
+        displayName: inputItem,
+        canonicalName: inputItem,
+        normalizedTokens: searchTerms,
+      });
     }
   });
+
+  // Hitung profil posisi INCI & Garis Batas 1% (Single Source of Truth)
+  const { byPosition: positionProfileMap, summary: inciPositionSummary } =
+    computeInciPositionProfile(positionInputs);
+
+  for (const ing of detected) {
+    const posInfo = ing.positionIndex
+      ? positionProfileMap.get(ing.positionIndex)
+      : undefined;
+    if (posInfo) {
+      ing.inciZone = posInfo.inciZone;
+      ing.positionWeight = posInfo.positionWeight;
+      ing.isLowDosePotent = posInfo.isLowDosePotent;
+      ing.isOnePercentMarker = posInfo.isOnePercentMarker;
+    }
+  }
 
   // =========================================================================
   // B. SETUP PROFIL 10 PARAMETER & RUMUS FISIKA (BILAS VS MENEMPEL)
@@ -499,7 +545,14 @@ export function runScoringEngine(
   const heavyMoistCulprits: string[] = [];
   const uvCulprits: string[] = [];
   const sensitiveRiskCulprits: string[] = [];
+  let sensitiveRiskWeightSum = 0;
   const allergyCulprits: string[] = [];
+
+  // Lacak bobot posisi tertinggi ("Worst Culprit Wins") per kategori risiko tekstur
+  let maxComedoHighWeight = 0;
+  let maxComedoModWeight = 0;
+  let maxHeavyMoistWeight = 0;
+  let maxMediumMoistWeight = 0;
 
   const focusTally: Record<string, number> = {};
   const focusIngredientsMap: Record<string, string[]> = {};
@@ -522,8 +575,15 @@ export function runScoringEngine(
     const isAlreadyBpomBanned = bpomBannedCulprits.has(ing.name);
     const isAlreadyBpomDrug = bpomDrugCulprits.has(ing.name);
     const isAlreadyPregLactHandled = pregLactHandledCulprits.has(ing.name);
+    const posInfo = ing.positionIndex
+      ? positionProfileMap.get(ing.positionIndex)
+      : undefined;
+    const zone: InciZone = posInfo?.inciZone || "DOMINANT";
+    const posWeight = posInfo?.positionWeight ?? 1.0;
+    const isLowDosePotent = Boolean(posInfo?.isLowDosePotent);
+    const isPositionExempt = Boolean(posInfo?.isPositionExempt);
 
-    // 1. Toxic dari DB (hanya jika belum ditangani BPOM Ban / bukan status obat BPOM)
+    // 1. Toxic dari DB (KEBAL POSISI — HARD_GATE mutlak!)
     if (ing.type === "TOXIC" && !isAlreadyBpomBanned && !isAlreadyBpomDrug) {
       safetyScore = 0;
       const reason = ing.blacklistReason
@@ -542,7 +602,7 @@ export function runScoringEngine(
       !isAlreadyBpomDrug &&
       !isAlreadyPregLactHandled
     ) {
-      // Pemisahan Hamil vs Menyusui untuk bahan lain di DB
+      // Pemisahan Hamil vs Menyusui untuk bahan lain di DB (KEBAL POSISI!)
       if (isPregnant) {
         safetyScore -= 100;
         safetyFlags.push({
@@ -566,7 +626,7 @@ export function runScoringEngine(
       }
     }
 
-    // 2. Cek Alergi User pada bahan detected (memakai ekspansi EU + fuzzy aman)
+    // 2. Cek Alergi User pada bahan detected (KEBAL POSISI — aktif sejak 0,001%!)
     const ingTokens = [
       normalizeInciToken(canonical),
       normalizeInciToken(ing.name),
@@ -576,7 +636,7 @@ export function runScoringEngine(
       allergyCulprits.push(ing.name);
     }
 
-    // 3. Blacklist Klinis per Tipe Kulit (Safety Score Penalty)
+    // 3. Blacklist Klinis per Tipe Kulit (Safety Score Penalty — dibobotkan posisi kecuali alergen/potent)
     let hitSkinBlacklist = false;
     if (
       ing.type !== "TOXIC" &&
@@ -586,25 +646,39 @@ export function runScoringEngine(
       ing.blacklistedSkinTypes.toLowerCase().includes(userBaseSkinType)
     ) {
       hitSkinBlacklist = true;
-      const penalty = ing.blacklistPenalty ?? 50;
+      const basePenalty = ing.blacklistPenalty ?? 50;
+      const blacklistPosMult = isPositionExempt
+        ? 1.0
+        : zone === "DOMINANT"
+          ? 1.0
+          : zone === "MID"
+            ? 0.8
+            : zone === "LOW"
+              ? 0.5
+              : 0.35;
+      const penalty = Math.max(5, Math.round(basePenalty * blacklistPosMult));
       safetyScore -= penalty;
       const sensitiveText =
         (isSensitive || hasBarrierCondition) && !ing.safeForSensitive
           ? " dan sensitif"
+          : "";
+      const zoneNote =
+        !isPositionExempt && (zone === "LOW" || zone === "BELOW_1_PERCENT") && ing.positionIndex
+          ? ` [Posisi #${ing.positionIndex}: ${INCI_ZONE_LABELS[zone]} — risiko diperingan namun tetap perlu waspada]`
           : "";
       const flagType = penalty <= 25 ? "WARNING" : "CRITICAL";
       safetyFlags.push({
         type: flagType,
         message: `Batasan Penggunaan: Sangat disarankan menghindari bahan ini pada kulit ${userBaseSkinType}${sensitiveText}. (Catatan Lab: ${
           ing.blacklistReason || "Berisiko untuk kulitmu"
-        }).`,
+        }).${zoneNote}`,
         pointsDeducted: penalty,
         culprits: [ing.name],
         enforcementTier: "SAFETY_WARNING",
       });
     }
 
-    // 4. AKTIVASI safeForSensitive === false (Bug Audit #3 — sebelumnya tidak pernah dipenalti!)
+    // 4. AKTIVASI safeForSensitive === false (alergen & potent tetap bobot 1.0, non-alergen mengikuti zona posisi)
     if (
       (isSensitive || hasBarrierCondition) &&
       !ing.safeForSensitive &&
@@ -615,31 +689,46 @@ export function runScoringEngine(
       !ruleHandledSensitiveCulprits.has(ing.name)
     ) {
       sensitiveRiskCulprits.push(ing.name);
+      sensitiveRiskWeightSum += isPositionExempt ? 1.0 : posWeight;
     }
 
-    // 5. Kalkulasi Beban Harsh, Buffer, & Komedo (termasuk kalibrasi comedo=2 sesuai CR-12!)
+    // 5. Kalkulasi Beban Harsh, Buffer, & Komedo (mempertimbangkan posisi INCI + pengecualian isLowDosePotent)
+    const harshBufWeight = isLowDosePotent
+      ? 1.0
+      : zone === "DOMINANT"
+        ? 1.0
+        : zone === "MID"
+          ? 0.8
+          : zone === "LOW"
+            ? 0.5
+            : 0.3;
+
     if (ing.type === "HARSH") {
-      rawHarshLoad +=
+      const baseStrength =
         ing.strengthLevel === 3 ? 6 : ing.strengthLevel === 2 ? 3 : 1;
+      rawHarshLoad += baseStrength * harshBufWeight;
       harshCulprits.push(ing.name);
     }
     if (ing.type === "BUFFER") {
-      rawBufferLoad +=
+      const baseStrength =
         ing.strengthLevel === 3 ? 6 : ing.strengthLevel === 2 ? 3 : 1;
+      rawBufferLoad += baseStrength * harshBufWeight;
     }
     if (ing.comedogenicRating >= 2) {
-      rawComedoLoad += ing.comedogenicRating;
+      rawComedoLoad += ing.comedogenicRating * posWeight;
       if (ing.comedogenicRating > maxSingleComedoFound) {
         maxSingleComedoFound = ing.comedogenicRating;
       }
       if (ing.comedogenicRating >= 3) {
         comedoHighCulprits.push(ing.name);
+        if (posWeight > maxComedoHighWeight) maxComedoHighWeight = posWeight;
       } else {
         comedoModCulprits.push(ing.name);
+        if (posWeight > maxComedoModWeight) maxComedoModWeight = posWeight;
       }
     }
 
-    // 6. Kalkulasi Fungsi
+    // 6. Kalkulasi Fungsi (dengan tracking posisi tertinggi utk oklusif/emolien)
     if (ing.functionalCategory === "SURFAKTAN") countSurfactant++;
     if (ing.functionalCategory === "UV_FILTER") {
       countUvFilter++;
@@ -649,18 +738,32 @@ export function runScoringEngine(
     if (ing.functionalCategory === "PELEMBAP_EMOLIEN") {
       countMoistMedium++;
       mediumMoistCulprits.push(ing.name);
+      if (posWeight > maxMediumMoistWeight) maxMediumMoistWeight = posWeight;
     }
     if (ing.functionalCategory === "PELEMBAP_OKLUSIF") {
       countMoistHeavy++;
       heavyMoistCulprits.push(ing.name);
+      if (posWeight > maxHeavyMoistWeight) maxHeavyMoistWeight = posWeight;
     }
 
+    // 7. Kalkulasi focusTally berbobot posisi INCI (isLowDosePotent tetap 1.0!)
     if (ing.targetFocus) {
+      const focusPosWeight = isLowDosePotent
+        ? 1.0
+        : zone === "DOMINANT"
+          ? 1.0
+          : zone === "MID"
+            ? 0.85
+            : zone === "LOW"
+              ? 0.4
+              : 0.2;
+
       ing.targetFocus.split(",").forEach((f) => {
         const cleanFocus = normalizeFocusName(f);
         if (!cleanFocus) return;
         focusTally[cleanFocus] =
-          (focusTally[cleanFocus] || 0) + (ing.isKeyActive ? 3 : 1);
+          (focusTally[cleanFocus] || 0) +
+          (ing.isKeyActive ? 3 : 1) * focusPosWeight;
 
         if (!focusIngredientsMap[cleanFocus]) {
           focusIngredientsMap[cleanFocus] = [];
@@ -697,11 +800,14 @@ export function runScoringEngine(
     });
   }
 
-  // Terapkan penalti terkalibrasi untuk bahan non-sensitive (safeForSensitive === false)
+  // Terapkan penalti terkalibrasi untuk bahan non-sensitive (safeForSensitive === false, berbobot posisi INCI)
   if (sensitiveRiskCulprits.length > 0) {
     const perItem = isWashOff ? 3 : 5;
     const cap = isWashOff ? 10 : 20;
-    const penalty = Math.min(cap, sensitiveRiskCulprits.length * perItem);
+    const penalty = Math.min(
+      cap,
+      Math.max(isWashOff ? 2 : 3, Math.round(sensitiveRiskWeightSum * perItem))
+    );
     safetyScore -= penalty;
     safetyFlags.push({
       type: "WARNING",
@@ -828,32 +934,78 @@ export function runScoringEngine(
       });
     }
 
-    // 3. Validasi Tekstur (Komedo terkalibrasi CR-12: tangani rating >=3 DAN rating == 2!)
+    // 3. Validasi Tekstur (Komedo terkalibrasi CR-12 + Pembobotan Posisi INCI Konservatif!)
     const allComedoCulprits = [...comedoHighCulprits, ...comedoModCulprits];
     if (maxSingleComedoFound > activeRule.maxSingleComedo) {
       if (maxSingleComedoFound >= 3) {
-        const comedoPenalty = isWashOff ? 5 : 20;
-        const comedoFlagType: FlagDetail["type"] = isWashOff
-          ? "WARNING"
-          : "CRITICAL";
+        const isBelowOnePct = maxComedoHighWeight <= 0.25;
+        const isLowZone = maxComedoHighWeight > 0.25 && maxComedoHighWeight <= 0.45;
+        const isMidZone = maxComedoHighWeight > 0.45 && maxComedoHighWeight < 1.0;
+
+        let comedoPenalty: number;
+        let comedoFlagType: FlagDetail["type"];
+        let posNote = "";
+
+        if (isBelowOnePct) {
+          comedoPenalty = isWashOff ? 0 : 5;
+          comedoFlagType = isWashOff ? "INFO" : "WARNING";
+          posNote =
+            " Seluruh bahan komedogenik berada di bawah Garis Batas 1% (≤1%), sehingga risiko penyumbatan pori turun drastis (CR-12 dose-response).";
+        } else if (isLowZone) {
+          comedoPenalty = isWashOff ? 2 : 8;
+          comedoFlagType = "WARNING";
+          posNote =
+            " Bahan komedogenik berada di Zona Rendah daftar INCI sehingga risikonya jauh lebih ringan dibanding posisi dominan.";
+        } else if (isMidZone) {
+          comedoPenalty = isWashOff ? 4 : 15;
+          comedoFlagType = isWashOff ? "WARNING" : "CRITICAL";
+        } else {
+          comedoPenalty = isWashOff ? 5 : 20;
+          comedoFlagType = isWashOff ? "WARNING" : "CRITICAL";
+        }
+
         matchScore -= comedoPenalty;
         matchFlags.push({
           type: comedoFlagType,
-          message:
-            "Potensi Komedo Tinggi: Mengandung bahan berperingkat komedogenik tinggi (≥3/5) yang berisiko menyumbat pori-pori pada profil kulit Anda (tergantung konsentrasi & vehikulum akhir).",
+          message: `Potensi Komedo Tinggi: Mengandung bahan berperingkat komedogenik tinggi (≥3/5) yang berisiko menyumbat pori-pori pada profil kulit Anda.${posNote}`,
           pointsDeducted: comedoPenalty,
           culprits: comedoHighCulprits,
-          ruleIds: ["MR-CLIN-001"],
-          referenceCodes: ["AAD-2024"],
+          ruleIds: ["MR-CLIN-001", "MR-MIN-001"],
+          referenceCodes: ["AAD-2024", "EU-1223-2009"],
         });
       } else {
-        // maxSingleComedoFound === 2 & activeRule.maxSingleComedo === 1 (Kalibrasi CR-12!)
-        const comedoPenalty = isWashOff ? 3 : 10;
+        // maxSingleComedoFound === 2 & activeRule.maxSingleComedo === 1 (Kalibrasi CR-12 + Posisi INCI!)
+        const isBelowOnePct = maxComedoModWeight <= 0.25;
+        const isLowZone = maxComedoModWeight > 0.25 && maxComedoModWeight <= 0.45;
+        const isMidZone = maxComedoModWeight > 0.45 && maxComedoModWeight < 1.0;
+
+        const comedoPenalty = isBelowOnePct
+          ? isWashOff
+            ? 0
+            : 2
+          : isLowZone
+            ? isWashOff
+              ? 1
+              : 4
+            : isMidZone
+              ? isWashOff
+                ? 2
+                : 7
+              : isWashOff
+                ? 3
+                : 10;
+        const comedoFlagType: FlagDetail["type"] =
+          comedoPenalty === 0 ? "INFO" : "WARNING";
+        const posNote = isBelowOnePct
+          ? " Berada di bawah Garis Batas 1% (≤1%) sehingga potensi komedogeniknya sangat minim."
+          : isLowZone
+            ? " Berada di Zona Rendah daftar INCI sehingga risikonya cenderung ringan."
+            : "";
+
         matchScore -= comedoPenalty;
         matchFlags.push({
-          type: "WARNING",
-          message:
-            "Potensi Komedo Sedang (Skala 2/5): Kulit berminyak/rentan jerawat perlu sedikit mewaspadai bahan berpotensi komedogenik sedang ini, meski risiko akhirnya bergantung pada kadar & tekstur produk jadi.",
+          type: comedoFlagType,
+          message: `Potensi Komedo Sedang (Skala 2/5): Kulit berminyak/rentan jerawat perlu mewaspadai bahan komedogenik sedang ini, tergantung kadar & tekstur produk jadi.${posNote}`,
           pointsDeducted: comedoPenalty,
           culprits: comedoModCulprits,
           ruleIds: ["MR-CLIN-001"],
@@ -887,15 +1039,44 @@ export function runScoringEngine(
       });
     }
 
-    // 5. Pelembap Berat (Oklusif) — DILARANG atau WAJIB (Bug Audit #7!)
+    // 5. Pelembap Berat (Oklusif) — DILARANG atau WAJIB (Konservatif berbasis Posisi INCI!)
     if (activeRule.moistHeavy.status === "DILARANG" && countMoistHeavy > 0) {
-      const moistHeavyPenalty = isWashOff ? 10 : 25;
-      const moistHeavyFlagType: FlagDetail["type"] = isWashOff
-        ? "WARNING"
-        : "CRITICAL";
+      const isBelowOnePct = maxHeavyMoistWeight <= 0.25;
+      const isLowZone = maxHeavyMoistWeight > 0.25 && maxHeavyMoistWeight <= 0.45;
+      const isMidZone = maxHeavyMoistWeight > 0.45 && maxHeavyMoistWeight < 1.0;
+
+      const moistHeavyPenalty = isBelowOnePct
+        ? isWashOff
+          ? 0
+          : 5
+        : isLowZone
+          ? isWashOff
+            ? 4
+            : 10
+          : isMidZone
+            ? isWashOff
+              ? 7
+              : 18
+            : isWashOff
+              ? 10
+              : 25;
+
+      const moistHeavyFlagType: FlagDetail["type"] =
+        moistHeavyPenalty === 0
+          ? "INFO"
+          : isWashOff || isBelowOnePct || isLowZone
+            ? "WARNING"
+            : "CRITICAL";
+
+      const posNote = isBelowOnePct
+        ? " Seluruh agen oklusif berada di bawah Garis Batas 1% (≤1%) sehingga efek penguncian minyak jauh lebih ringan."
+        : isLowZone
+          ? " Agen oklusif berada di Zona Rendah daftar INCI sehingga rasa beratnya berkurang."
+          : "";
+
       const moistHeavyMessage = isWashOff
-        ? "Minyak Pelembap di Produk Bilas: Produk ini mengandung minyak pelembap/oklusif. Bagi kulit berjerawat aktif, pastikan membilas wajah hingga benar-benar bersih agar tidak menyisakan residu."
-        : "Terdeteksi Oklusif Berat (Heavy Cream): Kandungan pengunci minyak berat ini umumnya kurang cocok untuk kulit berminyak/berjerawat aktif. Gunakan sangat tipis dan hindari area jerawat meradang.";
+        ? `Minyak Pelembap di Produk Bilas: Produk ini mengandung minyak pelembap/oklusif. Bagi kulit berjerawat aktif, pastikan membilas wajah hingga benar-benar bersih.${posNote}`
+        : `Terdeteksi Oklusif Berat (Heavy Cream): Kandungan pengunci minyak berat ini umumnya kurang cocok untuk kulit berminyak/berjerawat aktif. Gunakan tipis-tipis dan hindari area jerawat meradang.${posNote}`;
 
       matchScore -= moistHeavyPenalty;
       matchFlags.push({
@@ -903,7 +1084,8 @@ export function runScoringEngine(
         message: moistHeavyMessage,
         pointsDeducted: moistHeavyPenalty,
         culprits: heavyMoistCulprits,
-        ruleIds: ["MR-INT-004"],
+        ruleIds: ["MR-INT-004", "MR-MIN-001"],
+        referenceCodes: ["EU-1223-2009"],
       });
     } else if (
       !isWashOff &&
@@ -921,14 +1103,38 @@ export function runScoringEngine(
       });
     }
 
-    // 6. Pelembap Emolien Sedang (moistMedium: DILARANG pada berminyak+jerawat parah — Bug Audit #7!)
+    // 6. Pelembap Emolien Sedang (moistMedium: DILARANG pada berminyak+jerawat parah — Berbobot Posisi INCI!)
     if (activeRule.moistMedium.status === "DILARANG" && countMoistMedium > 0) {
-      const moistMedPenalty = isWashOff ? 5 : 15;
+      const isBelowOnePct = maxMediumMoistWeight <= 0.25;
+      const isLowZone = maxMediumMoistWeight > 0.25 && maxMediumMoistWeight <= 0.45;
+      const isMidZone = maxMediumMoistWeight > 0.45 && maxMediumMoistWeight < 1.0;
+
+      const moistMedPenalty = isBelowOnePct
+        ? isWashOff
+          ? 0
+          : 3
+        : isLowZone
+          ? isWashOff
+            ? 2
+            : 5
+          : isMidZone
+            ? isWashOff
+              ? 4
+              : 10
+            : isWashOff
+              ? 5
+              : 15;
+
+      const posNote = isBelowOnePct
+        ? " Berada di bawah Garis Batas 1% (≤1%) sehingga beban emoliennya sangat ringan."
+        : isLowZone
+          ? " Berada di Zona Rendah daftar INCI sehingga rasa berminyaknya lebih minimal."
+          : "";
+
       matchScore -= moistMedPenalty;
       matchFlags.push({
-        type: "WARNING",
-        message:
-          "Emolien Kurang Ideal untuk Jerawat Meradang: Pada kulit berminyak dengan jerawat aktif, tekstur gel/water-based bebas minyak berat lebih dianjurkan dibanding formulasi kaya emolien.",
+        type: moistMedPenalty === 0 ? "INFO" : "WARNING",
+        message: `Emolien Kurang Ideal untuk Jerawat Meradang: Pada kulit berminyak dengan jerawat aktif, tekstur gel/water-based bebas minyak berat lebih dianjurkan.${posNote}`,
         pointsDeducted: moistMedPenalty,
         culprits: mediumMoistCulprits,
         ruleIds: ["MR-CLIN-001"],
@@ -1072,7 +1278,7 @@ export function runScoringEngine(
   }
 
   return {
-    engineVersion: "v6.0-evidence",
+    engineVersion: "v6.1-inci-position",
     matchScore,
     matchLabel: getMatchLabel(matchScore),
     matchFlags,
@@ -1090,6 +1296,7 @@ export function runScoringEngine(
     uvFilterSummary,
     allergenSummary,
     redFlagReferral: ruleEval.redFlagReferral,
+    inciPositionSummary,
     activeProfileSummary: {
       skinType: profile.skinType,
       baseSkinType: userBaseSkinType,

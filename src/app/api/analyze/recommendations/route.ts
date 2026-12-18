@@ -12,6 +12,7 @@ import {
   resolveIngredientsFromText,
 } from "@/lib/ingredientMatcher";
 import { getClinicalEvidenceBundle } from "@/lib/clinicalEvidence/evidenceLoader";
+import { getIngredientDictionaryLite } from "@/lib/ingredientDictionaryCache";
 
 export const dynamic = "force-dynamic";
 
@@ -36,7 +37,7 @@ export async function POST(req: Request) {
     const sessionUserId = (session?.user as { id?: string } | undefined)?.id;
 
     const [dictionary, catalogProducts, evidenceBundle, serverUser] = await Promise.all([
-      prisma.ingredientDictionary.findMany(),
+      getIngredientDictionaryLite(),
       prisma.productCatalog.findMany({
         where: {
           tipeProduk: normalizedType as ProductType,

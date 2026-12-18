@@ -11,6 +11,7 @@ import { runScoringEngine, UserProfile, ProductInput } from "../perhitunganlogic
 import { getSubscriptionConfig } from "@/lib/config";
 import { recordUnknownProductIfNeeded } from "@/lib/unknownProductRecorder";
 import { getClinicalEvidenceBundle } from "@/lib/clinicalEvidence/evidenceLoader";
+import { getIngredientDictionaryFull } from "@/lib/ingredientDictionaryCache";
 import {
   AI_HYBRID_PROMPT_VERSION,
   buildProfileAndFindingsPromptSection,
@@ -162,9 +163,9 @@ export async function POST(req: Request) {
       data: { points: (user.points ?? initialPoints) - costHybrid }
     });
 
-    // 2. Ambil dictionary, bukti klinis (in-memory cache 5 mnt), dan konfigurasi AI secara paralel
+    // 2. Ambil dictionary (cache 5 mnt), bukti klinis (cache 5 mnt), dan konfigurasi AI secara paralel
     const [dictionary, evidenceBundle, aiConfig] = await Promise.all([
-      prisma.ingredientDictionary.findMany(),
+      getIngredientDictionaryFull(),
       getClinicalEvidenceBundle(),
       prisma.aIPromptConfig.findUnique({
         where: { id: "singleton_ai_config" },
@@ -288,8 +289,13 @@ PANDUAN POSISI ADAPTIF (berdasarkan total ${totalIngredientsCount} bahan):
 - ZONA DOMINAN (Posisi #1 – #${topThird}): Konsentrasi tinggi (>5%). Bahan-bahan dasar/utama. Efek komedogenik, iritan, dan terapeutik PENUH.
 - ZONA MENENGAH (Posisi #${topThird + 1} – #${midThird}): Konsentrasi menengah (1-5%). Efek bahan signifikan tapi tidak dominan.
 - ZONA RENDAH (Posisi #${midThird + 1} – #${totalIngredientsCount}): Kemungkinan konsentrasi <1%. Efek negatif bahan (komedogenik, iritan) SANGAT BERKURANG di zona ini.
-GARIS BATAS 1% MUTLAK (THE 1% LINE):
-Pewarna (CI...), Pengawet (Phenoxyethanol, Parabens), Pengental (Carbomer, Xanthan Gum), dan Pewangi (Fragrance/Parfum) HAMPIR PASTI berada di konsentrasi ≤1% secara global. Posisi mereka (dan SEMUA BAHAN setelahnya) adalah penanda mutlak konsentrasi rendah, meskipun daftarnya sangat pendek (misal hanya 5 bahan).
+GARIS BATAS 1% MUTLAK (THE 1% LINE — SINKRON ENGINE V6.1):
+${
+  engineResult.inciPositionSummary?.onePercentLineIndex
+    ? `Engine mendeteksi Garis Batas 1% dimulai pada posisi #${engineResult.inciPositionSummary.onePercentLineIndex} (${engineResult.inciPositionSummary.onePercentMarkerName}). Semua bahan berlabel [BELOW_1_PERCENT] berada di estimasi ≤1%.`
+    : `Pewarna sintetik (CI...), Pengawet ≤1% (Phenoxyethanol, Parabens), Pengental (Carbomer, Xanthan Gum), Chelator (EDTA), dan Pewangi (Fragrance/Parfum) hampir pasti berada di konsentrasi ≤1%.`
+}
+PENGECUALIAN ILMIAH WAJIB: Bahan berlabel [Potent<1%] (Retinol/Retinoid, Peptides, Ceramide, Madecassoside, Allantoin, Bisabolol, Adenosine, Hyaluronic Acid), Alergen Kontak EU 2023/1545 (aktif sejak 0,001%), dan seluruh aturan HARD_GATE TETAP aktif/berisiko penuh meskipun berada di bawah Garis Batas 1%!
 
 ATURAN 3B — EVALUASI PENALTI BERBASIS DOSE-RESPONSE (WAJIB):
 Jika bahan memiliki section [AMBANG KONSENTRASI & DOSE-RESPONSE] di Analisis Mendalam-nya, GUNAKAN data tersebut untuk mengevaluasi apakah penalti engine masih relevan berdasarkan estimasi konsentrasi dari posisi INCI.

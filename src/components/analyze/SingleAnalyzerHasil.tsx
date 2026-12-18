@@ -14,11 +14,27 @@ import {
   type UvFilterSummary,
 } from "./ClinicalEvidencePanels";
 
+export interface InciPositionSummary {
+  totalIngredients: number;
+  onePercentLineIndex: number | null;
+  onePercentMarkerName: string | null;
+  zoneCounts: {
+    dominant: number;
+    mid: number;
+    low: number;
+    belowOnePercent: number;
+  };
+}
+
 // --- TIPE DATA EXPORT ---
 export interface IngredientDb {
   name: string;
   canonicalName?: string;
   positionIndex?: number;
+  inciZone?: "DOMINANT" | "MID" | "LOW" | "BELOW_1_PERCENT";
+  positionWeight?: number;
+  isLowDosePotent?: boolean;
+  isOnePercentMarker?: boolean;
   type: string;
   functionalCategory: string;
   benefits: string;
@@ -60,6 +76,7 @@ export interface EngineResult {
   allergenSummary?: AllergenSummary;
   redFlagReferral?: RedFlagReferral;
   activeProfileSummary?: ActiveProfileSummary;
+  inciPositionSummary?: InciPositionSummary;
 }
 
 export interface AiAnalysis {

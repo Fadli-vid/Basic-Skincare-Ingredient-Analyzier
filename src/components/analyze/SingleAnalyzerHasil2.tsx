@@ -13,6 +13,12 @@ import {
 // --- TIPE DATA EXPORT ---
 export interface IngredientDb {
   name: string;
+  canonicalName?: string;
+  positionIndex?: number;
+  inciZone?: "DOMINANT" | "MID" | "LOW" | "BELOW_1_PERCENT";
+  positionWeight?: number;
+  isLowDosePotent?: boolean;
+  isOnePercentMarker?: boolean;
   aliases?: string | null;
   type: string;
   functionalCategory: string;
@@ -46,6 +52,17 @@ export interface EngineResult {
   focusIngredientsMap?: Record<string, string[]>;
   citations?: CitationEntry[];
   activeProfileSummary?: ActiveProfileSummary;
+  inciPositionSummary?: {
+    totalIngredients: number;
+    onePercentLineIndex: number | null;
+    onePercentMarkerName: string | null;
+    zoneCounts: {
+      dominant: number;
+      mid: number;
+      low: number;
+      belowOnePercent: number;
+    };
+  };
 }
 
 export interface AiAnalysis {
@@ -378,9 +395,37 @@ export default function SingleAnalyzerHasil2({
                     Sinonim: {activeIngredient.aliases.split(/[,;]/).map(a => a.trim()).join(', ')}
                   </p>
                 )}
-                <span className="text-[10px] font-black uppercase tracking-wider px-2 py-0.5 bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 rounded-md border border-slate-200 dark:border-slate-700 mt-1 inline-block">
-                  {activeIngredient.functionalCategory.replace(/_/g, ' ')}
-                </span>
+                <div className="flex flex-wrap items-center gap-1.5 mt-1.5">
+                  <span className="text-[10px] font-black uppercase tracking-wider px-2 py-0.5 bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 rounded-md border border-slate-200 dark:border-slate-700 inline-block">
+                    {activeIngredient.functionalCategory.replace(/_/g, ' ')}
+                  </span>
+                  {activeIngredient.positionIndex && (
+                    <span className="text-[10px] font-bold px-2 py-0.5 rounded-md border bg-teal-50 dark:bg-teal-950/40 text-teal-700 dark:text-teal-300 border-teal-200 dark:border-teal-800 inline-block">
+                      #{activeIngredient.positionIndex}
+                      {result.engineResult.inciPositionSummary?.totalIngredients
+                        ? `/${result.engineResult.inciPositionSummary.totalIngredients}`
+                        : ""}{" "}
+                      ·{" "}
+                      {activeIngredient.inciZone === "DOMINANT"
+                        ? "Dominan (>5%)"
+                        : activeIngredient.inciZone === "MID"
+                          ? "Menengah (1–5%)"
+                          : activeIngredient.inciZone === "BELOW_1_PERCENT"
+                            ? "Bawah Garis 1%"
+                            : "Zona Rendah"}
+                    </span>
+                  )}
+                  {activeIngredient.isLowDosePotent && (
+                    <span className="text-[10px] font-bold px-2 py-0.5 rounded-md border bg-indigo-50 dark:bg-indigo-950/40 text-indigo-700 dark:text-indigo-300 border-indigo-200 dark:border-indigo-800 inline-block">
+                      ⚡ Aktif Dosis Rendah (&lt;1%)
+                    </span>
+                  )}
+                  {activeIngredient.isOnePercentMarker && (
+                    <span className="text-[10px] font-bold px-2 py-0.5 rounded-md border bg-amber-50 dark:bg-amber-950/40 text-amber-700 dark:text-amber-300 border-amber-200 dark:border-amber-800 inline-block">
+                      📏 Penanda ≤1%
+                    </span>
+                  )}
+                </div>
               </div>
               <button onClick={closeModal} className="w-8 h-8 flex items-center justify-center bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400 hover:bg-slate-200 dark:hover:bg-slate-700 rounded-full transition-colors font-bold">
                 ✕
@@ -594,14 +639,51 @@ export default function SingleAnalyzerHasil2({
           transition={{ duration: 0.5, ease: "easeOut" }}
           className="bg-slate-50 dark:bg-slate-900 p-4 sm:p-6 md:p-8 rounded-[1.5rem] sm:rounded-[2rem] border border-slate-200 dark:border-slate-700"
         >
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-4">
             <h3 className="text-base font-black text-slate-800 dark:text-slate-100 flex items-center gap-2">
-              Bahan Terdeteksi Sistem <span className="text-[10px] font-medium text-slate-400 dark:text-slate-500 bg-white dark:bg-slate-800 px-2 py-1 rounded border border-slate-200 dark:border-slate-700 hidden sm:inline-block">Klik bahan untuk detail</span>
+              Bahan Terdeteksi Sistem <span className="text-[10px] font-medium text-slate-400 dark:text-slate-500 bg-white dark:bg-slate-800 px-2 py-1 rounded border border-slate-200 dark:border-slate-700 hidden sm:inline-block">Klik bahan untuk detail &amp; posisi INCI</span>
             </h3>
             <span className="bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 font-bold text-xs px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 shadow-sm">
               Total: {sortedDetectedIngredients.length + result.engineResult.unknownIngredients.length} Bahan
             </span>
           </div>
+
+          {/* Ringkasan Posisi INCI & Garis Batas 1% (V6.1) */}
+          {result.engineResult.inciPositionSummary && (
+            <div className="mb-5 p-3 rounded-xl bg-white/80 dark:bg-slate-800/60 border border-slate-200/80 dark:border-slate-700/70 flex flex-wrap items-center gap-2 text-[11px]">
+              {result.engineResult.inciPositionSummary.onePercentLineIndex ? (
+                <span className="font-bold text-teal-700 dark:text-teal-300 flex items-center gap-1">
+                  <span>📏</span>
+                  <span>
+                    Garis Batas 1% terdeteksi mulai #{result.engineResult.inciPositionSummary.onePercentLineIndex} ({result.engineResult.inciPositionSummary.onePercentMarkerName})
+                  </span>
+                </span>
+              ) : (
+                <span className="font-bold text-slate-600 dark:text-slate-300 flex items-center gap-1">
+                  <span>📊</span>
+                  <span>Distribusi Urutan Konsentrasi INCI:</span>
+                </span>
+              )}
+              <div className="flex flex-wrap items-center gap-1.5 sm:ml-auto text-[10px] font-bold">
+                <span className="px-2 py-0.5 rounded-md bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 border border-emerald-200/70 dark:border-emerald-800/60">
+                  Dominan: {result.engineResult.inciPositionSummary.zoneCounts.dominant}
+                </span>
+                <span className="px-2 py-0.5 rounded-md bg-sky-50 dark:bg-sky-950/40 text-sky-700 dark:text-sky-300 border border-sky-200/70 dark:border-sky-800/60">
+                  Menengah: {result.engineResult.inciPositionSummary.zoneCounts.mid}
+                </span>
+                {result.engineResult.inciPositionSummary.zoneCounts.low > 0 && (
+                  <span className="px-2 py-0.5 rounded-md bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-700">
+                    Rendah: {result.engineResult.inciPositionSummary.zoneCounts.low}
+                  </span>
+                )}
+                {result.engineResult.inciPositionSummary.zoneCounts.belowOnePercent > 0 && (
+                  <span className="px-2 py-0.5 rounded-md bg-amber-50 dark:bg-amber-950/40 text-amber-700 dark:text-amber-300 border border-amber-200/70 dark:border-amber-800/60">
+                    ≤1%: {result.engineResult.inciPositionSummary.zoneCounts.belowOnePercent}
+                  </span>
+                )}
+              </div>
+            </div>
+          )}
 
           <div className="flex flex-wrap gap-2.5">
             {sortedDetectedIngredients.map((ing, idx) => {

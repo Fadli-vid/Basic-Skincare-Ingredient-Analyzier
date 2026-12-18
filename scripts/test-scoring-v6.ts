@@ -317,6 +317,128 @@ const MOCK_DICTIONARY: IngredientDb[] = [
     blacklistReason: null,
     blacklistPenalty: null,
   },
+  {
+    name: "Coconut Oil",
+    aliases: "Cocos Nucifera Oil",
+    type: "BASIC",
+    functionalCategory: "PELEMBAP_OKLUSIF",
+    benefits: "Minyak oklusif berat",
+    comedogenicRating: 4,
+    safeForPregnancy: true,
+    safeForSensitive: true,
+    goodForSkinTypes: "Kering",
+    targetFocus: "Memperbaiki Skin Barrier & Hidrasi",
+    isKeyActive: false,
+    strengthLevel: 1,
+    blacklistedSkinTypes: null,
+    blacklistReason: null,
+    blacklistPenalty: null,
+  },
+  {
+    name: "Phenoxyethanol",
+    aliases: null,
+    type: "BASIC",
+    functionalCategory: "UMUM",
+    benefits: "Pengawet ≤1%",
+    comedogenicRating: 0,
+    safeForPregnancy: true,
+    safeForSensitive: true,
+    goodForSkinTypes: "Normal,Kering,Berminyak,Kombinasi",
+    targetFocus: null,
+    isKeyActive: false,
+    isOnePercentMarker: true,
+    strengthLevel: 1,
+    blacklistedSkinTypes: null,
+    blacklistReason: null,
+    blacklistPenalty: null,
+  },
+  {
+    name: "Butylene Glycol",
+    aliases: null,
+    type: "BASIC",
+    functionalCategory: "PELEMBAP_HUMEKTAN",
+    benefits: "Pelarut & humektan ringan",
+    comedogenicRating: 0,
+    safeForPregnancy: true,
+    safeForSensitive: true,
+    goodForSkinTypes: "Normal,Kering,Berminyak,Kombinasi",
+    targetFocus: null,
+    isKeyActive: false,
+    strengthLevel: 1,
+    blacklistedSkinTypes: null,
+    blacklistReason: null,
+    blacklistPenalty: null,
+  },
+  {
+    name: "Propanediol",
+    aliases: null,
+    type: "BASIC",
+    functionalCategory: "PELEMBAP_HUMEKTAN",
+    benefits: "Pelarut ringan",
+    comedogenicRating: 0,
+    safeForPregnancy: true,
+    safeForSensitive: true,
+    goodForSkinTypes: "Normal,Kering,Berminyak,Kombinasi",
+    targetFocus: null,
+    isKeyActive: false,
+    strengthLevel: 1,
+    blacklistedSkinTypes: null,
+    blacklistReason: null,
+    blacklistPenalty: null,
+  },
+  {
+    name: "Pentylene Glycol",
+    aliases: null,
+    type: "BASIC",
+    functionalCategory: "PELEMBAP_HUMEKTAN",
+    benefits: "Humektan",
+    comedogenicRating: 0,
+    safeForPregnancy: true,
+    safeForSensitive: true,
+    goodForSkinTypes: "Normal,Kering,Berminyak,Kombinasi",
+    targetFocus: null,
+    isKeyActive: false,
+    strengthLevel: 1,
+    blacklistedSkinTypes: null,
+    blacklistReason: null,
+    blacklistPenalty: null,
+  },
+  {
+    name: "Fragrance",
+    aliases: "Parfum",
+    type: "BASIC",
+    functionalCategory: "UMUM",
+    benefits: "Pewangi",
+    comedogenicRating: 0,
+    safeForPregnancy: true,
+    safeForSensitive: false,
+    goodForSkinTypes: "Normal",
+    targetFocus: null,
+    isKeyActive: false,
+    isOnePercentMarker: true,
+    strengthLevel: 1,
+    blacklistedSkinTypes: null,
+    blacklistReason: null,
+    blacklistPenalty: null,
+  },
+  {
+    name: "Cucumber Extract",
+    aliases: null,
+    type: "BASIC",
+    functionalCategory: "UMUM",
+    benefits: "Ekstrak penyegar non-potent",
+    comedogenicRating: 0,
+    safeForPregnancy: true,
+    safeForSensitive: true,
+    goodForSkinTypes: "Normal,Kering,Berminyak,Kombinasi",
+    targetFocus: "Menenangkan Kemerahan (Soothing)",
+    isKeyActive: false,
+    isLowDosePotent: false,
+    strengthLevel: 1,
+    blacklistedSkinTypes: null,
+    blacklistReason: null,
+    blacklistPenalty: null,
+  },
 ];
 
 const BASE_ADULT: UserProfile = {
@@ -595,7 +717,158 @@ async function runTests() {
     assert.ok(fwUv.matchFlags.some((f) => f.message.includes("Filter UV di Pembersih Wajah")));
   });
 
-  console.log(`\n🎉 Semua ${passed} kelompok uji klinis V6 LULUS 100%!`);
+  // 10. Pembobotan Posisi INCI & Garis Batas 1% (Komedo & Oklusif Berat: Dominan vs <1%)
+  test("10. Pembobotan Posisi INCI (Coconut Oil di #2 Dominan vs #8 Bawah Garis 1%)", () => {
+    const oilyAcneProfile: UserProfile = {
+      ...BASE_ADULT,
+      skinType: "Berminyak",
+      severity: "PARAH",
+      primaryFocus: "Memperbaiki Skin Barrier & Hidrasi",
+    };
+
+    const dominantRes = runScoringEngine(
+      oilyAcneProfile,
+      {
+        productName: "Heavy Coconut Cream",
+        productType: "MOISTURIZER",
+        ingredientsRaw:
+          "Water, Coconut Oil, Glycerin, Butylene Glycol, Propanediol, Pentylene Glycol, Phenoxyethanol, Niacinamide",
+      },
+      MOCK_DICTIONARY,
+      bundle
+    );
+
+    const belowOnePctRes = runScoringEngine(
+      oilyAcneProfile,
+      {
+        productName: "Light Gel with Trace Coconut Oil",
+        productType: "MOISTURIZER",
+        ingredientsRaw:
+          "Water, Glycerin, Butylene Glycol, Propanediol, Pentylene Glycol, Niacinamide, Phenoxyethanol, Coconut Oil",
+      },
+      MOCK_DICTIONARY,
+      bundle
+    );
+
+    assert.equal(belowOnePctRes.inciPositionSummary?.onePercentLineIndex, 7);
+    const cocoDom = dominantRes.detectedIngredients.find((i) => i.canonicalName === "Coconut Oil");
+    const cocoLow = belowOnePctRes.detectedIngredients.find((i) => i.canonicalName === "Coconut Oil");
+    assert.equal(cocoDom?.inciZone, "DOMINANT");
+    assert.equal(cocoLow?.inciZone, "BELOW_1_PERCENT");
+    assert.ok(
+      belowOnePctRes.matchScore > dominantRes.matchScore,
+      `Coconut Oil di bawah 1% (${belowOnePctRes.matchScore}) harus berskor lebih tinggi dari posisi #2 (${dominantRes.matchScore})`
+    );
+    assert.ok(
+      belowOnePctRes.matchFlags.some((f) => f.message.includes("Garis Batas 1%")),
+      "Flag harus mencantumkan catatan Garis Batas 1% secara transparan"
+    );
+  });
+
+  // 11. Kebal Posisi: HARD_GATE & Alergen EU tetap mutlak meski di bawah Garis 1%!
+  test("11. Kebal Posisi: Hydroquinone, MCI/MI leave-on, & Alergen EU di bawah 1% tetap diblokir penuh", () => {
+    const hqBelow = runScoringEngine(
+      BASE_ADULT,
+      {
+        productName: "Trace HQ Cream",
+        productType: "MOISTURIZER",
+        ingredientsRaw:
+          "Water, Glycerin, Butylene Glycol, Propanediol, Pentylene Glycol, Phenoxyethanol, Hydroquinone",
+      },
+      MOCK_DICTIONARY,
+      bundle
+    );
+    assert.equal(hqBelow.safetyScore, 0, "Hydroquinone di bawah 1% WAJIB tetap safetyScore = 0");
+
+    const mciBelow = runScoringEngine(
+      BASE_ADULT,
+      {
+        productName: "Trace MI Cream",
+        productType: "MOISTURIZER",
+        ingredientsRaw:
+          "Water, Glycerin, Butylene Glycol, Propanediol, Pentylene Glycol, Phenoxyethanol, Methylisothiazolinone",
+      },
+      MOCK_DICTIONARY,
+      bundle
+    );
+    assert.ok(
+      mciBelow.regulatoryAlerts?.some((a) => a.category === "BPOM_RINSE_OFF_VIOLATION"),
+      "MCI/MI leave-on di bawah 1% WAJIB tetap melanggar HARD_GATE"
+    );
+    assert.ok(mciBelow.safetyScore <= 40);
+
+    const fragAllergyBelow = runScoringEngine(
+      { ...BASE_ADULT, allergies: "Fragrance" },
+      {
+        productName: "Trace Frag Gel",
+        productType: "MOISTURIZER",
+        ingredientsRaw:
+          "Water, Glycerin, Butylene Glycol, Propanediol, Pentylene Glycol, Phenoxyethanol, Fragrance",
+      },
+      MOCK_DICTIONARY,
+      bundle
+    );
+    assert.equal(fragAllergyBelow.safetyScore, 0, "Alergi Fragrance di bawah 1% WAJIB tetap -100");
+  });
+
+  // 12. Pengecualian isLowDosePotent (Retinol <1% tetap aktif penuh, sedangkan ekstrak biasa <1% diturunkan bobot fokusnya)
+  test("12. isLowDosePotent (Retinol <1% tetap penuh) vs Non-Potent <1% (tidak mendominasi fokus)", () => {
+    const retPregnantBelow = runScoringEngine(
+      { ...BASE_ADULT, isPregnantOrNursing: true, pregnancyStatus: "PREGNANT" },
+      {
+        productName: "Retinol Serum",
+        productType: "MOISTURIZER",
+        ingredientsRaw:
+          "Water, Glycerin, Butylene Glycol, Propanediol, Pentylene Glycol, Phenoxyethanol, Retinol",
+      },
+      MOCK_DICTIONARY,
+      bundle
+    );
+    const retItem = retPregnantBelow.detectedIngredients.find((i) => i.canonicalName === "Retinol");
+    assert.equal(retItem?.inciZone, "BELOW_1_PERCENT");
+    assert.equal(retItem?.isLowDosePotent, true);
+    assert.equal(retPregnantBelow.safetyScore, 0, "Retinol <1% saat hamil WAJIB tetap safetyScore = 0");
+
+    // Fokus: Niacinamide di dominan vs Cucumber Extract (non-potent) di bawah 1% -> fokus utama tetap Niacinamide, Cucumber tidak jadi fokus sekunder!
+    const focusRes = runScoringEngine(
+      BASE_ADULT,
+      {
+        productName: "Brightening Gel",
+        productType: "MOISTURIZER",
+        ingredientsRaw:
+          "Water, Glycerin, Niacinamide, Butylene Glycol, Propanediol, Phenoxyethanol, Cucumber Extract, Retinol",
+      },
+      MOCK_DICTIONARY,
+      bundle
+    );
+    assert.ok(
+      !focusRes.secondaryProductFocuses?.includes("Menenangkan Kemerahan (Soothing)"),
+      "Ekstrak non-potent di bawah 1% tidak boleh menjadi fokus sekunder"
+    );
+    assert.ok(
+      focusRes.secondaryProductFocuses?.includes("Mengencangkan & Menyamarkan Garis Halus") ||
+        focusRes.primaryProductFocus === "Mengencangkan & Menyamarkan Garis Halus",
+      "Retinol (isLowDosePotent) di bawah 1% harus tetap dihitung penuh dalam fokus produk"
+    );
+  });
+
+  // 13. Short Formula Guard (<=5 bahan tanpa marker 1% tidak turun ke LOW)
+  test("13. Short Formula Guard (4 bahan tanpa marker 1% tetap DOMINANT/MID)", () => {
+    const shortRes = runScoringEngine(
+      BASE_ADULT,
+      {
+        productName: "Minimalist Oil",
+        productType: "MOISTURIZER",
+        ingredientsRaw: "Water, Glycerin, Niacinamide, Coconut Oil",
+      },
+      MOCK_DICTIONARY,
+      bundle
+    );
+    const coco = shortRes.detectedIngredients.find((i) => i.canonicalName === "Coconut Oil");
+    assert.equal(coco?.inciZone, "MID", "Formula 4 bahan tanpa marker 1% tidak boleh diturunkan ke LOW");
+  });
+
+  console.log(`\n🎉 Semua ${passed} kelompok uji klinis V6.1 LULUS 100%!`);
   await prisma.$disconnect();
 }
 

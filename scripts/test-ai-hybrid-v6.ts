@@ -126,10 +126,16 @@ async function runTests() {
   );
   assert.ok(
     v6Profile.includes("Eksim / Dermatitis Atopik / Rosacea: YA") &&
-      v6Profile.includes("Obat Jerawat Resep Dokter: YA"),
-    "Profil 10 parameter harus muncul utuh di prompt AI"
+      v6Profile.includes("Obat Jerawat Resep Dokter: YA") &&
+      v6Profile.includes("Peta Konsentrasi INCI"),
+    "Profil 10 parameter & peta posisi INCI harus muncul utuh di prompt AI"
   );
-  console.log("✅ [PASS] 1. Token Budget Benchmark & 10-Parameter Profile Context");
+  assert.ok(
+    v6Tiered.contextText.includes("|DOMINANT") &&
+      v6Tiered.contextText.includes("|BELOW_1_PERCENT"),
+    "Context AI Hybrid harus membawa label zona INCI yang sinkron dengan Engine V6.1"
+  );
+  console.log("✅ [PASS] 1. Token Budget Benchmark, 10-Parameter Profile, & Sinkronisasi Zona INCI");
 
   // =========================================================================
   // 2. CANONICAL NAME LOOKUP UNTUK BAHAN BERALIAS ("Water", "Vitamin B3")

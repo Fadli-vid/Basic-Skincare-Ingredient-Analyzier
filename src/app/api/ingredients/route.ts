@@ -3,6 +3,11 @@ import { NextResponse } from "next/server";
 import { IngredientType, Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { linkIngredientToExistingProducts } from "@/lib/ingredientMatcher";
+import { invalidateIngredientDictionaryCache } from "@/lib/ingredientDictionaryCache";
+import {
+  isPotentAtLowDose,
+  isStrictOnePercentMarker,
+} from "@/lib/clinicalEvidence/inciPositionModel";
 
 // BARIS AJAIB: Memaksa Next.js selalu mengambil data terbaru dari database (Anti-Cache)
 export const dynamic = "force-dynamic"; 
@@ -171,11 +176,12 @@ export async function POST(req: Request) {
   try {
     const body = await req.json();
     
-    // Menangkap variabel baru dari form Admin (TERMASUK aiContext)
+    // Menangkap variabel baru dari form Admin (TERMASUK aiContext & flag posisi INCI)
     const { 
       name, aliases, type, functionalCategory, benefits, warnings, comedogenicRating, 
       safeForPregnancy, safeForSensitive, 
-      isKeyActive, strengthLevel, blacklistedSkinTypes, blacklistReason, targetFocus, blacklistPenalty,
+      isKeyActive, isLowDosePotent, isOnePercentMarker,
+      strengthLevel, blacklistedSkinTypes, blacklistReason, targetFocus, blacklistPenalty,
       aiContext // <-- VARIABEL BARU
     } = body;
 
@@ -184,10 +190,20 @@ export async function POST(req: Request) {
       return NextResponse.json({ message: "Nama bahan tidak boleh kosong." }, { status: 400 });
     }
 
+    const cleanName = name.toLowerCase().trim();
+    const resolvedLowDosePotent =
+      typeof isLowDosePotent === "boolean"
+        ? isLowDosePotent
+        : isPotentAtLowDose(cleanName, false);
+    const resolvedOnePercentMarker =
+      typeof isOnePercentMarker === "boolean"
+        ? isOnePercentMarker
+        : isStrictOnePercentMarker(cleanName, false);
+
     // Proses pembuatan data di Prisma dengan kolom baru
     const newIngredient = await prisma.ingredientDictionary.create({
       data: {
-        name: name.toLowerCase().trim(),
+        name: cleanName,
         aliases: aliases ? aliases.toLowerCase().trim() : null,
         type: type || "BASIC",
         functionalCategory: functionalCategory || "UMUM",
@@ -197,8 +213,10 @@ export async function POST(req: Request) {
         safeForPregnancy: Boolean(safeForPregnancy),
         safeForSensitive: Boolean(safeForSensitive),
         
-        // --- DATA ARSITEKTUR V3 ---
+        // --- DATA ARSITEKTUR V3 & V6.1 (POSISI INCI) ---
         isKeyActive: Boolean(isKeyActive),
+        isLowDosePotent: resolvedLowDosePotent,
+        isOnePercentMarker: resolvedOnePercentMarker,
         strengthLevel: Number(strengthLevel) || 1,
         blacklistedSkinTypes: blacklistedSkinTypes || null,
         blacklistReason: blacklistReason || null,
@@ -216,7 +234,8 @@ export async function POST(req: Request) {
       console.error("[Auto-Link Bahan Baru] Gagal menautkan ke produk eksisting:", linkError);
     }
 
-    // Bersihkan seluruh cache AI-Hybrid karena kamus bahan berubah
+    // Bersihkan cache kamus bahan (memori) & cache AI-Hybrid karena kamus bahan berubah
+    invalidateIngredientDictionaryCache();
     await prisma.aiHybridCache.deleteMany({});
     console.log("[Invalidasi Cache] Seluruh cache AI-Hybrid dikosongkan karena penambahan bahan baru.");
 

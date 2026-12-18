@@ -14,7 +14,7 @@ import {
   type UserProfile,
 } from "@/app/api/analyze/perhitunganlogic/scoringEngine";
 
-export const AI_HYBRID_PROMPT_VERSION = "v6.0-evidence";
+export const AI_HYBRID_PROMPT_VERSION = "v6.1-inci-position";
 
 export const FOCUS_CATEGORIES = [
   "Mencerahkan & Bekas Jerawat",
@@ -333,10 +333,13 @@ export function buildTieredIngredientContext(
         ing.comedogenicRating >= 2 ||
         !ing.safeForSensitive);
 
+    const zoneTag = ing.inciZone ? `|${ing.inciZone}` : "";
+    const potentTag = ing.isLowDosePotent ? "|Potent<1%" : "";
+
     if (!isTier1 && !isTier2) {
       compactBasicCount++;
       const shortBenefit = truncateWords(ing.benefits || "Eksipien dasar", 12);
-      return `- [#${pos}] ${ing.name} [BASIC | ${ing.functionalCategory} | Comedo ${ing.comedogenicRating}/5 | Aman] — ${shortBenefit}`;
+      return `- [#${pos}${zoneTag}] ${ing.name} [BASIC | ${ing.functionalCategory} | Comedo ${ing.comedogenicRating}/5 | Aman] — ${shortBenefit}`;
     }
 
     priorityCount++;
@@ -347,7 +350,7 @@ export function buildTieredIngredientContext(
       : "Tidak ada";
     const wordBudget = isTier1 ? maxTier1ContextWords : 60;
 
-    let block = `- [#${pos}] ${ing.name} [${ing.type} | ${ing.functionalCategory} | Comedo ${ing.comedogenicRating}/5 | KeyActive:${ing.isKeyActive ? "Ya" : "Tidak"} | AmanHamil:${safePreg ? "Ya" : "Tidak"} | AmanSensitif:${safeSens ? "Ya" : "Tidak"} | Blacklist:${blacklistStr}]\n`;
+    let block = `- [#${pos}${zoneTag}${potentTag}] ${ing.name} [${ing.type} | ${ing.functionalCategory} | Comedo ${ing.comedogenicRating}/5 | KeyActive:${ing.isKeyActive ? "Ya" : "Tidak"} | AmanHamil:${safePreg ? "Ya" : "Tidak"} | AmanSensitif:${safeSens ? "Ya" : "Tidak"} | Blacklist:${blacklistStr}]\n`;
     block += `  Manfaat: ${truncateWords(ing.benefits || "-", 28)}`;
     if (aiCtx) {
       block += `\n  Catatan Lab: ${truncateWords(aiCtx, wordBudget)}`;
@@ -478,6 +481,16 @@ export function buildProfileAndFindingsPromptSection(
     `- Fokus Perawatan: ${(summary?.primaryFocuses?.length ? summary.primaryFocuses.join(", ") : profile.primaryFocus) || "Tidak ditentukan"}`,
     `- Alergi Tercatat: ${profile.allergies || "Tidak ada"}`,
   ];
+
+  if (engineResult.inciPositionSummary) {
+    const posSum = engineResult.inciPositionSummary;
+    const lineInfo = posSum.onePercentLineIndex
+      ? `Garis Batas 1% terdeteksi di #${posSum.onePercentLineIndex} (${posSum.onePercentMarkerName})`
+      : "Tidak terdeteksi penanda mutlak 1% (pakai estimasi zona sepertiga)";
+    lines.push(
+      `- Peta Konsentrasi INCI (${posSum.totalIngredients} bahan): ${lineInfo} | Dominan: ${posSum.zoneCounts.dominant}, Menengah: ${posSum.zoneCounts.mid}, Rendah: ${posSum.zoneCounts.low}, <=1%: ${posSum.zoneCounts.belowOnePercent}. (Bahan berlabel Potent<1%, Alergen EU, & HARD_GATE tetap berefek penuh meski di <=1%).`
+    );
+  }
 
   if (engineResult.regulatoryAlerts && engineResult.regulatoryAlerts.length > 0) {
     lines.push(

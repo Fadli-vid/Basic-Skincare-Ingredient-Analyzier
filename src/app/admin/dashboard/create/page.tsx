@@ -51,6 +51,8 @@ export default function CreateIngredientPage() {
     safeForPregnancy: true,
     safeForSensitive: true,
     isKeyActive: false,
+    isLowDosePotent: false,
+    isOnePercentMarker: false,
     strengthLevel: 1,
     blacklistReason: "",
     blacklistPenalty: "",
@@ -173,6 +175,8 @@ export default function CreateIngredientPage() {
         safeForPregnancy: false,
         safeForSensitive: false,
         isKeyActive: false,
+        isLowDosePotent: false,
+        isOnePercentMarker: false,
         strengthLevel: 1,
         blacklistReason: "",
         blacklistPenalty: "",
@@ -299,7 +303,7 @@ export default function CreateIngredientPage() {
           name: "", aliases: "", type: "BASIC", functionalCategory: "UMUM",
           benefits: "", aiContext: "", warnings: "",
           comedogenicRating: 0, safeForPregnancy: true, safeForSensitive: true,
-          isKeyActive: false, strengthLevel: 1, blacklistReason: "", blacklistPenalty: ""
+          isKeyActive: false, isLowDosePotent: false, isOnePercentMarker: false, strengthLevel: 1, blacklistReason: "", blacklistPenalty: ""
         });
         setBlacklistedTypes({ Normal: false, Kering: false, Berminyak: false, Kombinasi: false });
         setFocuses({
@@ -476,8 +480,42 @@ export default function CreateIngredientPage() {
               </div>
               <div className={`flex items-center gap-2 pt-6 ${isToxic ? 'pointer-events-none' : 'cursor-pointer'}`}>
                 <input type="checkbox" id="sens" checked={formData.safeForSensitive} disabled={isToxic} onChange={(e) => setFormData({ ...formData, safeForSensitive: e.target.checked })} className="w-5 h-5 accent-black disabled:cursor-not-allowed" />
-                <label htmlFor="sens" className="text-sm font-bold text-slate-700">Aman Sensitif 🌡️</label>
+                <label htmlFor="sens" className="text-sm font-bold text-slate-700 dark:text-slate-200">Aman Sensitif 🌡️</label>
               </div>
+            </div>
+
+            {/* Parameter Posisi INCI & Garis Batas 1% (V6.1 — Opsional, memiliki fallback otomatis) */}
+            <div className={`grid grid-cols-1 md:grid-cols-2 gap-4 pb-6 border-b border-slate-100 dark:border-slate-700 ${isToxic ? 'opacity-50 pointer-events-none' : ''}`}>
+              <label className="flex items-start gap-3 p-3.5 rounded-xl border border-indigo-200 dark:border-indigo-800/60 bg-indigo-50/60 dark:bg-indigo-950/30 cursor-pointer hover:bg-indigo-50 dark:hover:bg-indigo-950/50 transition-colors">
+                <input
+                  type="checkbox"
+                  checked={formData.isLowDosePotent}
+                  disabled={isToxic}
+                  onChange={(e) => setFormData({ ...formData, isLowDosePotent: e.target.checked })}
+                  className="w-5 h-5 mt-0.5 accent-indigo-600 shrink-0"
+                />
+                <div>
+                  <span className="text-sm font-bold text-indigo-900 dark:text-indigo-200 block">⚡ Aktif Dosis Rendah (&lt;1%)</span>
+                  <span className="text-[11px] font-medium text-indigo-700/80 dark:text-indigo-300/80 leading-snug block mt-0.5">
+                    Tetap efektif/berpengaruh meski di bawah Garis Batas 1% (mis. Retinol, Peptides, Ceramide, Madecassoside, Allantoin, Bisabolol).
+                  </span>
+                </div>
+              </label>
+              <label className="flex items-start gap-3 p-3.5 rounded-xl border border-teal-200 dark:border-teal-800/60 bg-teal-50/60 dark:bg-teal-950/30 cursor-pointer hover:bg-teal-50 dark:hover:bg-teal-950/50 transition-colors">
+                <input
+                  type="checkbox"
+                  checked={formData.isOnePercentMarker}
+                  disabled={isToxic}
+                  onChange={(e) => setFormData({ ...formData, isOnePercentMarker: e.target.checked })}
+                  className="w-5 h-5 mt-0.5 accent-teal-600 shrink-0"
+                />
+                <div>
+                  <span className="text-sm font-bold text-teal-900 dark:text-teal-200 block">📏 Penanda Garis Batas 1% INCI</span>
+                  <span className="text-[11px] font-medium text-teal-700/80 dark:text-teal-300/80 leading-snug block mt-0.5">
+                    Bahan yang secara regulasi/formulasi hampir pasti ≤1% (mis. Phenoxyethanol, Paraben, Carbomer, Xanthan Gum, EDTA, Fragrance).
+                  </span>
+                </div>
+              </label>
             </div>
 
             <div className={`space-y-3 ${isToxic ? 'opacity-50 pointer-events-none' : ''}`}>

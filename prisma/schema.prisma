@@ -185,6 +185,8 @@ model IngredientDictionary {
   safeForSensitive     Boolean            @default(true) 
   
   isKeyActive          Boolean            @default(false)
+  isLowDosePotent      Boolean            @default(false) // Tetap aktif/efektif pada konsentrasi <1% (Retinoid, Peptides, Ceramide, Madecassoside, dll.)
+  isOnePercentMarker   Boolean            @default(false) // Penanda Garis Batas 1% INCI (Phenoxyethanol, Paraben, Carbomer, Xanthan Gum, EDTA, Fragrance, CI sintetik)
   strengthLevel        Int                @default(1)
   blacklistedSkinTypes String?            @db.Text
   blacklistReason      String?            @db.Text

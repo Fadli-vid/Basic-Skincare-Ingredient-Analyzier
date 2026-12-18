@@ -4,6 +4,11 @@ import { prisma } from "@/lib/prisma";
 import { GoogleGenerativeAI } from "@google/generative-ai";
 import { splitAliases } from "@/lib/splitAliases";
 import { linkIngredientToExistingProducts } from "@/lib/ingredientMatcher";
+import { invalidateIngredientDictionaryCache } from "@/lib/ingredientDictionaryCache";
+import {
+  isPotentAtLowDose,
+  isStrictOnePercentMarker,
+} from "@/lib/clinicalEvidence/inciPositionModel";
 import OpenAI from "openai";
 
 export const dynamic = "force-dynamic";
@@ -790,6 +795,7 @@ export async function POST(req: Request) {
                       where: { id: existingEntry.id },
                       data: { aliases: newAliasString },
                     });
+                    invalidateIngredientDictionaryCache();
 
                     try {
                       await linkIngredientToExistingProducts(existingEntry.id);
@@ -946,6 +952,12 @@ export async function POST(req: Request) {
                 functionalCategory: funcCategory as any,
                 strengthLevel: strengthLevel,
                 isKeyActive: isKeyActive,
+                isLowDosePotent:
+                  isPotentAtLowDose(finalName, false) ||
+                  cleanAliases.some((a: string) => isPotentAtLowDose(a, false)),
+                isOnePercentMarker:
+                  isStrictOnePercentMarker(finalName, false) ||
+                  cleanAliases.some((a: string) => isStrictOnePercentMarker(a, false)),
                 benefits: benefitsStr,
                 aiContext: aiContextStr,
                 warnings: warningsStr,
@@ -976,7 +988,8 @@ export async function POST(req: Request) {
                 savedIngredientId = created.id;
               }
 
-              // Auto-link bahan baru/diperbarui ke produk katalog eksisting
+              // Auto-link bahan baru/diperbarui ke produk katalog eksisting & reset cache kamus
+              invalidateIngredientDictionaryCache();
               try {
                 await linkIngredientToExistingProducts(savedIngredientId);
               } catch (linkErr) {
