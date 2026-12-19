@@ -1,4 +1,16 @@
 import { prisma } from "@/lib/prisma";
+import {
+  DEFAULT_INITIAL_POINTS,
+  DEFAULT_DAILY_REFRESH,
+} from "@/lib/creditPolicy";
+
+export {
+  TOPUP_TEMPORARILY_CLOSED,
+  DEFAULT_INITIAL_POINTS,
+  DEFAULT_DAILY_REFRESH,
+  DAILY_REFRESH_MAX_POINTS,
+  computeDailyPointRefresh,
+} from "@/lib/creditPolicy";
 
 export async function getSubscriptionConfig() {
   try {
@@ -14,8 +26,8 @@ export async function getSubscriptionConfig() {
           pointsPro: 100,
           priceProPlus: 30000,
           pointsProPlus: 500,
-          initialPoints: 10,
-          dailyRefresh: 1,
+          initialPoints: DEFAULT_INITIAL_POINTS,
+          dailyRefresh: DEFAULT_DAILY_REFRESH,
           costFast: 1,
           costHybrid: 2,
         }
@@ -32,8 +44,8 @@ export async function getSubscriptionConfig() {
       pointsPro: 100,
       priceProPlus: 30000,
       pointsProPlus: 500,
-      initialPoints: 10,
-      dailyRefresh: 1,
+      initialPoints: DEFAULT_INITIAL_POINTS,
+      dailyRefresh: DEFAULT_DAILY_REFRESH,
       costFast: 1,
       costHybrid: 2,
     };

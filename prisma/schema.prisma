@@ -50,7 +50,7 @@ model User {
   sessions      Session[]
   
   // Saldo Poin & Refresh Harian
-  points           Int                @default(10)
+  points           Int                @default(20)
   lastPointRefresh DateTime           @default(now())
   transactions     PointTransaction[]
   
@@ -377,8 +377,8 @@ model SubscriptionConfig {
   pointsPro     Int      @default(100)
   priceProPlus  Int      @default(30000)
   pointsProPlus Int      @default(500)
-  initialPoints Int      @default(10)
-  dailyRefresh  Int      @default(1)
+  initialPoints Int      @default(20)
+  dailyRefresh  Int      @default(5)
   costFast      Int      @default(1)
   costHybrid    Int      @default(2)
   updatedAt     DateTime @updatedAt

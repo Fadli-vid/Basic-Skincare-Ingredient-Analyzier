@@ -3,7 +3,12 @@ import { NextResponse } from "next/server";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/app/api/auth/[...nextauth]/route";
 import { prisma } from "@/lib/prisma";
-import { getSubscriptionConfig } from "@/lib/config";
+import {
+  getSubscriptionConfig,
+  computeDailyPointRefresh,
+  DAILY_REFRESH_MAX_POINTS,
+  TOPUP_TEMPORARILY_CLOSED,
+} from "@/lib/config";
 
 // ==========================================
 // GET: MENGAMBIL DATA PROFIL PENGGUNA
@@ -32,42 +37,22 @@ export async function GET() {
     const initialPoints = config.initialPoints;
     const dailyRefresh = config.dailyRefresh;
 
-    // --- LAZY DAILY REFRESH LOGIC ---
-    const now = new Date();
-    const lastRefresh = user.lastPointRefresh || now;
+    // --- LAZY DAILY REFRESH LOGIC (WIB 00:00, +5/hari, maks 20) ---
+    const refreshResult = computeDailyPointRefresh({
+      currentPoints: user.points,
+      lastPointRefresh: user.lastPointRefresh,
+      dailyRefresh,
+      initialPoints,
+      maxPoints: DAILY_REFRESH_MAX_POINTS,
+    });
 
-    // Hitung perbedaan hari kalender (berdasarkan pergantian hari pada pukul 24:00/00:00)
-    const d1 = new Date(lastRefresh);
-    d1.setHours(0, 0, 0, 0);
-    const d2 = new Date(now);
-    d2.setHours(0, 0, 0, 0);
-    const diffDays = Math.floor((d2.getTime() - d1.getTime()) / (24 * 60 * 60 * 1000));
-
-    let updatedPoints = user.points ?? initialPoints;
-    let shouldUpdateUser = false;
-    const updateData: { points?: number; lastPointRefresh?: Date } = {};
-
-    if (diffDays > 0) {
-      updatedPoints = (user.points ?? initialPoints) + (diffDays * dailyRefresh);
-      updateData.points = updatedPoints;
-      updateData.lastPointRefresh = now;
-      shouldUpdateUser = true;
-    }
-
-    // Pengaman jika points bernilai null di database (migrasi user lama)
-    if (user.points === null || user.points === undefined) {
-      updateData.points = initialPoints;
-      shouldUpdateUser = true;
-    }
-    if (!user.lastPointRefresh) {
-      updateData.lastPointRefresh = now;
-      shouldUpdateUser = true;
-    }
-
-    if (shouldUpdateUser) {
+    if (refreshResult.shouldUpdate) {
       user = await prisma.user.update({
         where: { id: userId },
-        data: updateData,
+        data: {
+          points: refreshResult.points,
+          lastPointRefresh: refreshResult.lastPointRefresh,
+        },
         include: { profile: true },
       });
     }
@@ -77,6 +62,12 @@ export async function GET() {
     return NextResponse.json({
       profile: user.profile,
       points: user.points ?? initialPoints,
+      creditPolicy: {
+        initialPoints,
+        dailyRefresh,
+        maxDailyPoints: DAILY_REFRESH_MAX_POINTS,
+        topUpClosed: TOPUP_TEMPORARILY_CLOSED,
+      },
     }, { status: 200 });
 
   } catch (error) {

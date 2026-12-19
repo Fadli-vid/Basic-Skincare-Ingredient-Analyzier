@@ -252,7 +252,7 @@ export default function DashboardClient({ displayName, isGuest = false }: Dashbo
                     <button
                       onClick={() => setShowSubscriptionModal(true)}
                       className="px-2.5 sm:px-3.5 py-2 rounded-xl text-xs font-black bg-amber-500/10 border border-amber-500/20 hover:bg-amber-500/20 text-amber-500 flex items-center gap-1 sm:gap-1.5 shadow-sm transition-all btn-press"
-                      title="Top Up Kredit Poin"
+                      title="Info Kredit & Bonus Harian"
                     >
                       <img src="/wallet.png" alt="Poin" className="w-3.5 h-3.5 object-contain" />
                       <span>{points !== null ? `${points}` : "..."}</span>
@@ -316,7 +316,7 @@ export default function DashboardClient({ displayName, isGuest = false }: Dashbo
                                 isDark ? "text-slate-300 hover:bg-slate-700 hover:text-white" : "text-slate-700 hover:bg-slate-100 hover:text-teal-600"
                               }`}
                             >
-                              <span>💳</span> Paket Langganan
+                              <span>💳</span> Info Kredit Poin
                             </button>
 
                             <Link

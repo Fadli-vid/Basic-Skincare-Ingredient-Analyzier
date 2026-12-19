@@ -3,6 +3,12 @@
 
 import { useState, useEffect } from "react";
 import { motion, AnimatePresence } from "framer-motion";
+import {
+  TOPUP_TEMPORARILY_CLOSED,
+  DEFAULT_INITIAL_POINTS,
+  DEFAULT_DAILY_REFRESH,
+  DAILY_REFRESH_MAX_POINTS,
+} from "@/lib/creditPolicy";
 
 interface SubscriptionModalProps {
   isOpen: boolean;
@@ -140,8 +146,24 @@ export default function SubscriptionModal({
 
             {/* Teal Header Card */}
             <div className="bg-[#23b3b2] text-white py-6 sm:py-8 px-4 sm:px-6 rounded-[1.25rem] sm:rounded-[1.5rem] text-center mb-5 sm:mb-6 shadow-sm relative overflow-hidden">
-              <h3 className="text-xl sm:text-2xl md:text-3xl font-extrabold tracking-wide">Top Up Kredit Poin</h3>
-              <p className="text-[10px] sm:text-xs md:text-sm text-white/90 mt-1"> Pilih Paket Kredit Untuk Melanjutkan Analisis Skincare anda!</p>
+              {TOPUP_TEMPORARILY_CLOSED ? (
+                <>
+                  <span className="inline-flex items-center gap-1.5 px-3 py-1 mb-2.5 rounded-full bg-white/20 text-[10px] sm:text-[11px] font-bold tracking-wide uppercase">
+                    🔒 Top Up Ditutup Sementara
+                  </span>
+                  <h3 className="text-xl sm:text-2xl md:text-3xl font-extrabold tracking-wide">
+                    Info Kredit & Bonus Harian
+                  </h3>
+                  <p className="text-[11px] sm:text-xs md:text-sm text-white/90 mt-1">
+                    Pembayaran resmi via payment gateway sedang dalam tahap persiapan.
+                  </p>
+                </>
+              ) : (
+                <>
+                  <h3 className="text-xl sm:text-2xl md:text-3xl font-extrabold tracking-wide">Top Up Kredit Poin</h3>
+                  <p className="text-[10px] sm:text-xs md:text-sm text-white/90 mt-1"> Pilih Paket Kredit Untuk Melanjutkan Analisis Skincare anda!</p>
+                </>
+              )}
             </div>
 
             {/* Balance Info (Left Aligned) */}
@@ -149,13 +171,126 @@ export default function SubscriptionModal({
               <span className={`text-base md:text-lg font-bold ${isDark ? "text-slate-200" : "text-slate-850"}`}>
                 Saldo Kredit Anda:{" "}
                 <span className="text-[#f0a843] font-bold">
-                  {currentPoints !== null ? `${currentPoints.toLocaleString("id-ID")} Poin` : "1,107 Poin"}
+                  {currentPoints !== null ? `${currentPoints.toLocaleString("id-ID")} Poin` : "..."}
                 </span>
               </span>
             </div>
 
-            {/* Success State */}
-            {paymentSuccess ? (
+            {/* Temporary Closed State */}
+            {TOPUP_TEMPORARILY_CLOSED ? (
+              <div className="space-y-5">
+                {/* Temporary Policy Banner */}
+                <div
+                  className={`p-4 sm:p-5 rounded-2xl border text-left ${
+                    isDark
+                      ? "bg-amber-500/10 border-amber-500/25 text-amber-200"
+                      : "bg-amber-50 border-amber-200 text-amber-900"
+                  }`}
+                >
+                  <div className="flex items-start gap-3">
+                    <span className="text-xl leading-none mt-0.5">🚧</span>
+                    <div className="space-y-1">
+                      <p className="text-sm font-extrabold">
+                        Pembelian Kredit Sedang Ditutup Sementara
+                      </p>
+                      <p className={`text-xs leading-relaxed ${isDark ? "text-amber-100/80" : "text-amber-800/90"}`}>
+                        Fitur top up akan segera dibuka kembali setelah integrasi{" "}
+                        <span className="font-bold">payment gateway resmi</span> selesai. Selama masa awal
+                        peluncuran, sistem menerapkan kuota kredit gratis harian untuk menjaga stabilitas kuota API model.
+                      </p>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Daily Credit Policy Tiles */}
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 sm:gap-4">
+                  <div className={`p-4 rounded-2xl border text-center ${cardBg}`}>
+                    <div className="text-2xl font-extrabold text-[#23b3b2]">
+                      {config?.initialPoints ?? DEFAULT_INITIAL_POINTS} Poin
+                    </div>
+                    <div className={`text-xs font-bold mt-1 ${textPrimary}`}>
+                      Kredit Awal
+                    </div>
+                    <p className={`text-[11px] mt-0.5 ${textSecondary}`}>
+                      Otomatis untuk setiap akun baru
+                    </p>
+                  </div>
+
+                  <div className={`p-4 rounded-2xl border text-center ${cardBg}`}>
+                    <div className="text-2xl font-extrabold text-[#f0a843]">
+                      +{config?.dailyRefresh ?? DEFAULT_DAILY_REFRESH} / Hari
+                    </div>
+                    <div className={`text-xs font-bold mt-1 ${textPrimary}`}>
+                      Bonus Harian
+                    </div>
+                    <p className={`text-[11px] mt-0.5 ${textSecondary}`}>
+                      Reset otomatis pukul 00:00 WIB
+                    </p>
+                  </div>
+
+                  <div className={`p-4 rounded-2xl border text-center ${cardBg}`}>
+                    <div className="text-2xl font-extrabold text-emerald-500">
+                      Maks. {DAILY_REFRESH_MAX_POINTS}
+                    </div>
+                    <div className={`text-xs font-bold mt-1 ${textPrimary}`}>
+                      Batas Bonus Harian
+                    </div>
+                    <p className={`text-[11px] mt-0.5 ${textSecondary}`}>
+                      Pengisian berhenti saat saldo mencapai {DAILY_REFRESH_MAX_POINTS}
+                    </p>
+                  </div>
+                </div>
+
+                {/* Daily Bonus Eligibility Bar */}
+                {currentPoints !== null && (
+                  <div
+                    className={`p-4 rounded-2xl border ${
+                      isDark
+                        ? "bg-slate-900/60 border-slate-800"
+                        : "bg-slate-50/90 border-slate-200/80"
+                    }`}
+                  >
+                    <div className="flex items-center justify-between text-xs font-bold mb-2">
+                      <span className={textSecondary}>Status Bonus Harian</span>
+                      <span className={currentPoints < DAILY_REFRESH_MAX_POINTS ? "text-[#23b3b2]" : "text-emerald-500"}>
+                        {currentPoints < DAILY_REFRESH_MAX_POINTS
+                          ? `Aktif (${currentPoints}/${DAILY_REFRESH_MAX_POINTS} Poin)`
+                          : `Batas tercapai (${currentPoints.toLocaleString("id-ID")} Poin)`}
+                      </span>
+                    </div>
+                    <div className={`w-full h-2 rounded-full overflow-hidden ${isDark ? "bg-slate-800" : "bg-slate-200"}`}>
+                      <div
+                        className={`h-full rounded-full transition-all duration-500 ${
+                          currentPoints < DAILY_REFRESH_MAX_POINTS ? "bg-[#23b3b2]" : "bg-emerald-500"
+                        }`}
+                        style={{
+                          width: `${Math.min(100, Math.max(0, (currentPoints / DAILY_REFRESH_MAX_POINTS) * 100))}%`,
+                        }}
+                      />
+                    </div>
+                    <p className={`text-[11px] mt-2 ${textSecondary}`}>
+                      {currentPoints < DAILY_REFRESH_MAX_POINTS
+                        ? `Besok (00:00 WIB) akun Anda otomatis bertambah +${config?.dailyRefresh ?? DEFAULT_DAILY_REFRESH} poin hingga maksimal ${DAILY_REFRESH_MAX_POINTS} poin.`
+                        : `Saldo Anda sudah mencapai/melebihi batas bonus harian (${DAILY_REFRESH_MAX_POINTS} poin). Bonus +${config?.dailyRefresh ?? DEFAULT_DAILY_REFRESH}/hari akan kembali aktif saat saldo di bawah ${DAILY_REFRESH_MAX_POINTS} poin.`}
+                    </p>
+                  </div>
+                )}
+
+                {/* Locked Payment Gateway Footer & Close CTA */}
+                <div className={`pt-4 border-t flex flex-col sm:flex-row items-center justify-between gap-3 ${isDark ? "border-slate-800" : "border-slate-200/80"}`}>
+                  <span className={`text-xs font-semibold flex items-center gap-1.5 ${textSecondary}`}>
+                    <span>💳</span> Payment Gateway Resmi — Segera Hadir
+                  </span>
+                  <button
+                    type="button"
+                    onClick={resetState}
+                    className="w-full sm:w-auto px-7 py-2.5 bg-[#23b3b2] hover:bg-[#1fa0a0] text-white rounded-xl text-sm font-bold shadow-md shadow-[#23b3b2]/20 transition-all"
+                  >
+                    Mengerti
+                  </button>
+                </div>
+              </div>
+            ) : paymentSuccess ? (
               <motion.div
                 initial={{ opacity: 0, y: 10 }}
                 animate={{ opacity: 1, y: 0 }}
@@ -383,7 +518,7 @@ export default function SubscriptionModal({
 
                 {/* Secure Payment Brand Logos */}
                 <div className="flex flex-col items-center mt-6 pt-4 border-t border-slate-100 dark:border-slate-900">
-                  <span className="text-xs font-semibold text-slate-400 mb-2.5">Pembayaran hastt</span>
+                  <span className="text-xs font-semibold text-slate-400 mb-2.5">Pembayaran Aman</span>
                   <div className="flex items-center gap-3">
                     {/* LinkAja */}
                     <div className="bg-white border border-slate-200 rounded-xl p-1.5 shadow-sm w-11 h-8 flex items-center justify-center overflow-hidden">
