@@ -1,0 +1,3185 @@
+{
+  "meta": {
+    "schemaVersion": "2.0.0",
+    "architectureLayer": "LAYER_2_RESOLVED_MASTER_RULEBOOK",
+    "title": "Master Resolved Skincare OTC Rulebook & Conflict Resolution Registry",
+    "description": "Lapisan 2 konsolidasi aturan skincare OTC (FACEWASH, MOISTURIZER, SUNSCREEN) yang menyelesaikan konflik lintas-regulasi, pembaruan hukum, galat internal dokumen, dan pembobotan COI dari 12 file JSON Lapisan 1 (30 dokumen sumber, 341 aturan mentah) tanpa mengubah data bukti asli Lapisan 1.",
+    "generatedDate": "2026-12-16",
+    "activeJurisdictionProfile": "ID_BPOM_PRIMARY_WITH_EU_SCCS_SAFETY_OVERLAY",
+    "layer1ImmutabilityPolicy": "READ_ONLY_AUDIT_TRAIL (12 file JSON Micro-Evidence Cards tidak diubah isinya)",
+    "productScopesSupported": [
+      "FACEWASH",
+      "MOISTURIZER",
+      "SUNSCREEN"
+    ],
+    "pillarsSupported": [
+      "P1_WASHOFF_SURFACTANT",
+      "P2_SENSITIVE_BARRIER",
+      "P3_COMEDO_ACNE",
+      "P4_EXFOLIATION",
+      "P5_PREGNANCY_LACTATION",
+      "P6_AGE",
+      "P7_UV_INCI",
+      "P8_SKIN_TYPE_FOCUS"
+    ],
+    "profileParamsSupported": [
+      "SKIN_TYPE",
+      "SENSITIVE_GENERAL",
+      "BARRIER_CONDITION_ECZEMA_ROSACEA",
+      "ACNE_SEVERITY",
+      "PRIMARY_FOCUS",
+      "ALLERGIES",
+      "PREGNANCY",
+      "LACTATION",
+      "AGE",
+      "PRESCRIPTION_MED"
+    ],
+    "sourceStats": {
+      "layer1Files": 12,
+      "layer1Cards": 30,
+      "layer1RawRules": 341
+    }
+  },
+  "governancePolicy": {
+    "enforcementTiers": [
+      {
+        "tier": "HARD_GATE",
+        "priority": 1,
+        "meaning": "Aturan wajib/pemblokiran deterministik (larangan kosmetik RI, status obat vs kosmetik, batas kadar/pH/usia hukum, larangan leave-on, peringatan label wajib, dan red-flag rujukan dokter).",
+        "allowedSourceCriteria": "HANYA dari dokumen REGULATION atau PRIMARY dengan risiko COI rendah/bebas COI fatal."
+      },
+      {
+        "tier": "SAFETY_WARNING",
+        "priority": 2,
+        "meaning": "Peringatan keamanan berlapis (batas keamanan UE/SCCS yang lebih ketat dari BPOM, 80+ alergen pewangi EU 2023/1545, 14 bahan EAS List A SCCS pada anak, kehati-hatian hamil/laktasi, alergen uji tempel prevalensi tinggi, serta interaksi formulasi/bahan).",
+        "allowedSourceCriteria": "Dari dokumen REGULATION/PRIMARY atau konsensus klinis yang terkonfirmasi sumber primer."
+      },
+      {
+        "tier": "CLINICAL_GUIDANCE",
+        "priority": 3,
+        "meaning": "Panduan edukasi, sinergi buffer, pemilihan vehikulum, klarifikasi miskonsepsi (mis. MUsT sunscreen / paparan retinoid tak sengaja), dan skrining tipe kulit awal. Tidak boleh menimpa HARD_GATE.",
+        "allowedSourceCriteria": "Mencakup dokumen PRIMARY maupun SUPPORTING (termasuk studi ber-COI industri dengan catatan keterbatasan)."
+      }
+    ],
+    "tieBreakerRules": {
+      "legalStatusIndonesia": "Untuk legalitas produk kosmetik beredar di Indonesia (notifikasi NA), BPOM-25-2025 adalah otoritas tertinggi.",
+      "supersededRegulations": "Regulasi mutakhir (BPOM-25-2025, EU-2023-1545, SCCS-NOG-12-2023) otomatis menggantikan angka usang pada naskah induk EU-1223-2009 asli dan tinjauan lama (BOZZO-2011, CIR-SLS-ALERT-1983, klaim HQ GOFF-2025-PED-COSM-P1).",
+      "internalRegulatoryConflict": "Terapkan Precautionary Principle: bila terjadi konflik antar-lampiran dalam 1 regulasi (seperti 2-Chloroacetamide pada BPOM-25-2025), pilih opsi paling ketat (BAN_COSMETIC).",
+      "pregnancyClinicalVsEpidemiology": "Pertahankan PREGNANCY_AVOID pada mesin deterministik bila konsensus klinis menghendaki kehati-hatian, sambil menyuntikkan bukti epidemiologi (REFSUM-2026) ke aiPromptDirective untuk edukasi/reassurance bila paparan sudah terlanjur terjadi.",
+      "coiPenalty": "Dokumen dengan coiRisk HIGH atau CONTRADICTORY_DISCLOSURE dibatasi maksimal pada tier CLINICAL_GUIDANCE dan tidak boleh menjadi sumber tunggal HARD_GATE."
+    }
+  },
+  "sourceRegistry": [
+    {
+      "code": "BPOM-25-2025",
+      "sourceFile": "00_Regulasi_dan_Standar_Utama/02_BPOM_25_2025_persyaratan_teknis_bahan.json",
+      "documentType": "REGULATION",
+      "jurisdiction": "ID",
+      "year": 2025,
+      "evidenceTier": "PRIMARY",
+      "maxAllowedEnforcementTier": "HARD_GATE",
+      "coiRisk": "NONE",
+      "status": "ACTIVE",
+      "supersededBy": [],
+      "technicalNotes": "Otoritas legal primer kosmetik Indonesia. Mengandung konflik internal 2-Chloroacetamide (diselesaikan sebagai BAN_COSMETIC via CR-09) dan galat rujuk silang editorial."
+    },
+    {
+      "code": "EU-2023-1545",
+      "sourceFile": "00_Regulasi_dan_Standar_Utama/01_EU_2023_1545_fragrance_allergens.json",
+      "documentType": "REGULATION",
+      "jurisdiction": "EU",
+      "year": 2023,
+      "evidenceTier": "PRIMARY",
+      "maxAllowedEnforcementTier": "HARD_GATE",
+      "coiRisk": "NONE",
+      "status": "ACTIVE",
+      "supersededBy": [],
+      "technicalNotes": "Otoritas perluasan +56 alergen pewangi/minyak esensial & Methyl Salicylate <6 tahun; masa transisi EU 31 Juli 2026 / 31 Juli 2028."
+    },
+    {
+      "code": "SCCS-NOG-12-2023",
+      "sourceFile": "00_Regulasi_dan_Standar_Utama/04_SCCS_Notes_of_Guidance_12th_Rev.json",
+      "documentType": "REGULATION",
+      "jurisdiction": "EU",
+      "year": 2023,
+      "evidenceTier": "PRIMARY",
+      "maxAllowedEnforcementTier": "HARD_GATE",
+      "coiRisk": "NONE",
+      "status": "ACTIVE",
+      "supersededBy": [],
+      "technicalNotes": "Pedoman evaluasi keamanan ilmiah resmi SCCS (non-mengikat hukum); jangkar utama intact-skin scope, MoS>=100, inhalasi spray/nano, 14 EAS List A, BP-3 exceedance, mikrobiologi EN ISO 17516, dan fisiologi pediatrik."
+    },
+    {
+      "code": "EU-1223-2009",
+      "sourceFile": "00_Regulasi_dan_Standar_Utama/03_EU_1223_2009_cosmetic_products.json",
+      "documentType": "REGULATION",
+      "jurisdiction": "EU",
+      "year": 2009,
+      "evidenceTier": "PRIMARY",
+      "maxAllowedEnforcementTier": "HARD_GATE",
+      "coiRisk": "NONE",
+      "status": "PARTIALLY_SUPERSEDED",
+      "supersededBy": [
+        "BPOM-25-2025",
+        "EU-2023-1545",
+        "SCCS-NOG-12-2023"
+      ],
+      "technicalNotes": "Naskah asli OJ 22.12.2009. Prinsip fondasi (definisi kosmetik, aturan urutan INCI 1%, label (nano), PAO >30 bln, petrolatum DMSO <=3%, nitrosamin amina, CMR) tetap AKTIF; batas lama 26 alergen/MI/formaldehida/paraben/BP-3/tanpa ZnO sudah digantikan."
+    },
+    {
+      "code": "CIR-SLES-2010",
+      "sourceFile": "01_P1_Wash-Off_dan_Surfaktan/micro_evidence_cards_P1_washoff_surfaktan.json",
+      "documentType": "SAFETY_ASSESSMENT",
+      "jurisdiction": "US",
+      "year": 2010,
+      "evidenceTier": "PRIMARY",
+      "maxAllowedEnforcementTier": "SAFETY_WARNING",
+      "coiRisk": "MODERATE",
+      "status": "ACTIVE",
+      "supersededBy": [],
+      "technicalNotes": "Program CIR didanai PCPC; mayoritas uji pada SLES/ALES lalu read-across ke 17 garam lain; aman bila diformulasikan non-iritatif."
+    },
+    {
+      "code": "CIR-APG-2011",
+      "sourceFile": "01_P1_Wash-Off_dan_Surfaktan/micro_evidence_cards_P1_washoff_surfaktan.json",
+      "documentType": "SAFETY_ASSESSMENT",
+      "jurisdiction": "US",
+      "year": 2011,
+      "evidenceTier": "PRIMARY",
+      "maxAllowedEnforcementTier": "SAFETY_WARNING",
+      "coiRisk": "MODERATE",
+      "status": "ACTIVE",
+      "supersededBy": [],
+      "technicalNotes": "Aman bila diformulasikan non-iritatif; mencatat ACD decyl glucoside (termasuk sunscreen Tinosorb M) dan efek penetration enhancer caprylyl glucoside."
+    },
+    {
+      "code": "KIM-CAPB-2024",
+      "sourceFile": "01_P1_Wash-Off_dan_Surfaktan/micro_evidence_cards_P1_washoff_surfaktan.json",
+      "documentType": "SAFETY_ASSESSMENT",
+      "jurisdiction": "GLOBAL",
+      "year": 2024,
+      "evidenceTier": "SUPPORTING",
+      "maxAllowedEnforcementTier": "CLINICAL_GUIDANCE",
+      "coiRisk": "MODERATE",
+      "status": "ACTIVE",
+      "supersededBy": [],
+      "technicalNotes": "Didanai KCII (4/11 penulis dari KnA Consulting); Tabel 11-12 produk semprot mengandung galat aritmetika SED (dieksklusikan)."
+    },
+    {
+      "code": "CIR-SLS-ALERT-1983",
+      "sourceFile": "01_P1_Wash-Off_dan_Surfaktan/micro_evidence_cards_P1_washoff_surfaktan.json",
+      "documentType": "SAFETY_ASSESSMENT",
+      "jurisdiction": "US",
+      "year": null,
+      "evidenceTier": "SUPPORTING",
+      "maxAllowedEnforcementTier": "SAFETY_WARNING",
+      "coiRisk": "UNDISCLOSED",
+      "status": "HISTORICAL_CONTEXT_ONLY",
+      "supersededBy": [
+        "ANANTHAPADMANABHAN-2019",
+        "WARANUCH-2021"
+      ],
+      "technicalNotes": "Lembar 1 halaman tanpa tahun (year: null di Lapisan 1), merujuk laporan 1983; batas iritasi leave-on <=1% tetap relevan sebagai kehati-hatian, tetapi klaim komedogenisitas telinga kelinci diturunkan bobotnya."
+    },
+    {
+      "code": "ANANTHAPADMANABHAN-2019",
+      "sourceFile": "01_P1_Wash-Off_dan_Surfaktan/micro_evidence_cards_P1_washoff_surfaktan.json",
+      "documentType": "NARRATIVE_REVIEW_OR_OTHER",
+      "jurisdiction": "GLOBAL",
+      "year": 2019,
+      "evidenceTier": "SUPPORTING",
+      "maxAllowedEnforcementTier": "CLINICAL_GUIDANCE",
+      "coiRisk": "HIGH",
+      "status": "ACTIVE",
+      "supersededBy": [],
+      "technicalNotes": "Seluruh penulis berafiliasi/konsultan Unilever; mekanisme kimia pH rendah + surfaktan anionik (IEP keratin ~pH 5) sangat bernilai sebagai peringatan formulasi, namun klaim produk tertentu dibatasi."
+    },
+    {
+      "code": "UTER-ESSCA-2026",
+      "sourceFile": "02_P2_Kulit_Sensitif_Barrier_dan_Alergi/micro_evidence_cards_P2_sensitif_barrier_alergi.json",
+      "documentType": "SYSTEMATIC_REVIEW_META",
+      "jurisdiction": "EU",
+      "year": 2026,
+      "evidenceTier": "PRIMARY",
+      "maxAllowedEnforcementTier": "SAFETY_WARNING",
+      "coiRisk": "LOW",
+      "status": "ACTIVE",
+      "supersededBy": [],
+      "technicalNotes": "Surveilans uji tempel Eropa multisenter (n=21.194); rujukan utama prevalensi alergen kontak (pewangi, propolis, MCI/MI, MI, MDBGN, rosin, formaldehida, lanolin, paraben)."
+    },
+    {
+      "code": "IFSI-2017",
+      "sourceFile": "02_P2_Kulit_Sensitif_Barrier_dan_Alergi/micro_evidence_cards_P2_sensitif_barrier_alergi.json",
+      "documentType": "CLINICAL_GUIDELINE",
+      "jurisdiction": "GLOBAL",
+      "year": 2017,
+      "evidenceTier": "SUPPORTING",
+      "maxAllowedEnforcementTier": "CLINICAL_GUIDANCE",
+      "coiRisk": "MODERATE",
+      "status": "ACTIVE",
+      "supersededBy": [],
+      "technicalNotes": "Konsensus Delphi definisi kulit sensitif (100% sepakat); 7/12 anggota memiliki COI industri kosmetik/farmasi; tanpa cut-off alat ukur objektif."
+    },
+    {
+      "code": "SCHACHNER-2020",
+      "sourceFile": "02_P2_Kulit_Sensitif_Barrier_dan_Alergi/micro_evidence_cards_P2_sensitif_barrier_alergi.json",
+      "documentType": "CLINICAL_GUIDELINE",
+      "jurisdiction": "US",
+      "year": 2020,
+      "evidenceTier": "SUPPORTING",
+      "maxAllowedEnforcementTier": "CLINICAL_GUIDANCE",
+      "coiRisk": "HIGH",
+      "status": "ACTIVE",
+      "supersededBy": [],
+      "technicalNotes": "Didanai hibah CeraVe USA, panel kecil (6 dokter), terdapat kontradiksi internal NMF usia 6 bulan (dieksklusikan)."
+    },
+    {
+      "code": "PURNAMAWATI-2017",
+      "sourceFile": "02_P2_Kulit_Sensitif_Barrier_dan_Alergi/micro_evidence_cards_P2_sensitif_barrier_alergi.json",
+      "documentType": "NARRATIVE_REVIEW_OR_OTHER",
+      "jurisdiction": "GLOBAL",
+      "year": 2017,
+      "evidenceTier": "SUPPORTING",
+      "maxAllowedEnforcementTier": "CLINICAL_GUIDANCE",
+      "coiRisk": "UNDISCLOSED",
+      "status": "ACTIVE",
+      "supersededBy": [],
+      "technicalNotes": "Tinjauan naratif pelembap/vehikulum; kesalahan klasifikasi asam lemak jenuh/tak jenuh di hlm. 77 dieksklusikan."
+    },
+    {
+      "code": "AAD-2024",
+      "sourceFile": "03_P3_Acne_dan_Komedogenik/micro_evidence_cards_P3_acne_komedogenik.json",
+      "documentType": "CLINICAL_GUIDELINE",
+      "jurisdiction": "US",
+      "year": 2024,
+      "evidenceTier": "PRIMARY",
+      "maxAllowedEnforcementTier": "HARD_GATE",
+      "coiRisk": "LOW",
+      "status": "ACTIVE",
+      "supersededBy": [],
+      "technicalNotes": "Pedoman GRADE AAD (didanai internal AAD); jangkar utama interaksi obat jerawat, red-flag rujukan jerawat berat/parut/hiperandrogenisme, dan mitigasi iritasi retinoid. Status OTC AS untuk BPO/Adapalene disesuaikan dengan hukum BPOM RI."
+    },
+    {
+      "code": "SHUCHENG-2024-AZA15",
+      "sourceFile": "03_P3_Acne_dan_Komedogenik/micro_evidence_cards_P3_acne_komedogenik.json",
+      "documentType": "PRIMARY_STUDY",
+      "jurisdiction": "GLOBAL",
+      "year": 2024,
+      "evidenceTier": "SUPPORTING",
+      "maxAllowedEnforcementTier": "CLINICAL_GUIDANCE",
+      "coiRisk": "NONE",
+      "status": "ACTIVE",
+      "supersededBy": [],
+      "technicalNotes": "RCT AzA 15% (di Indonesia AzA dilarang di kosmetik -> ranah obat/dokter); klaim efek samping 'minimal' di abstrak dikoreksi oleh data 66,67% iritasi awal."
+    },
+    {
+      "code": "WARANUCH-2021",
+      "sourceFile": "03_P3_Acne_dan_Komedogenik/micro_evidence_cards_P3_acne_komedogenik.json",
+      "documentType": "PRIMARY_STUDY",
+      "jurisdiction": "GLOBAL",
+      "year": 2021,
+      "evidenceTier": "SUPPORTING",
+      "maxAllowedEnforcementTier": "CLINICAL_GUIDANCE",
+      "coiRisk": "CONTRADICTORY_DISCLOSURE",
+      "status": "ACTIVE",
+      "supersededBy": [],
+      "technicalNotes": "Deklarasi bebas COI bertentangan dengan afiliasi Blackmores Institute pada 4 produk uji Blackmores; sampel kecil (n=12 pria Asia), eksploratori."
+    },
+    {
+      "code": "KIM-2024-ASIAN-ACNE-DC",
+      "sourceFile": "03_P3_Acne_dan_Komedogenik/micro_evidence_cards_P3_acne_komedogenik.json",
+      "documentType": "CLINICAL_GUIDELINE",
+      "jurisdiction": "GLOBAL",
+      "year": 2024,
+      "evidenceTier": "SUPPORTING",
+      "maxAllowedEnforcementTier": "CLINICAL_GUIDANCE",
+      "coiRisk": "HIGH",
+      "status": "ACTIVE",
+      "supersededBy": [],
+      "technicalNotes": "Didanai & ditulis bersama Medical Affairs L'Oreal Korea; dibatasi untuk panduan umum perawatan sawar kulit/adjuvan jerawat Asia, bukan rekomendasi merek/bahan paten."
+    },
+    {
+      "code": "CHULAROJANAMONTRI-2014",
+      "sourceFile": "03_P3_Acne_dan_Komedogenik/micro_evidence_cards_P3_acne_komedogenik.json",
+      "documentType": "NARRATIVE_REVIEW_OR_OTHER",
+      "jurisdiction": "GLOBAL",
+      "year": 2014,
+      "evidenceTier": "SUPPORTING",
+      "maxAllowedEnforcementTier": "CLINICAL_GUIDANCE",
+      "coiRisk": "NONE",
+      "status": "ACTIVE",
+      "supersededBy": [],
+      "technicalNotes": "Tinjauan naratif & audit 52 pelembap akne (Tabel 1 terpotong di huruf L; klasifikasi keliru jojoba/cetearyl isononanoate sebagai humektan dieksklusikan)."
+    },
+    {
+      "code": "ALMEMAN-2024-AHA",
+      "sourceFile": "04_P4_Eksfoliasi_AHA_BHA_PHA/micro_evidence_cards_P4_eksfoliasi.json",
+      "documentType": "NARRATIVE_REVIEW_OR_OTHER",
+      "jurisdiction": "GLOBAL",
+      "year": 2024,
+      "evidenceTier": "SUPPORTING",
+      "maxAllowedEnforcementTier": "CLINICAL_GUIDANCE",
+      "coiRisk": "NONE",
+      "status": "ACTIVE",
+      "supersededBy": [],
+      "technicalNotes": "Tinjauan naratif AHA dengan beberapa galat internal (Tabel 1 tertukar, TCA disebut AHA, data peel klinik 20-92%); hanya batas regulasi EU/FDA & profil MW terkonfirmasi yang dipertahankan."
+    },
+    {
+      "code": "PENG-2025-PHA",
+      "sourceFile": "04_P4_Eksfoliasi_AHA_BHA_PHA/micro_evidence_cards_P4_eksfoliasi.json",
+      "documentType": "PRIMARY_STUDY",
+      "jurisdiction": "GLOBAL",
+      "year": 2025,
+      "evidenceTier": "SUPPORTING",
+      "maxAllowedEnforcementTier": "CLINICAL_GUIDANCE",
+      "coiRisk": "NONE",
+      "status": "ACTIVE",
+      "supersededBy": [],
+      "technicalNotes": "Studi PHA 5% gluconolactone + 1% lactobionic acid pada rosacea (30 hari); kontradiksi teks vs Tabel 4 untuk sebum (NS p=0,532) dieksklusikan."
+    },
+    {
+      "code": "REFSUM-2026",
+      "sourceFile": "05_P5_Kehamilan_dan_Menyusui/micro_evidence_cards_P5_kehamilan_menyusui.json",
+      "documentType": "PRIMARY_STUDY",
+      "jurisdiction": "GLOBAL",
+      "year": 2026,
+      "evidenceTier": "PRIMARY",
+      "maxAllowedEnforcementTier": "SAFETY_WARNING",
+      "coiRisk": "LOW",
+      "status": "ACTIVE",
+      "supersededBy": [],
+      "technicalNotes": "Kohort Nordik skala masif (~3,7 juta kehamilan); bukti terkuat tidak ada kenaikan MCM signifikan pada retinoid topikal, namun tetap mempertahankan prinsip kehati-hatian hindari saat hamil."
+    },
+    {
+      "code": "LY-2023",
+      "sourceFile": "05_P5_Kehamilan_dan_Menyusui/micro_evidence_cards_P5_kehamilan_menyusui.json",
+      "documentType": "NARRATIVE_REVIEW_OR_OTHER",
+      "jurisdiction": "GLOBAL",
+      "year": 2023,
+      "evidenceTier": "SUPPORTING",
+      "maxAllowedEnforcementTier": "CLINICAL_GUIDANCE",
+      "coiRisk": "LOW",
+      "status": "ACTIVE",
+      "supersededBy": [],
+      "technicalNotes": "Tinjauan terapi akne hamil/menyusui (rujukan Hale/LactMed berguna untuk laktasi); inkonsistensi Briggs Tabel 1 vs Tabel 3 & label B/L2 vs C/L3 dicatat di errata."
+    },
+    {
+      "code": "PUTRA-2022",
+      "sourceFile": "05_P5_Kehamilan_dan_Menyusui/micro_evidence_cards_P5_kehamilan_menyusui.json",
+      "documentType": "NARRATIVE_REVIEW_OR_OTHER",
+      "jurisdiction": "GLOBAL",
+      "year": 2022,
+      "evidenceTier": "SUPPORTING",
+      "maxAllowedEnforcementTier": "CLINICAL_GUIDANCE",
+      "coiRisk": "NONE",
+      "status": "ACTIVE",
+      "supersededBy": [],
+      "technicalNotes": "Tinjauan skincare kehamilan; baris Chemical sunscreen pada Tabel 2 mengandung error copy-paste dari azelaic acid dan wajib dieksklusikan."
+    },
+    {
+      "code": "BOZZO-2011",
+      "sourceFile": "05_P5_Kehamilan_dan_Menyusui/micro_evidence_cards_P5_kehamilan_menyusui.json",
+      "documentType": "NARRATIVE_REVIEW_OR_OTHER",
+      "jurisdiction": "GLOBAL",
+      "year": 2011,
+      "evidenceTier": "SUPPORTING",
+      "maxAllowedEnforcementTier": "CLINICAL_GUIDANCE",
+      "coiRisk": "NONE",
+      "status": "PARTIALLY_SUPERSEDED",
+      "supersededBy": [
+        "REFSUM-2026",
+        "PUTRA-2022",
+        "LY-2023"
+      ],
+      "technicalNotes": "Publikasi 2011 (referensi 1977-2008); data retinoid topikal telah diperbarui oleh kohort besar REFSUM-2026, namun prinsip kehati-hatian hidrokuinon/salisilat tetap sejalan."
+    },
+    {
+      "code": "GOFF-2025-PED-COSM-P1",
+      "sourceFile": "06_P6_Usia_Anak_dan_Remaja/micro_evidence_cards_P6_usia_anak_remaja.json",
+      "documentType": "NARRATIVE_REVIEW_OR_OTHER",
+      "jurisdiction": "US",
+      "year": 2025,
+      "evidenceTier": "SUPPORTING",
+      "maxAllowedEnforcementTier": "CLINICAL_GUIDANCE",
+      "coiRisk": "NONE",
+      "status": "ACTIVE",
+      "supersededBy": [],
+      "technicalNotes": "Tinjauan kosmeseutikal pediatrik AS; klaim Hydroquinone <=2% OTC usang dan di-veto oleh BPOM-25-2025 & EU-1223-2009."
+    },
+    {
+      "code": "HALES-2025",
+      "sourceFile": "06_P6_Usia_Anak_dan_Remaja/micro_evidence_cards_P6_usia_anak_remaja.json",
+      "documentType": "NARRATIVE_REVIEW_OR_OTHER",
+      "jurisdiction": "US",
+      "year": 2025,
+      "evidenceTier": "SUPPORTING",
+      "maxAllowedEnforcementTier": "CLINICAL_GUIDANCE",
+      "coiRisk": "NONE",
+      "status": "ACTIVE",
+      "supersededBy": [],
+      "technicalNotes": "Studi observasional TikTok remaja (didanai NIH/NIAMS); berguna untuk peringatan risiko layering eksfolian & alergen anak, bukan ambang hukum."
+    },
+    {
+      "code": "MATTA-2020",
+      "sourceFile": "07_P7_UV_Filter_dan_Sunscreen/micro_evidence_cards_P7_uv_filter_sunscreen.json",
+      "documentType": "PRIMARY_STUDY",
+      "jurisdiction": "US",
+      "year": 2020,
+      "evidenceTier": "PRIMARY",
+      "maxAllowedEnforcementTier": "SAFETY_WARNING",
+      "coiRisk": "NONE",
+      "status": "ACTIVE",
+      "supersededBy": [],
+      "technicalNotes": "Uji MUsT resmi US FDA (JAMA); wajib menggarisbawahi bahwa 0,5 ng/mL adalah ambang waiver studi nonklinis, BUKAN ambang toksisitas atau larangan sunscreen."
+    },
+    {
+      "code": "DELAVAR-2026-BSTQ",
+      "sourceFile": "08_Tipe_Kulit_dan_Fokus_Perawatan/micro_evidence_cards_P8_tipe_kulit_fokus.json",
+      "documentType": "PRIMARY_STUDY",
+      "jurisdiction": "GLOBAL",
+      "year": 2026,
+      "evidenceTier": "SUPPORTING",
+      "maxAllowedEnforcementTier": "CLINICAL_GUIDANCE",
+      "coiRisk": "UNDISCLOSED",
+      "status": "ACTIVE",
+      "supersededBy": [],
+      "technicalNotes": "Validasi biometrik BSTQ; pendanaan/COI tidak tercantum di naskah, namun bukti lemahnya korelasi O/D self-report penting mencegah over-reliance pada kuesioner."
+    },
+    {
+      "code": "BATUBARA-2026",
+      "sourceFile": "08_Tipe_Kulit_dan_Fokus_Perawatan/micro_evidence_cards_P8_tipe_kulit_fokus.json",
+      "documentType": "PRIMARY_STUDY",
+      "jurisdiction": "ID",
+      "year": 2026,
+      "evidenceTier": "SUPPORTING",
+      "maxAllowedEnforcementTier": "CLINICAL_GUIDANCE",
+      "coiRisk": "CONTRADICTORY_DISCLOSURE",
+      "status": "ACTIVE",
+      "supersededBy": [],
+      "technicalNotes": "Kontradiksi deklarasi COI/sponsor Paragon Technology & Innovation; validasi Indonesia tanpa baku emas biometrik dan klasifikasi otomatis usia >=30 = Wrinkled."
+    },
+    {
+      "code": "GHASEMIYEH-2025",
+      "sourceFile": "08_Tipe_Kulit_dan_Fokus_Perawatan/micro_evidence_cards_P8_tipe_kulit_fokus.json",
+      "documentType": "PRIMARY_STUDY",
+      "jurisdiction": "GLOBAL",
+      "year": 2025,
+      "evidenceTier": "SUPPORTING",
+      "maxAllowedEnforcementTier": "CLINICAL_GUIDANCE",
+      "coiRisk": "NONE",
+      "status": "ACTIVE",
+      "supersededBy": [],
+      "technicalNotes": "RCT melasma TXA+Niacinamide vs HQ 4%; lengan TXA konvensional 5% melampaui batas kosmetik BPOM 3,0% (hanya niosomal 2% yang masuk batas kosmetik RI); klaim relaps HQ & pakai seumur hidup dieksklusikan."
+    }
+  ],
+  "supersedeMap": [
+    {
+      "supersededCard": "EU-1223-2009",
+      "supersededTopic": "26 alergen pewangi lama (termasuk Lilial & HICC)",
+      "replacedByCards": [
+        "EU-2023-1545",
+        "BPOM-25-2025",
+        "SCCS-NOG-12-2023"
+      ],
+      "reason": "Lilial dan HICC telah dilarang total; EU 2023/1545 memperluas kewajiban pelabelan (+56 alergen baru/minyak esensial/prehapten)."
+    },
+    {
+      "supersededCard": "EU-1223-2009",
+      "supersededTopic": "MCI/MI (3:1) & MI tunggal (0,01%) pada produk leave-on",
+      "replacedByCards": [
+        "BPOM-25-2025",
+        "UTER-ESSCA-2026"
+      ],
+      "reason": "BPOM-25-2025 (selaras amandemen EU mutakhir) membatasi MCI/MI dan MI tunggal <=0,0015% (15 ppm) khusus sediaan bilas saja (dilarang di leave-on)."
+    },
+    {
+      "supersededCard": "EU-1223-2009",
+      "supersededTopic": "Formaldehyde bebas (<=0,2%) & Quaternium-15 diizinkan sebagai pengawet",
+      "replacedByCards": [
+        "BPOM-25-2025"
+      ],
+      "reason": "BPOM-25-2025 melarang total formaldehyde bebas, paraformaldehyde, methanediol, dan quaternium-15 (0%); hanya formaldehyde releasers terpilih diizinkan dengan wajib label >0,05%."
+    },
+    {
+      "supersededCard": "EU-1223-2009",
+      "supersededTopic": "Butylparaben & Propylparaben batas lama 0,4%/0,8% tanpa larangan nappy area",
+      "replacedByCards": [
+        "BPOM-25-2025",
+        "SCCS-NOG-12-2023"
+      ],
+      "reason": "BPOM-25-2025 memangkas total ester butyl-/propylparaben menjadi <=0,14% dan melarangnya di nappy area non-bilas anak <3 tahun; SCCS memasukkan Propylparaben ke List A EAS."
+    },
+    {
+      "supersededCard": "EU-1223-2009",
+      "supersededTopic": "Benzophenone-3 (Oxybenzone) batas lama 10% & ketiadaan Zinc Oxide di Lampiran VI",
+      "replacedByCards": [
+        "BPOM-25-2025",
+        "SCCS-NOG-12-2023"
+      ],
+      "reason": "BPOM-25-2025 membatasi BP-3 <=6% wajah/tangan/bibir non-spray dan <=2,2% badan/spray serta menetapkan Zinc Oxide (non-nano & nano) <=25% non-inhalasi."
+    },
+    {
+      "supersededCard": "GOFF-2025-PED-COSM-P1",
+      "supersededTopic": "Klaim Hydroquinone <=2% tersedia bebas sebagai produk OTC",
+      "replacedByCards": [
+        "BPOM-25-2025",
+        "EU-1223-2009"
+      ],
+      "reason": "Mengutip pustaka lama 2012-2017; Hydroquinone dilarang total (0%) dalam skincare kosmetik Indonesia dan Uni Eropa."
+    },
+    {
+      "supersededCard": "BOZZO-2011",
+      "supersededTopic": "Bukti epidemiologi retinoid topikal kehamilan terbatas (n=96 & n=106)",
+      "replacedByCards": [
+        "REFSUM-2026"
+      ],
+      "reason": "Digantikan oleh kohort nasional Nordik 2026 (n=2.172 paparan vs ~3,67 juta kontrol), sembari tetap mempertahankan kehati-hatian PREGNANCY_AVOID."
+    },
+    {
+      "supersededCard": "CIR-SLS-ALERT-1983",
+      "supersededTopic": "Komedogenisitas SLS berbasis model telinga kelinci 1983",
+      "replacedByCards": [
+        "WARANUCH-2021",
+        "ANANTHAPADMANABHAN-2019"
+      ],
+      "reason": "Model telinga kelinci tidak mencerminkan komedogenisitas produk jadi pada manusia; perhatian utama SLS tetap pada potensi iritasi/kerusakan barrier (>1% leave-on)."
+    }
+  ],
+  "excludedErrataAndAnomalies": [
+    {
+      "errataId": "ERR-01",
+      "sourceCard": "BPOM-25-2025",
+      "location": "Lampiran III No. 16 (hlm. 212-213) vs Lampiran V No. 1608 (hlm. 334); Lampiran I No. 135 (hlm. 115)",
+      "issue": "Konflik hukum internal 2-Chloroacetamide (diizinkan 0,3% sekaligus dilarang total) dan galat rujukan silang Strontium peroxide ke nomor Hydroquinone (No. 59).",
+      "engineAction": "Blokir klausul izin 0,3% Lampiran III No. 16; terapkan BAN_COSMETIC (Lampiran V No. 1608)."
+    },
+    {
+      "errataId": "ERR-02",
+      "sourceCard": "PUTRA-2022",
+      "location": "Tabel 2 (hlm. 51) baris Chemical sunscreen",
+      "issue": "Kesalahan copy-paste kolom: baris Chemical sunscreen keliru menyalin teks rekomendasi Azelaic acid ('hindari trimester pertama'), bertentangan dengan teks hlm. 52.",
+      "engineAction": "Abaikan baris Chemical sunscreen Tabel 2 PUTRA-2022; gunakan teks hlm. 52 dan profil BPOM-25-2025 / SCCS-NOG-12-2023."
+    },
+    {
+      "errataId": "ERR-03",
+      "sourceCard": "GOFF-2025-PED-COSM-P1",
+      "location": "Section 1.5.1 (hlm. 223)",
+      "issue": "Klaim usang bahwa Hydroquinone <=2% tersedia sebagai produk OTC (mengutip pustaka 2012-2017).",
+      "engineAction": "Eksklusikan status OTC Hydroquinone; terapkan BAN_COSMETIC (BPOM-25-2025 & EU-1223-2009)."
+    },
+    {
+      "errataId": "ERR-04",
+      "sourceCard": "SHUCHENG-2024-AZA15",
+      "location": "Abstrak vs Bagian Hasil",
+      "issue": "Abstrak menyebut efek samping AzA 15% 'minimal', padahal Hasil mencatat 66,67% (20/30) mengalami iritasi awal ringan hingga perlu jeda 3-5 hari.",
+      "engineAction": "Jangan gunakan narasi 'efek samping minimal' tanpa menyertakan angka iritasi awal 66,67% dan status non-kosmetik AzA di Indonesia."
+    },
+    {
+      "errataId": "ERR-05",
+      "sourceCard": "SCHACHNER-2020",
+      "location": "hlm. 772 vs hlm. 773; Statement 7",
+      "issue": "Kontradiksi internal kadar NMF bayi usia 6 bulan (terendah vs mencapai dewasa) serta pendanaan hibah CeraVe USA.",
+      "engineAction": "Eksklusikan klaim numerik NMF usia 6 bulan; batasi kartu ini pada tier CLINICAL_GUIDANCE."
+    },
+    {
+      "errataId": "ERR-06",
+      "sourceCard": "ALMEMAN-2024-AHA",
+      "location": "Tabel 1, hlm. 1663-1664, Tabel 2-4",
+      "issue": "Tabel 1 menukar gugus hidroksil Mandelic & Malic acid, TCA keliru disebut AHA, salah ketik batas NICNAS, dan mayoritas uji adalah chemical peel klinik 20-92%.",
+      "engineAction": "Eksklusikan kimia struktur Tabel 1 & data peel >10% dari aturan OTC harian."
+    },
+    {
+      "errataId": "ERR-07",
+      "sourceCard": "KIM-CAPB-2024",
+      "location": "Tabel 11 & Tabel 12 (produk semprot 6%)",
+      "issue": "Diskrepansi aritmetika SED_der + SED_inh > SED_Total pada produk semprot CAPB 6%.",
+      "engineAction": "Eksklusikan angka SED produk semprot Tabel 11-12; gunakan batas MoS rinse-off/leave-on non-spray dan aturan inhalasi SCCS-NOG-12-2023."
+    },
+    {
+      "errataId": "ERR-08",
+      "sourceCard": "GHASEMIYEH-2025",
+      "location": "Abstrak, Tabel 1 (hlm. 5), Diskusi (hlm. 7-8)",
+      "issue": "Abstrak mengklaim relaps HQ padahal p=0,343 (tidak signifikan), Diskusi mengklaim TXA/NCA aman seumur hidup dari uji 3 bulan, dan angka bulan ke-3 tertukar dengan 1 bulan pascahenti.",
+      "engineAction": "Eksklusikan klaim relaps signifikan HQ dan klaim pemakaian seumur hidup; terapkan batas legal BPOM TXA <=3,0%."
+    },
+    {
+      "errataId": "ERR-09",
+      "sourceCard": "AAD-2024",
+      "location": "Tabel III Rec 1.6 vs teks hlm. 1006.e10",
+      "issue": "Kepastian bukti Salicylic Acid tertulis Low di Tabel III vs Moderate di teks; salah cetak 'adapalene 1%' (seharusnya 0,1%) pada teks usia FDA.",
+      "engineAction": "Normalisasi konsentrasi adapalene ke 0,1% gel; tampilkan kepastian bukti Salicylic Acid secara konservatif (Low-Moderate)."
+    },
+    {
+      "errataId": "ERR-10",
+      "sourceCard": "ANANTHAPADMANABHAN-2019",
+      "location": "Fig. 1 caption (s81) & afiliasi penulis",
+      "issue": "Keterangan Fig. 1 terbalik terhadap grafik batang (SLES 1EO vs 3EO) dan seluruh penulis berafiliasi/konsultan Unilever.",
+      "engineAction": "Eksklusikan perbandingan Fig. 1; pertahankan prinsip mekanistik pH rendah + surfaktan anionik sebagai SAFETY_WARNING/CLINICAL_GUIDANCE."
+    },
+    {
+      "errataId": "ERR-11",
+      "sourceCard": "PURNAMAWATI-2017",
+      "location": "hlm. 77-79",
+      "issue": "Asam linoleat & oleat keliru disebut asam lemak jenuh; inkonsistensi definisi krim W/O vs O/W.",
+      "engineAction": "Eksklusikan klasifikasi biokimia asam lemak hlm. 77."
+    },
+    {
+      "errataId": "ERR-12",
+      "sourceCard": "CHULAROJANAMONTRI-2014",
+      "location": "Tabel 1 (terpotong di huruf L) & Tabel 4",
+      "issue": "Jojoba oil & cetearyl isononanoate keliru masuk humektan, tabel berhenti di item ke-38 (Licochalcone A), dan studi SA 10% memakai kulit babi.",
+      "engineAction": "Eksklusikan klasifikasi humektan jojoba/cetearyl isononanoate dan data SA 10% kulit babi."
+    },
+    {
+      "errataId": "ERR-13",
+      "sourceCard": "PENG-2025-PHA",
+      "location": "Bagian 3.3 (hlm. 4) vs Tabel 4 (hlm. 6)",
+      "issue": "Teks menyebut IPL lebih unggul pada sebum (p<0,05) lalu sebanding, padahal Tabel 4 menunjukkan p=0,532 (nonsignifikan).",
+      "engineAction": "Eksklusikan klaim keunggulan sebum; gunakan hanya temuan tolerabilitas PHA 5% gluconolactone + 1% lactobionic acid."
+    },
+    {
+      "errataId": "ERR-14",
+      "sourceCard": "LY-2023",
+      "location": "Tabel 1 vs Tabel 3 & Tabel 2",
+      "issue": "Klasifikasi Briggs retinoid topikal berubah dari 'Not recommended' (Tabel 1) menjadi 'Contraindicated X' (Tabel 3); label kategori B/L2 dan C/L3 tertulis identik.",
+      "engineAction": "Gunakan prinsip konsisten PREGNANCY_AVOID (didukung REFSUM-2026/AAD-2024) dan data spesifik LactMed/Hale untuk laktasi."
+    },
+    {
+      "errataId": "ERR-15",
+      "sourceCard": "SCCS-NOG-12-2023",
+      "location": "Table 10 ganda (hlm. 64 & 92), salah rujuk silang, glosarium LED",
+      "issue": "Anomali redaksional internal (duplikasi Table 10, rujukan section 3-6.6/Figure 10, makna ganda akronim LED).",
+      "engineAction": "Gunakan konten substantif bagian/tabel terkait yang sudah diverifikasi verbatim."
+    },
+    {
+      "errataId": "ERR-16",
+      "sourceCard": "EU-2023-1545",
+      "location": "Entri 175 (hlm. L 188/8), duplikasi CAS/EC Entri 352/354/357",
+      "issue": "Entri 175 (3-Propylidenephthalide) luput mencantumkan '(b)' pada kolom (h) dan ada typo CAS '103694-68--4' pada Entri 345.",
+      "engineAction": "Normalisasi CAS 103694-68-4 dan tetap terapkan peringatan batas 0,01% serta pelabelan alergen Entri 175 secara hati-hati."
+    }
+  ],
+  "conflictResolutionLog": [
+    {
+      "conflictId": "CR-01",
+      "topic": "Batas Konsentrasi & pH AHA Harian OTC (Glycolic Acid & Lactic Acid)",
+      "pillars": [
+        "P4_EXFOLIATION",
+        "P2_SENSITIVE_BARRIER"
+      ],
+      "conflictingSources": [
+        {
+          "code": "BPOM-25-2025",
+          "position": "Legal OTC Indonesia hingga <=10% total sebagai asam dengan pH >=3,5; wajib peringatan matahari bila >=2,5% tanpa tabir surya."
+        },
+        {
+          "code": "ALMEMAN-2024-AHA",
+          "position": "Mengutip US FDA/CIR <=10% pH >=3,5, tetapi SCCS/SCCNFP EU jauh lebih ketat: Glycolic <=4% pH >=3,8 dan Lactic <=2,5% pH >=5,0."
+        }
+      ],
+      "resolutionDecision": "Gunakan sistem 2-tingkat: HARD_GATE legal Indonesia mengikuti BPOM-25-2025 (<=10%, pH >=3,5; >10% bukan OTC mandiri), ditambah SAFETY_WARNING iritasi/sensitif bagi kadar >4% glycolic atau >2,5% lactic (selaras batas ketat UE).",
+      "appliedRuleIds": [
+        "MR-LIM-001",
+        "MR-RX-003",
+        "MR-WARN-001",
+        "MR-LAB-001",
+        "MR-CLIN-004"
+      ],
+      "aiCommunicationNote": "Di Indonesia AHA hingga 10% (pH >=3,5) legal sebagai kosmetik, namun kadar di atas 4% (glikolat) atau 2,5% (laktat) melampaui batas konservatif Uni Eropa sehingga kulit sensitif dianjurkan mulai dari kadar rendah atau beralih ke mandelic/PHA."
+    },
+    {
+      "conflictId": "CR-02",
+      "topic": "Status Legal Hydroquinone pada Skincare Wajah OTC",
+      "pillars": [
+        "P8_SKIN_TYPE_FOCUS",
+        "P5_PREGNANCY_LACTATION",
+        "P6_AGE"
+      ],
+      "conflictingSources": [
+        {
+          "code": "BPOM-25-2025",
+          "position": "0% (dilarang total) pada skincare kulit di Indonesia."
+        },
+        {
+          "code": "EU-1223-2009",
+          "position": "0% (dilarang total) pada skincare wajah di Uni Eropa."
+        },
+        {
+          "code": "GOFF-2025-PED-COSM-P1",
+          "position": "Menyebut <=2% tersedia OTC di AS (mengutip pustaka lama 2012-2017)."
+        }
+      ],
+      "resolutionDecision": "Veto klaim OTC GOFF-2025-PED-COSM-P1. Terapkan HARD_GATE BAN_COSMETIC (0%) untuk skincare OTC serta MEDICAL_REFERRAL_RED_FLAG (risiko iritasi berat 18,18%, okronosis eksogen, dan absorpsi sistemik 35-45% saat hamil).",
+      "appliedRuleIds": [
+        "MR-BAN-003",
+        "MR-PREG-002",
+        "MR-RED-003"
+      ],
+      "aiCommunicationNote": "Hydroquinone dilarang total dalam kosmetik skincare OTC di Indonesia & Eropa dan hanya boleh digunakan sebagai obat resep di bawah pengawasan dokter (hindari saat hamil)."
+    },
+    {
+      "conflictId": "CR-03",
+      "topic": "Status Legal Azelaic Acid: Terlarang di Kosmetik RI vs Obat OTC/Klinis Internasional",
+      "pillars": [
+        "P3_COMEDO_ACNE",
+        "P5_PREGNANCY_LACTATION",
+        "P6_AGE"
+      ],
+      "conflictingSources": [
+        {
+          "code": "BPOM-25-2025",
+          "position": "Azelaic acid murni (CAS 123-99-9) 0% DILARANG TOTAL dalam sediaan kosmetik Indonesia."
+        },
+        {
+          "code": "AAD-2024",
+          "position": "Terapi jerawat berbasis bukti (krim 20% Rx, GRADE Conditional Moderate); pilihan aman untuk hamil & kulit sensitif/gelap."
+        },
+        {
+          "code": "LY-2023",
+          "position": "Aman seluruh trimester kehamilan (FDA B) & laktasi (Hale L3, LactMed Low risk)."
+        },
+        {
+          "code": "GOFF-2025-PED-COSM-P1",
+          "position": "Menyebut <=10% OTC AS dan 20% Rx disetujui FDA >=12 tahun."
+        }
+      ],
+      "resolutionDecision": "Pisahkan legalitas kosmetik vs efikasi obat: pada pemeriksaan produk KOSMETIK Indonesia (NA), Azelaic Acid murni memicu HARD_GATE BAN_COSMETIC; namun pada konteks edukasi terapi jerawat/melasma saat hamil/sensitif, AI menjelaskan bahwa Azelaic Acid adalah obat (bukan kosmetik) yang aman bila diresepkan/diawasi dokter (catatan iritasi awal 66,67% pada 15% menurut SHUCHENG-2024-AZA15).",
+      "appliedRuleIds": [
+        "MR-BAN-001",
+        "MR-CLIN-002"
+      ],
+      "aiCommunicationNote": "Azelaic acid murni tidak diizinkan dalam kosmetik BPOM di Indonesia; bila diperlukan (misalnya opsi aman saat hamil atau melasma), gunakan sediaan obat terdaftar di bawah konsultasi dokter/apoteker."
+    },
+    {
+      "conflictId": "CR-04",
+      "topic": "Status Legal Benzoyl Peroxide (BPO): Non-Kosmetik di RI/EU vs Lini Pertama OTC AS",
+      "pillars": [
+        "P3_COMEDO_ACNE",
+        "P5_PREGNANCY_LACTATION",
+        "P6_AGE"
+      ],
+      "conflictingSources": [
+        {
+          "code": "BPOM-25-2025",
+          "position": "Dilarang di skincare wajah kosmetik (kosmetik hanya kuku artifisial <=0,7% profesional)."
+        },
+        {
+          "code": "EU-1223-2009",
+          "position": "0% pada skincare wajah kosmetik."
+        },
+        {
+          "code": "AAD-2024",
+          "position": "Obat jerawat OTC lini pertama (GRADE Strong Moderate), mencegah resistensi antibiotik."
+        },
+        {
+          "code": "GOFF-2025-PED-COSM-P1",
+          "position": "OTC FDA <=10%; simpan suhu ruang terkait isu degradasi benzena suhu hangat."
+        }
+      ],
+      "resolutionDecision": "Klasifikasikan BPO sebagai HARD_GATE RX_DRUG_NOT_COSMETIC untuk kanal kosmetik BPOM/EU (wajib terdaftar sebagai obat jerawat, bukan kosmetik NA), sembari mempertahankan aturan interaksi (inaktivasi tretinoin konvensional, clash dapsone/sulfacetamide) dan profil aman kehamilan/laktasi untuk pengguna obat jerawat.",
+      "appliedRuleIds": [
+        "MR-RX-001",
+        "MR-INT-001",
+        "MR-CLIN-003"
+      ],
+      "aiCommunicationNote": "Benzoyl peroxide di Indonesia/Eropa bukan bahan kosmetik melainkan obat jerawat; bila memakai obat BPO, padukan pelembap perbaikan barrier dan hindari melapisi bersamaan dengan tretinoin konvensional."
+    },
+    {
+      "conflictId": "CR-05",
+      "topic": "Batas Konsentrasi Tranexamic Acid (BPOM <=3% vs Uji Klinis Melasma 5%)",
+      "pillars": [
+        "P8_SKIN_TYPE_FOCUS"
+      ],
+      "conflictingSources": [
+        {
+          "code": "BPOM-25-2025",
+          "position": "Batas maksimum kosmetik kulit di Indonesia <=3,0%."
+        },
+        {
+          "code": "GHASEMIYEH-2025",
+          "position": "RCT melasma menguji TXA konvensional 5% + niacinamide 4% dan TXA niosomal 2% + niacinamide 2% (keduanya setara HQ 4%, ADR 3,03%)."
+        }
+      ],
+      "resolutionDecision": "Terapkan HARD_GATE MAX_LIMIT <=3,0% untuk seluruh produk kosmetik Indonesia (BPOM-25-2025). Gunakan hasil lengan 2% (+ niacinamide 2%) sebagai bukti pendukung efektivitas di dalam batas legal, dan tandai TXA >3% melampaui batas kosmetik RI.",
+      "appliedRuleIds": [
+        "MR-LIM-003",
+        "MR-CLIN-007"
+      ],
+      "aiCommunicationNote": "Di Indonesia kadar Tranexamic Acid kosmetik dibatasi maksimal 3,0%; uji klinis menunjukkan kombinasi TXA 2% + niacinamide 2% bersama sunscreen SPF >=30 sudah efektif dan jauh lebih lembut dibanding HQ 4%."
+    },
+    {
+      "conflictId": "CR-06",
+      "topic": "Retinoid Topikal: Status Kosmetik vs Obat & Bukti Kohort Kehamilan vs Kehati-hatian",
+      "pillars": [
+        "P5_PREGNANCY_LACTATION",
+        "P3_COMEDO_ACNE",
+        "P6_AGE"
+      ],
+      "conflictingSources": [
+        {
+          "code": "BPOM-25-2025",
+          "position": "Tretinoin (retinoic acid) 0% dilarang total di kosmetik."
+        },
+        {
+          "code": "AAD-2024",
+          "position": "Adapalene 0,1% gel adalah OTC di AS; retinoid lain obat resep; tazarotene kontraindikasi hamil, non-retinoid lebih dipilih."
+        },
+        {
+          "code": "REFSUM-2026",
+          "position": "Kohort ~3,7 juta kehamilan tidak menemukan kenaikan MCM bermakna (aRR 1,10; IK95% 0,87-1,38), tetapi tetap menganjurkan hindari saat hamil."
+        },
+        {
+          "code": "LY-2023",
+          "position": "Hindari saat hamil; pada laktasi Hale L3 / LactMed Low risk (tazarotene <20% BSA, hindari area payudara/kontak bayi)."
+        }
+      ],
+      "resolutionDecision": "1) Tretinoin = HARD_GATE BAN_COSMETIC (0% di kosmetik); 2) Seluruh retinoid topikal (tretinoin, tazarotene, adapalene, trifarotene, retinol/retinyl esters) = HARD_GATE/SAFETY_WARNING PREGNANCY_AVOID; 3) Laktasi = LACTATION_CAUTION (hindari area dada/kontak bayi); 4) Sertakan temuan REFSUM-2026 khusus sebagai pesan penenang bila paparan terjadi tidak sengaja.",
+      "appliedRuleIds": [
+        "MR-BAN-002",
+        "MR-RX-002",
+        "MR-PREG-001",
+        "MR-LACT-001"
+      ],
+      "aiCommunicationNote": "Hindari seluruh retinoid topikal saat hamil sebagai langkah kehati-hatian; namun bila terlanjur memakainya sebelum tahu hamil, studi kohort Nordik ~3,7 juta kehamilan tidak menunjukkan kenaikan risiko cacat lahir yang bermakna—cukup hentikan sekarang dan konsultasikan ke dokter."
+    },
+    {
+      "conflictId": "CR-07",
+      "topic": "Filter UV (Benzophenone-3, Homosalate, ZnO/TiO2 Nano) & Interpretasi FDA MUsT 0,5 ng/mL",
+      "pillars": [
+        "P7_UV_INCI",
+        "P6_AGE",
+        "P5_PREGNANCY_LACTATION"
+      ],
+      "conflictingSources": [
+        {
+          "code": "EU-1223-2009",
+          "position": "Naskah 2009: BP-3 hingga 10%, Homosalate 10%, belum memuat Zinc Oxide di Lampiran VI."
+        },
+        {
+          "code": "BPOM-25-2025",
+          "position": "BP-3 <=6% wajah non-spray / <=2,2% badan-spray (label >0,5%); Homosalate <=10% wajah non-propellant; TiO2 & ZnO (non-nano & nano) <=25% non-inhalasi."
+        },
+        {
+          "code": "SCCS-NOG-12-2023",
+          "position": "BP-3 krim tubuh/spray melampaui batas aman (SCCS/1625/20); BP-3, Homosalate, Octocrylene, 4-MBC masuk 14 bahan EAS List A wajib evaluasi anak."
+        },
+        {
+          "code": "MATTA-2020",
+          "position": "6 filter kimia AS (termasuk Homosalate 15% aerosol & Oxybenzone 6%) menembus plasma >0,5 ng/mL, namun 0,5 ng/mL bukan batas toksisitas dan bukan anjuran berhenti sunscreen."
+        }
+      ],
+      "resolutionDecision": "Gunakan batas mutakhir BPOM-25-2025 sebagai HARD_GATE (menggantikan EU-1223-2009 lama dan batas pasar AS 15% Homosalate). Tambahkan SAFETY_WARNING dari SCCS-NOG-12-2023 untuk BP-3/Homosalate/Octocrylene/4-MBC pada anak & ibu hamil (prioritaskan mineral TiO2/ZnO non-spray atau filter kimia modern), serta larang AI menafsirkan MATTA-2020 sebagai toksisitas atau anjuran berhenti sunscreen.",
+      "appliedRuleIds": [
+        "MR-UV-001",
+        "MR-UV-002",
+        "MR-UV-003",
+        "MR-UV-004",
+        "MR-UV-005",
+        "MR-AGE-003"
+      ],
+      "aiCommunicationNote": "Temuan absorpsi plasma >0,5 ng/mL (FDA MUsT) bukan bukti bahaya maupun alasan berhenti memakai sunscreen; namun untuk ibu hamil, anak, atau kulit sensitif, filter mineral (ZnO/TiO2 non-spray) atau filter kimia modern lebih disarankan dibanding BP-3/Homosalate."
+    },
+    {
+      "conflictId": "CR-08",
+      "topic": "Daftar Alergen Pewangi & Minyak Esensial (26 Lama vs 25 vs 80+ EU 2023/1545)",
+      "pillars": [
+        "P2_SENSITIVE_BARRIER",
+        "P6_AGE"
+      ],
+      "conflictingSources": [
+        {
+          "code": "EU-1223-2009",
+          "position": "Daftar 26 alergen lama (masih mencantumkan Lilial & HICC)."
+        },
+        {
+          "code": "BPOM-25-2025",
+          "position": "Melarang total Lilial, HICC, atranol, chloroatranol, Myroxylon pereirae crude, Verbena oil, Laurus nobilis seed oil."
+        },
+        {
+          "code": "SCCS-NOG-12-2023",
+          "position": "25 alergen pasca-larangan Lilial (1/3/2022)."
+        },
+        {
+          "code": "EU-2023-1545",
+          "position": "Menambah 56 alergen baru (molekul, minyak esensial, ekstrak botani, prehapten/prohapten) wajib label >0,001% leave-on / >0,01% rinse-off + batas peroksida terpena."
+        },
+        {
+          "code": "UTER-ESSCA-2026",
+          "position": "Prevalensi gabungan alergi pewangi 13,8% (FM I 6,39%, Myroxylon pereirae 6,5%, FM II 3,63%), propolis 5,47%, hidroperoksida limonene/linalool tinggi."
+        }
+      ],
+      "resolutionDecision": "1) HARD_GATE BAN_COSMETIC untuk pewangi terlarang (HICC, Lilial, atranol, chloroatranol, Peru balsam crude, Verbena essential oil); 2) SAFETY_WARNING ALLERGEN_GROUP memakai daftar gabungan lengkap 80+ alergen EU-2023-1545 + ambang peroksida (<10/<20 mmoles/L) + data prevalensi UTER-ESSCA-2026 untuk profil sensitif/alergi/anak.",
+      "appliedRuleIds": [
+        "MR-BAN-005",
+        "MR-LIM-006",
+        "MR-ALG-001",
+        "MR-ALG-002",
+        "MR-ALG-003"
+      ],
+      "aiCommunicationNote": "Alergen pewangi adalah pemicu dermatitis kontak tersering (13,8% pasien uji tempel); label 'minyak esensial alami' (lavender, citrus, peppermint, ylang-ylang, tea tree) tetap dihitung alergen pewangi."
+    },
+    {
+      "conflictId": "CR-09",
+      "topic": "Pengawet Sensitiser (MCI/MI, Formaldehida, Paraben) & Konflik Internal 2-Chloroacetamide",
+      "pillars": [
+        "P2_SENSITIVE_BARRIER",
+        "P1_WASHOFF_SURFACTANT",
+        "P6_AGE"
+      ],
+      "conflictingSources": [
+        {
+          "code": "EU-1223-2009",
+          "position": "Naskah 2009: mengizinkan MI tunggal 0,01% di leave-on, formaldehyde <=0,2%, Quaternium-15, serta butyl-/propylparaben hingga 0,4%/0,8%."
+        },
+        {
+          "code": "BPOM-25-2025",
+          "position": "MCI/MI & MI khusus bilas <=15 ppm; formaldehyde bebas/Quaternium-15 dilarang 0%; butyl-/propylparaben <=0,14% & dilarang nappy <3 thn; konflik internal 2-Chloroacetamide (Lamp. III 0,3% vs Lamp. V DILARANG)."
+        },
+        {
+          "code": "UTER-ESSCA-2026",
+          "position": "Prevalensi alergi MCI/MI 5,52%, MI 5,28%, MDBGN 5,31%, formaldehida 2,05%; sebaliknya paraben mix sangat rendah (0,81%)."
+        },
+        {
+          "code": "SCCS-NOG-12-2023",
+          "position": "Propylparaben masuk 14 bahan EAS List A wajib evaluasi anak."
+        }
+      ],
+      "resolutionDecision": "Gantikan seluruh batas 2009 dengan BPOM-25-2025 sebagai HARD_GATE. Selesaikan konflik internal 2-Chloroacetamide secara konservatif sebagai BAN_COSMETIC. Bedakan risiko alergi (paraben rendah alergi 0,81% vs MCI/MI >5% tinggi alergi) dari kehati-hatian endokrin pediatrik (propyl-/butylparaben).",
+      "appliedRuleIds": [
+        "MR-BAN-004",
+        "MR-BAN-006",
+        "MR-RINSE-001",
+        "MR-LAB-002",
+        "MR-LIM-004",
+        "MR-AGE-003",
+        "MR-ALG-004"
+      ],
+      "aiCommunicationNote": "MCI/MI & MI dilarang di produk leave-on dan memicu alergi tinggi (>5%); paraben justru jarang memicu alergi kontak (0,81%), namun propyl-/butylparaben dibatasi ketat (<=0,14%) dan dihindari pada area popok anak <3 tahun."
+    },
+    {
+      "conflictId": "CR-10",
+      "topic": "Salicylic Acid & Methyl Salicylate: Batas Kadar, Usia Anak (<3 vs <6 Tahun), dan Kehamilan",
+      "pillars": [
+        "P4_EXFOLIATION",
+        "P6_AGE",
+        "P5_PREGNANCY_LACTATION",
+        "P3_COMEDO_ACNE"
+      ],
+      "conflictingSources": [
+        {
+          "code": "BPOM-25-2025",
+          "position": "Salicylic acid <=2,0% wajah, <=0,5% badan/mata/bibir/pengawet; dilarang <3 tahun & inhalasi paru."
+        },
+        {
+          "code": "EU-2023-1545",
+          "position": "Methyl Salicylate <=0,06% leave-on/rinse-off kulit, <=0,002% eye/makeup remover; dilarang <6 tahun."
+        },
+        {
+          "code": "SCCS-NOG-12-2023",
+          "position": "Salicylic acid CMR 2 (evaluasi ketat); batas Lampiran III sudah mencakup porsi pengawet (tidak dijumlah ganda)."
+        },
+        {
+          "code": "AAD-2024",
+          "position": "Saat hamil aman area/durasi terbatas, hindari area luas atau oklusi (selaras PUTRA-2022 & BOZZO-2011; laktasi Hale L3 Acceptable menurut LY-2023)."
+        }
+      ],
+      "resolutionDecision": "Pisahkan dengan tegas Salicylic Acid (<=2% wajah, ban <3 thn, batas total termasuk porsi pengawet, hamil hanya area lokal tanpa oklusi) dari Methyl Salicylate (<=0,06%, ban <6 thn).",
+      "appliedRuleIds": [
+        "MR-LIM-002",
+        "MR-LIM-006",
+        "MR-AGE-001",
+        "MR-AGE-002",
+        "MR-PREG-003",
+        "MR-LACT-001"
+      ],
+      "aiCommunicationNote": "Salicylic acid wajah <=2% dilarang pada anak <3 tahun (dan Methyl Salicylate dilarang <6 tahun); saat hamil hanya dipakai sangat lokal & singkat tanpa oklusi atau area tubuh luas."
+    },
+    {
+      "conflictId": "CR-11",
+      "topic": "Paradoks Pembersih pH Rendah dengan Surfaktan Anionik Kuat (SLS/SLES)",
+      "pillars": [
+        "P1_WASHOFF_SURFACTANT",
+        "P2_SENSITIVE_BARRIER",
+        "P6_AGE"
+      ],
+      "conflictingSources": [
+        {
+          "code": "GOFF-2025-PED-COSM-P1",
+          "position": "Sarankan cleanser amfoterik/nonionik pH 4-6 untuk anak/sensitif (selaras SCHACHNER-2020 pH 4,0-6,0)."
+        },
+        {
+          "code": "ANANTHAPADMANABHAN-2019",
+          "position": "Cleanser tinggi surfaktan anionik (SLES 1EO + CAPB) justru LEBIH mengiritasi pada pH 4,7 dibanding pH 6,7 karena muatan keratin menjadi positif di bawah IEP (~pH 5)."
+        },
+        {
+          "code": "CIR-SLS-ALERT-1983",
+          "position": "SLS/ALS <=1% pada produk leave-on; iritan uji tempel >=2%, lebih aman di bilas singkat."
+        },
+        {
+          "code": "CIR-APG-2011",
+          "position": "Alkyl glucosides (decyl/lauryl/coco) lembut, namun kasus ACD decyl glucoside dilaporkan (termasuk di Tinosorb M)."
+        }
+      ],
+      "resolutionDecision": "Tetapkan aturan majemuk: pembersih ideal kulit sensitif/anak/barrier rusak wajib memenuhi DUA syarat sekaligus — pH fisiologis 4,5-6,0 DAN basis surfaktan lembut (nonionik/amfoterik/isethionate/campuran seimbang). Tandai interaksi iritasi bila surfaktan anionik kuat diformulasikan pada pH sangat asam atau SLS >1% leave-on.",
+      "appliedRuleIds": [
+        "MR-P1-001",
+        "MR-P1-002",
+        "MR-P1-003",
+        "MR-ALG-005"
+      ],
+      "aiCommunicationNote": "Pembersih pH asam (4,5-6,0) hanya lembut jika berbasis surfaktan non-sabun lembut (amfoterik/nonionik/isethionate); pH rendah justru dapat meningkatkan iritasi bila pembersih masih didominasi sulfat anionik kuat."
+    },
+    {
+      "conflictId": "CR-12",
+      "topic": "Komedogenisitas Bahan Tunggal (Hewan) vs Produk Jadi (Manusia) & Alergenisitas Lanolin",
+      "pillars": [
+        "P3_COMEDO_ACNE",
+        "P2_SENSITIVE_BARRIER"
+      ],
+      "conflictingSources": [
+        {
+          "code": "CIR-SLS-ALERT-1983",
+          "position": "SLS 1% & 5% komedogenik pada model pinna telinga kelinci albino."
+        },
+        {
+          "code": "WARANUCH-2021",
+          "position": "Uji punggung manusia (n=12): emulsi produk jadi berisi lanolin, apricot, avocado, dan sunflower oil terbukti non-komedogenik (<50% perubahan mikrokomedo); kontrol positif octyl palmitate (+365,4%) komedogenik."
+        },
+        {
+          "code": "CHULAROJANAMONTRI-2014",
+          "position": "Mineral oil grade kosmetik dinilai sebagian pakar non-komedogenik; namun lanolin tinggi risiko alergi kontak."
+        },
+        {
+          "code": "UTER-ESSCA-2026",
+          "position": "Prevalensi alergi lanolin (wool alcohols) 1,4% pada pasien uji tempel; PURNAMAWATI-2017 mencatat olive oil merusak barrier dibanding sunflower seed oil."
+        }
+      ],
+      "resolutionDecision": "Turunkan daftar komedogenisitas bahan tunggal menjadi CLINICAL_GUIDANCE (bergantung konsentrasi & vehikulum produk jadi; oklusif berat/slugging tetap diwaspadai pada jerawat aktif), sambil mempertahankan lanolin sebagai SAFETY_WARNING alergen dan olive oil sebagai peringatan gangguan barrier.",
+      "appliedRuleIds": [
+        "MR-CLIN-001",
+        "MR-ALG-006",
+        "MR-INT-004"
+      ],
+      "aiCommunicationNote": "Komedogenisitas suatu bahan mentah tidak otomatis membuat produk jadi menyumbat pori karena bergantung konsentrasi dan formulasi; namun untuk kulit berjerawat/sensitif, pelembap ringan berbasis dimethicone/gliserin tetap lebih aman daripada oklusif berat atau lanolin."
+    },
+    {
+      "conflictId": "CR-13",
+      "topic": "Dosis Aplikasi Sunscreen (Standar Lab 18 g/hr vs Real-Life Wajah 2,06 g/hr) & Anak >6 Bulan",
+      "pillars": [
+        "P7_UV_INCI",
+        "P6_AGE"
+      ],
+      "conflictingSources": [
+        {
+          "code": "SCCS-NOG-12-2023",
+          "position": "Default evaluasi keamanan MoS 18,0 g/hari seluruh tubuh vs data pemakaian nyata wajah rerata 2,06 g/hari (P95 4,57 g/hari); spray 2-Box 9 g/pakai berisiko inhalasi."
+        },
+        {
+          "code": "GHASEMIYEH-2025",
+          "position": "Tabir surya SPF >=30 diulang tiap 2-3 jam siang hari wajib mendampingi terapi hiperpigmentasi."
+        },
+        {
+          "code": "HALES-2025",
+          "position": "Sunscreen rutin direkomendasikan >6 bulan, namun kepatuhan konten remaja siang hari hanya 26,2%."
+        }
+      ],
+      "resolutionDecision": "Gunakan dosis real-life SCCS untuk konteks keamanan toksikologi (bukan alasan mengurangi dosis proteksi), pertahankan edukasi aplikasi memadai & re-aplikasi tiap 2-3 jam + peringatan wajib BPOM + larangan inhalasi spray/nano.",
+      "appliedRuleIds": [
+        "MR-LAB-003",
+        "MR-UV-004",
+        "MR-UV-005",
+        "MR-CLIN-005"
+      ],
+      "aiCommunicationNote": "Pemakaian tabir surya di kehidupan nyata sering jauh di bawah dosis uji SPF; oleskan cukup merata, ulangi tiap 2-3 jam di siang hari, hindari semprot langsung ke wajah (risiko inhalasi), dan jangan terlalu lama terpapar matahari."
+    },
+    {
+      "conflictId": "CR-14",
+      "topic": "Validitas Self-Report Tipe Kulit (BSTI/BSTQ) vs Biometrik & Ambang Usia >=30 = Wrinkled",
+      "pillars": [
+        "P8_SKIN_TYPE_FOCUS",
+        "P2_SENSITIVE_BARRIER"
+      ],
+      "conflictingSources": [
+        {
+          "code": "BATUBARA-2026",
+          "position": "BSTI-Ina 2022 (7 butir) praktis di Indonesia, otomatis mengelompokkan semua usia >=30 tahun sebagai Wrinkled (W), namun tanpa baku emas biometrik & COI Paragon."
+        },
+        {
+          "code": "DELAVAR-2026-BSTQ",
+          "position": "Skor self-report BSTQ Oily/Dry berkorelasi buruk dengan Sebumeter (r=0,299) dan nonsignifikan dengan TEWL/hidrasi (p>0,5); hanya domain Sensitif (S/R) yang berkorelasi cukup dengan pH (r=0,445) & TEWL (r=0,388)."
+        }
+      ],
+      "resolutionDecision": "Perlakukan kuesioner tipe kulit (BSTI/BSTQ) semata sebagai skrining awal (CLINICAL_GUIDANCE), bukan klasifikasi kaku. Jangan gunakan aturan otomatis usia >=30 = Wrinkled untuk memicu aktif keras anti-aging, dan prioritaskan sinyal sensitivitas/kerusakan barrier.",
+      "appliedRuleIds": [
+        "MR-CLIN-006"
+      ],
+      "aiCommunicationNote": "Klasifikasi tipe kulit berbasis kuesioner (Oily/Dry) tidak selalu cocok dengan kondisi hidrasi/sebum aktual dan dapat berubah oleh cuaca/produk; jadikan sebagai panduan awal sambil memprioritaskan tanda sensitivitas dan kesehatan barrier."
+    },
+    {
+      "conflictId": "CR-15",
+      "topic": "Konsentrasi Aloe Vera & Mitos Keamanan Ekstrak Botani/Alami",
+      "pillars": [
+        "P2_SENSITIVE_BARRIER",
+        "P3_COMEDO_ACNE"
+      ],
+      "conflictingSources": [
+        {
+          "code": "PURNAMAWATI-2017",
+          "position": "Ekstrak Aloe vera 0,1%, 0,25%, dan 0,5% (2 minggu) menunjukkan efek hidrasi."
+        },
+        {
+          "code": "CHULAROJANAMONTRI-2014",
+          "position": "Menyebut butuh >=10% Aloe vera untuk efek melembapkan."
+        },
+        {
+          "code": "SCCS-NOG-12-2023",
+          "position": "Ekstrak botani/bahan alami multi-konstituen TIDAK otomatis aman karena komposisi bervariasi dan potensi alergen/fototoksik."
+        },
+        {
+          "code": "UTER-ESSCA-2026",
+          "position": "Alergen alami tinggi: Myroxylon pereirae 6,5%, propolis 5,47%, rosin 2,95%, sesquiterpene lactones 0,66% (plus chamomile/arnica/tea tree di HALES-2025)."
+        }
+      ],
+      "resolutionDecision": "Jangan tetapkan batas deterministik tunggal untuk Aloe vera (perbedaan bentuk ekstrak pekat vs gel); tetapkan SAFETY_WARNING bahwa klaim 'alami/botani/organik' tidak menjamin bebas alergi atau aman bagi kulit sensitif/hamil.",
+      "appliedRuleIds": [
+        "MR-ALG-002",
+        "MR-ALG-003",
+        "MR-ALG-007",
+        "MR-CLIN-008"
+      ],
+      "aiCommunicationNote": "Bahan botani/alami (seperti propolis, chamomile, arnica, tea tree, minyak esensial) tetap berpotensi memicu dermatitis kontak alergi atau fototoksisitas dan tidak otomatis lebih aman daripada bahan sintetis teruji."
+    }
+  ],
+  "resolvedRules": [
+    {
+      "ruleId": "MR-BAN-001",
+      "enforcementTier": "HARD_GATE",
+      "jurisdictionScope": "ID_LEGAL",
+      "pillars": [
+        "P3_COMEDO_ACNE",
+        "P8_SKIN_TYPE_FOCUS"
+      ],
+      "profileParamsAffected": [
+        "ACNE_SEVERITY",
+        "PRIMARY_FOCUS",
+        "PRESCRIPTION_MED"
+      ],
+      "productScope": [
+        "FACEWASH",
+        "MOISTURIZER",
+        "SUNSCREEN"
+      ],
+      "ruleType": "BAN_COSMETIC",
+      "target": "azelaic acid (CAS 123-99-9)",
+      "threshold": "0% dalam kosmetik RI",
+      "condition": "Azelaic acid murni dilarang total dalam sediaan kosmetik BPOM; hanya legal sebagai sediaan obat terdaftar.",
+      "aiPromptDirective": "Tandai pelanggaran kosmetik bila ditemukan pada produk berizin kosmetik BPOM; jelaskan bahwa Azelaic Acid (meski efektif/aman untuk jerawat/hamil) di Indonesia masuk kategori obat di bawah pengawasan dokter.",
+      "authoritativeSources": [
+        "BPOM-25-2025"
+      ],
+      "supportingSources": [
+        "AAD-2024",
+        "LY-2023",
+        "SHUCHENG-2024-AZA15"
+      ],
+      "conflictIds": [
+        "CR-03"
+      ]
+    },
+    {
+      "ruleId": "MR-BAN-002",
+      "enforcementTier": "HARD_GATE",
+      "jurisdictionScope": "ID_LEGAL",
+      "pillars": [
+        "P3_COMEDO_ACNE",
+        "P5_PREGNANCY_LACTATION",
+        "P8_SKIN_TYPE_FOCUS"
+      ],
+      "profileParamsAffected": [
+        "ACNE_SEVERITY",
+        "PREGNANCY",
+        "PRESCRIPTION_MED"
+      ],
+      "productScope": [
+        "FACEWASH",
+        "MOISTURIZER",
+        "SUNSCREEN"
+      ],
+      "ruleType": "BAN_COSMETIC",
+      "target": "tretinoin (retinoic acid & garamnya); glucocorticoids; antibiotics; ketoconazole; spironolactone; minoxidil; bimatoprost; phytonadione; hormones (androgens/progestogens/oestrogens); fluorouracil; trichloroacetic acid (TCA)",
+      "threshold": "0% (dilarang total)",
+      "condition": "Bahan aktif obat keras/resep dan hormon dilarang mutlak dalam seluruh produk kosmetik OTC.",
+      "aiPromptDirective": "Blokir segera sebagai bahan ilegal kosmetik dan sarankan konsultasi dokter bila pengguna membutuhkan terapi obat resep.",
+      "authoritativeSources": [
+        "BPOM-25-2025",
+        "EU-1223-2009"
+      ],
+      "supportingSources": [
+        "AAD-2024"
+      ],
+      "conflictIds": [
+        "CR-06"
+      ]
+    },
+    {
+      "ruleId": "MR-BAN-003",
+      "enforcementTier": "HARD_GATE",
+      "jurisdictionScope": "ID_LEGAL",
+      "pillars": [
+        "P8_SKIN_TYPE_FOCUS",
+        "P5_PREGNANCY_LACTATION",
+        "P6_AGE"
+      ],
+      "profileParamsAffected": [
+        "PRIMARY_FOCUS",
+        "PREGNANCY",
+        "AGE",
+        "PRESCRIPTION_MED"
+      ],
+      "productScope": [
+        "FACEWASH",
+        "MOISTURIZER",
+        "SUNSCREEN"
+      ],
+      "ruleType": "BAN_COSMETIC",
+      "target": "hydroquinone (1,4-dihydroxybenzene); deoxyarbutin; mequinol; 4-benzyloxyphenol; mercury; lead; arsenic; cadmium",
+      "threshold": "0% pada skincare kulit (HQ hanya kuku artifisial <=0,02% profesional)",
+      "condition": "Pencerah terlarang dan logam berat dilarang total pada seluruh skincare wajah/kulit OTC di Indonesia & Eropa.",
+      "aiPromptDirective": "Tandai sebagai bahan terlarang keras kosmetik; tekankan risiko okronosis, iritasi berat, dan absorpsi sistemik tinggi (35-45% untuk HQ) serta tolak klaim lama bahwa HQ 2% adalah OTC.",
+      "authoritativeSources": [
+        "BPOM-25-2025",
+        "EU-1223-2009"
+      ],
+      "supportingSources": [
+        "GHASEMIYEH-2025",
+        "PUTRA-2022",
+        "BOZZO-2011"
+      ],
+      "conflictIds": [
+        "CR-02"
+      ]
+    },
+    {
+      "ruleId": "MR-BAN-004",
+      "enforcementTier": "HARD_GATE",
+      "jurisdictionScope": "ID_LEGAL",
+      "pillars": [
+        "P1_WASHOFF_SURFACTANT",
+        "P2_SENSITIVE_BARRIER",
+        "P5_PREGNANCY_LACTATION"
+      ],
+      "profileParamsAffected": [
+        "SENSITIVE_GENERAL",
+        "ALLERGIES",
+        "PREGNANCY",
+        "AGE"
+      ],
+      "productScope": [
+        "FACEWASH",
+        "MOISTURIZER",
+        "SUNSCREEN"
+      ],
+      "ruleType": "BAN_COSMETIC",
+      "target": "plastic microbeads (<=5 mm di bilas); octamethylcyclotetrasiloxane (D4); formaldehyde bebas; paraformaldehyde; methanediol; quaternium-15 (cis-CTAC); 1,4-dioxane; benzene; phthalates (BBP, DEHP, DBP, DIBP); pentylparaben; phenylparaben; nitrosamines; CMR 1A/1B/2 tanpa evaluasi pengecualian; bahan TSE Kat. 1 & 2",
+      "threshold": "0% (dilarang total)",
+      "condition": "Bahan karsinogenik/CMR, formaldehida bebas, Quaternium-15, ftalat terlarang, D4, microbeads bilas, dan risiko TSE dilarang.",
+      "aiPromptDirective": "Blokir bahan terlarang keras ini; bedakan formaldehida bebas/Quaternium-15 (dilarang 0%) dari formaldehyde releasers legal tertentu yang diatur ambang label >0,05%.",
+      "authoritativeSources": [
+        "BPOM-25-2025",
+        "EU-1223-2009",
+        "SCCS-NOG-12-2023"
+      ],
+      "supportingSources": [
+        "PUTRA-2022"
+      ],
+      "conflictIds": [
+        "CR-09"
+      ]
+    },
+    {
+      "ruleId": "MR-BAN-005",
+      "enforcementTier": "HARD_GATE",
+      "jurisdictionScope": "ID_LEGAL",
+      "pillars": [
+        "P2_SENSITIVE_BARRIER",
+        "P7_UV_INCI"
+      ],
+      "profileParamsAffected": [
+        "SENSITIVE_GENERAL",
+        "ALLERGIES"
+      ],
+      "productScope": [
+        "FACEWASH",
+        "MOISTURIZER",
+        "SUNSCREEN"
+      ],
+      "ruleType": "BAN_COSMETIC",
+      "target": "HICC (Lyral); atranol; chloroatranol; butylphenyl methylpropional (Lilial / p-BMHCA); Myroxylon pereirae crude; Verbena essential oils; Laurus nobilis seed oil; benzophenone; 3-benzylidene camphor; fig leaf absolute; costus root oil; musk ambrette/tibetene/moskene",
+      "threshold": "0% (dilarang total)",
+      "condition": "Pewangi alergenik keras, fototoksik berat, benzophenone murni, dan 3-benzylidene camphor dilarang total dalam kosmetik.",
+      "aiPromptDirective": "Blokir langsung bila terdeteksi di daftar INCI karena telah dilarang pada BPOM-25-2025 dan/atau regulasi EU mutakhir.",
+      "authoritativeSources": [
+        "BPOM-25-2025",
+        "SCCS-NOG-12-2023",
+        "EU-1223-2009",
+        "EU-2023-1545"
+      ],
+      "supportingSources": [
+        "UTER-ESSCA-2026"
+      ],
+      "conflictIds": [
+        "CR-08"
+      ]
+    },
+    {
+      "ruleId": "MR-BAN-006",
+      "enforcementTier": "HARD_GATE",
+      "jurisdictionScope": "ID_LEGAL",
+      "pillars": [
+        "P2_SENSITIVE_BARRIER"
+      ],
+      "profileParamsAffected": [
+        "SENSITIVE_GENERAL",
+        "ALLERGIES"
+      ],
+      "productScope": [
+        "FACEWASH",
+        "MOISTURIZER",
+        "SUNSCREEN"
+      ],
+      "ruleType": "BAN_COSMETIC",
+      "target": "2-chloroacetamide (CAS 79-07-2)",
+      "threshold": "0% (resolusi konservatif konflik Lampiran V vs Lampiran III 0,3%)",
+      "condition": "Ditandai terlarang berdasarkan prinsip kehati-hatian atas konflik internal Lampiran III No. 16 vs Lampiran V No. 1608 BPOM-25-2025.",
+      "aiPromptDirective": "Tandai sebagai bahan terlarang secara konservatif dan informasikan adanya konflik internal antar-lampiran pada naskah BPOM 25/2025 bila diminta rincian regulasi.",
+      "authoritativeSources": [
+        "BPOM-25-2025"
+      ],
+      "supportingSources": [],
+      "conflictIds": [
+        "CR-09"
+      ]
+    },
+    {
+      "ruleId": "MR-RX-001",
+      "enforcementTier": "HARD_GATE",
+      "jurisdictionScope": "ID_LEGAL",
+      "pillars": [
+        "P3_COMEDO_ACNE",
+        "P5_PREGNANCY_LACTATION",
+        "P6_AGE"
+      ],
+      "profileParamsAffected": [
+        "ACNE_SEVERITY",
+        "PRESCRIPTION_MED",
+        "PREGNANCY",
+        "LACTATION"
+      ],
+      "productScope": [
+        "FACEWASH",
+        "MOISTURIZER"
+      ],
+      "ruleType": "RX_DRUG_NOT_COSMETIC",
+      "target": "benzoyl peroxide (dibenzoyl peroxide, CAS 94-36-0)",
+      "threshold": "0% pada skincare wajah kosmetik RI/EU (hanya kategori obat; AS OTC <=10%)",
+      "condition": "Bukan bahan kosmetik skincare wajah di Indonesia/UE; hanya legal sebagai produk obat terdaftar.",
+      "aiPromptDirective": "Bedakan status hukum: bila ada di produk kosmetik BPOM tandai tidak sesuai; bila pengguna memakai obat jerawat BPO resmi, jelaskan efektivitasnya, simpan suhu ruang, dan padukan pelembap.",
+      "authoritativeSources": [
+        "BPOM-25-2025",
+        "EU-1223-2009",
+        "AAD-2024"
+      ],
+      "supportingSources": [
+        "GOFF-2025-PED-COSM-P1",
+        "LY-2023",
+        "PUTRA-2022"
+      ],
+      "conflictIds": [
+        "CR-04"
+      ]
+    },
+    {
+      "ruleId": "MR-RX-002",
+      "enforcementTier": "HARD_GATE",
+      "jurisdictionScope": "GLOBAL_CLINICAL",
+      "pillars": [
+        "P3_COMEDO_ACNE",
+        "P5_PREGNANCY_LACTATION",
+        "P6_AGE"
+      ],
+      "profileParamsAffected": [
+        "ACNE_SEVERITY",
+        "PRESCRIPTION_MED",
+        "PREGNANCY",
+        "LACTATION",
+        "AGE"
+      ],
+      "productScope": [
+        "MOISTURIZER"
+      ],
+      "ruleType": "RX_DRUG_NOT_COSMETIC",
+      "target": "topical prescription acne drugs (tazarotene, trifarotene, adapalene, topical clindamycin/erythromycin/minocycline, dapsone, clascoterone) & systemic drugs (isotretinoin, tetracyclines, spironolactone, COCs)",
+      "threshold": "Kategori obat resep (di AS hanya adapalene 0,1% gel OTC); washout isotretinoin/spironolactone >=1 bulan",
+      "condition": "Di luar cakupan kosmetik OTC; wajib resep/pemantauan dokter serta perhatikan kontraindikasi hamil, laktasi, dan usia <9/<12 tahun.",
+      "aiPromptDirective": "Jangan perlakukan obat jerawat resep sebagai skincare kosmetik; tandai kebutuhan supervisi dokter dan cek potensi interaksi dengan rutinitas skincare harian.",
+      "authoritativeSources": [
+        "AAD-2024",
+        "EU-1223-2009",
+        "BPOM-25-2025"
+      ],
+      "supportingSources": [
+        "LY-2023",
+        "PUTRA-2022"
+      ],
+      "conflictIds": [
+        "CR-06"
+      ]
+    },
+    {
+      "ruleId": "MR-RX-003",
+      "enforcementTier": "HARD_GATE",
+      "jurisdictionScope": "ID_LEGAL",
+      "pillars": [
+        "P4_EXFOLIATION"
+      ],
+      "profileParamsAffected": [
+        "SENSITIVE_GENERAL",
+        "BARRIER_CONDITION_ECZEMA_ROSACEA",
+        "PRIMARY_FOCUS"
+      ],
+      "productScope": [
+        "FACEWASH",
+        "MOISTURIZER"
+      ],
+      "ruleType": "RX_DRUG_NOT_COSMETIC",
+      "target": "glycolic acid; lactic acid (>10%)",
+      "threshold": ">10%–20% pH >=3,0 (dokter); >20%–30% pH >=3,0 (dokter SpKK); >30% prosedur medis",
+      "condition": "AHA di atas 10% bukan untuk aplikasi mandiri OTC; wajib diaplikasikan dokter atau dokter SpKK.",
+      "aiPromptDirective": "Peringatkan keras risiko luka bakar kimia, bengkak, dan PIH jika produk peel AHA >10% (terutama 30-70% daring) dipakai mandiri di rumah tanpa netralisasi profesional.",
+      "authoritativeSources": [
+        "BPOM-25-2025"
+      ],
+      "supportingSources": [
+        "ALMEMAN-2024-AHA"
+      ],
+      "conflictIds": [
+        "CR-01"
+      ]
+    },
+    {
+      "ruleId": "MR-RINSE-001",
+      "enforcementTier": "HARD_GATE",
+      "jurisdictionScope": "ID_LEGAL",
+      "pillars": [
+        "P1_WASHOFF_SURFACTANT",
+        "P2_SENSITIVE_BARRIER"
+      ],
+      "profileParamsAffected": [
+        "SENSITIVE_GENERAL",
+        "ALLERGIES",
+        "BARRIER_CONDITION_ECZEMA_ROSACEA"
+      ],
+      "productScope": [
+        "FACEWASH",
+        "MOISTURIZER",
+        "SUNSCREEN"
+      ],
+      "ruleType": "RINSE_OFF_ONLY",
+      "target": "methylchloroisothiazolinone/methylisothiazolinone (MCI/MI 3:1); methylisothiazolinone (MI)",
+      "threshold": "<=0,0015% (15 ppm) khusus sediaan bilas; 0% pada leave-on",
+      "condition": "Dilarang mutlak di moisturizer/sunscreen (leave-on); hanya boleh di facewash bilas <=15 ppm dan tidak boleh dikombinasikan.",
+      "aiPromptDirective": "Blokir MCI/MI dan MI pada seluruh produk leave-on; bahkan pada facewash bilas beri peringatan alergen kontak risiko tinggi (>5% prevalensi uji tempel) untuk profil alergi/eksim.",
+      "authoritativeSources": [
+        "BPOM-25-2025",
+        "UTER-ESSCA-2026"
+      ],
+      "supportingSources": [
+        "GOFF-2025-PED-COSM-P1"
+      ],
+      "conflictIds": [
+        "CR-09"
+      ]
+    },
+    {
+      "ruleId": "MR-RINSE-002",
+      "enforcementTier": "HARD_GATE",
+      "jurisdictionScope": "ID_LEGAL",
+      "pillars": [
+        "P1_WASHOFF_SURFACTANT",
+        "P2_SENSITIVE_BARRIER"
+      ],
+      "profileParamsAffected": [
+        "SENSITIVE_GENERAL",
+        "ALLERGIES"
+      ],
+      "productScope": [
+        "FACEWASH",
+        "MOISTURIZER",
+        "SUNSCREEN"
+      ],
+      "ruleType": "RINSE_OFF_ONLY",
+      "target": "phenoxyisopropanol; zinc pyrithione; benzylhemiformal; 5-bromo-5-nitro-1,3-dioxane",
+      "threshold": "Phenoxyisopropanol <=1,0% pengawet (<=2% lain); Zinc Pyrithione <=0,5% lain; Benzylhemiformal <=0,15%; 5-Bromo-5-nitro-1,3-dioxane <=0,1%",
+      "condition": "Hanya diizinkan pada sediaan bilas (FACEWASH) dan dilarang digunakan pada produk non-bilas (MOISTURIZER/SUNSCREEN).",
+      "aiPromptDirective": "Blokir bahan ini jika terdeteksi pada produk leave-on.",
+      "authoritativeSources": [
+        "BPOM-25-2025",
+        "EU-1223-2009"
+      ],
+      "supportingSources": [],
+      "conflictIds": []
+    },
+    {
+      "ruleId": "MR-LIM-001",
+      "enforcementTier": "HARD_GATE",
+      "jurisdictionScope": "ID_LEGAL",
+      "pillars": [
+        "P4_EXFOLIATION"
+      ],
+      "profileParamsAffected": [
+        "SKIN_TYPE",
+        "SENSITIVE_GENERAL",
+        "PRIMARY_FOCUS"
+      ],
+      "productScope": [
+        "FACEWASH",
+        "MOISTURIZER"
+      ],
+      "ruleType": "MAX_LIMIT",
+      "target": "glycolic acid; lactic acid (garam umum & ester sederhana)",
+      "threshold": "<=10% total sebagai asam, pH sediaan jadi >=3,5 (batas legal OTC RI)",
+      "condition": "Batas maksimum AHA kosmetik OTC aplikasi mandiri di Indonesia sesuai BPOM-25-2025.",
+      "aiPromptDirective": "Verifikasi batas legal <=10% & pH >=3,5; bila kadar melampaui 4% (glikolat) atau 2,5% (laktat), aktifkan peringatan sensitivitas merujuk batas konservatif UE (MR-WARN-001).",
+      "authoritativeSources": [
+        "BPOM-25-2025"
+      ],
+      "supportingSources": [
+        "ALMEMAN-2024-AHA",
+        "PUTRA-2022"
+      ],
+      "conflictIds": [
+        "CR-01"
+      ]
+    },
+    {
+      "ruleId": "MR-LIM-002",
+      "enforcementTier": "HARD_GATE",
+      "jurisdictionScope": "ID_LEGAL",
+      "pillars": [
+        "P4_EXFOLIATION",
+        "P3_COMEDO_ACNE"
+      ],
+      "profileParamsAffected": [
+        "ACNE_SEVERITY",
+        "SENSITIVE_GENERAL",
+        "AGE",
+        "PREGNANCY"
+      ],
+      "productScope": [
+        "FACEWASH",
+        "MOISTURIZER"
+      ],
+      "ruleType": "MAX_LIMIT",
+      "target": "salicylic acid (dan garamnya)",
+      "threshold": "<=2,0% wajah/lainnya; <=0,5% badan/tangan luas, mata, bibir, & pengawet (batas total termasuk porsi pengawet)",
+      "condition": "Maksimum 2,0% untuk wajah (0,5% area mata/badan luas/pengawet); dilarang pada sediaan berpotensi inhalasi paru.",
+      "aiPromptDirective": "Pastikan batas total tidak digandakan dengan porsi pengawet (SCCS-NOG-12-2023), cek larangan usia <3 tahun (MR-AGE-001), dan batasi pemakaian lokal saat hamil (MR-PREG-003).",
+      "authoritativeSources": [
+        "BPOM-25-2025",
+        "EU-1223-2009",
+        "SCCS-NOG-12-2023"
+      ],
+      "supportingSources": [
+        "AAD-2024",
+        "CHULAROJANAMONTRI-2014"
+      ],
+      "conflictIds": [
+        "CR-10"
+      ]
+    },
+    {
+      "ruleId": "MR-LIM-003",
+      "enforcementTier": "HARD_GATE",
+      "jurisdictionScope": "ID_LEGAL",
+      "pillars": [
+        "P8_SKIN_TYPE_FOCUS"
+      ],
+      "profileParamsAffected": [
+        "PRIMARY_FOCUS"
+      ],
+      "productScope": [
+        "MOISTURIZER",
+        "SUNSCREEN"
+      ],
+      "ruleType": "MAX_LIMIT",
+      "target": "tranexamic acid",
+      "threshold": "<=3,0% pada sediaan kosmetik kulit RI",
+      "condition": "Kadar Tranexamic Acid pada kosmetik Indonesia dibatasi maksimal 3,0% (konsentrasi 5% melampaui batas kosmetik RI).",
+      "aiPromptDirective": "Tandai pelanggaran batas kosmetik bila kadar >3,0%; jelaskan bahwa kombinasi TXA 2% + niacinamide 2% bersama SPF >=30 sudah terbukti efektif dan lembut pada melasma.",
+      "authoritativeSources": [
+        "BPOM-25-2025"
+      ],
+      "supportingSources": [
+        "GHASEMIYEH-2025"
+      ],
+      "conflictIds": [
+        "CR-05"
+      ]
+    },
+    {
+      "ruleId": "MR-LIM-004",
+      "enforcementTier": "HARD_GATE",
+      "jurisdictionScope": "ID_LEGAL",
+      "pillars": [
+        "P2_SENSITIVE_BARRIER",
+        "P6_AGE"
+      ],
+      "profileParamsAffected": [
+        "ALLERGIES",
+        "AGE",
+        "SENSITIVE_GENERAL"
+      ],
+      "productScope": [
+        "FACEWASH",
+        "MOISTURIZER",
+        "SUNSCREEN"
+      ],
+      "ruleType": "MAX_LIMIT",
+      "target": "parabens (methyl/ethyl/butyl/propylparaben); phenoxyethanol; benzyl alcohol; benzoic acid/sodium benzoate; chlorphenesin; sorbic acid; dehydroacetic acid; piroctone olamine; climbazole; IPBC",
+      "threshold": "Methyl/ethylparaben <=0,4% tunggal (<=0,8% campuran); butyl-/propylparaben <=0,14% total ester (dilarang nappy <3 thn); phenoxyethanol <=1,0%; benzyl alcohol <=1,0%; benzoic <=2,5% bilas/<=0,5% leave-on; chlorphenesin <=0,3%; sorbic/DHA <=0,6%; piroctone <=1%/<=0,5%; climbazole <=0,2% krim wajah; IPBC <=0,02% bilas/<=0,01% leave-on",
+      "condition": "Batas kadar pengawet resmi BPOM; dehydroacetic acid dilarang di aerosol dan IPBC dilarang di body lotion/anak <3 tahun.",
+      "aiPromptDirective": "Gunakan batas mutakhir BPOM-25-2025; luruskan bahwa alergi kontak paraben rendah (0,81%), namun propylparaben masuk List A EAS SCCS sehingga perlu kewaspadaan khusus pada anak.",
+      "authoritativeSources": [
+        "BPOM-25-2025",
+        "SCCS-NOG-12-2023",
+        "UTER-ESSCA-2026"
+      ],
+      "supportingSources": [],
+      "conflictIds": [
+        "CR-09"
+      ]
+    },
+    {
+      "ruleId": "MR-LIM-005",
+      "enforcementTier": "HARD_GATE",
+      "jurisdictionScope": "ID_LEGAL",
+      "pillars": [
+        "P1_WASHOFF_SURFACTANT",
+        "P2_SENSITIVE_BARRIER",
+        "P3_COMEDO_ACNE"
+      ],
+      "profileParamsAffected": [
+        "SENSITIVE_GENERAL",
+        "AGE"
+      ],
+      "productScope": [
+        "FACEWASH",
+        "MOISTURIZER",
+        "SUNSCREEN"
+      ],
+      "ruleType": "MAX_LIMIT",
+      "target": "triclosan; triclocarban; BHT; ethoxydiglycol; laureth-9; cetrimonium/steartrimonium/behentrimonium chloride; water-soluble zinc salts; boric acid/borates; pH adjusters (KOH/NaOH); trialkanolamines",
+      "threshold": "Triclosan <=0,3% facewash; Triclocarban <=1,5% bilas (<=0,2% pengawet); BHT <=1%; Ethoxydiglycol <=10% bilas/<=2,6% non-spray; Laureth-9 <=3% leave-on/<=4% bilas; Cetrimonium/Steartrimonium <=0,5% wajah; Behentrimonium <=3% wajah; Zinc <=1%; Boric <=3% (dilarang <3 thn & kulit iritasi >1,5%); pH adjuster <11; Trialkanolamines <=2,5% leave-on (nitrosamin <=50 ug/kg)",
+      "condition": "Batas maksimum bahan aktif tambahan, pH adjuster, antioksidan, dan garam logam sesuai BPOM-25-2025 & EU-1223-2009.",
+      "aiPromptDirective": "Periksa batas maksimum ini serta tandai Triclosan, Triclocarban, dan BHT sebagai bagian 14 bahan EAS List A SCCS bila profil pengguna adalah anak.",
+      "authoritativeSources": [
+        "BPOM-25-2025",
+        "EU-1223-2009",
+        "SCCS-NOG-12-2023"
+      ],
+      "supportingSources": [],
+      "conflictIds": []
+    },
+    {
+      "ruleId": "MR-LIM-006",
+      "enforcementTier": "HARD_GATE",
+      "jurisdictionScope": "EU_SAFETY_OVERLAY",
+      "pillars": [
+        "P2_SENSITIVE_BARRIER",
+        "P6_AGE"
+      ],
+      "profileParamsAffected": [
+        "ALLERGIES",
+        "SENSITIVE_GENERAL",
+        "AGE"
+      ],
+      "productScope": [
+        "FACEWASH",
+        "MOISTURIZER",
+        "SUNSCREEN"
+      ],
+      "ruleType": "MAX_LIMIT",
+      "target": "methyl salicylate; isoeugenol; rose ketones; 3-propylidenephthalide; Myroxylon pereirae oil/extract; Lippia citriodora absolute; limonene; terpene oils (Pinus mugo/pumila, Cedrus atlantica, turpentine, alpha-terpinene, terpinolene, pinene); methyl eugenol",
+      "threshold": "Methyl salicylate <=0,06% kulit (<=0,002% eye/makeup remover); Isoeugenol & Rose ketones <=0,02%; 3-Propylidenephthalide <=0,01%; Myroxylon pereirae <=0,4%; Lippia citriodora <=0,2%; Limonene peroksida <20 mmoles/L; Terpene lain peroksida <10 mmoles/L; Methyl eugenol <=0,0002% leave-on / <=0,001% rinse-off",
+      "condition": "Batas konsentrasi maksimum & nilai peroksida komponen pewangi alergenik tinggi untuk mencegah sensitisasi oksidatif.",
+      "aiPromptDirective": "Peringatkan risiko oksidasi terpena (limonene/linalool/pinene) menjadi hidroperoksida alergenik kuat pada produk lama/terbuka dan jaga batas kadar pewangi sensitiser.",
+      "authoritativeSources": [
+        "EU-2023-1545",
+        "EU-1223-2009"
+      ],
+      "supportingSources": [
+        "UTER-ESSCA-2026"
+      ],
+      "conflictIds": [
+        "CR-08",
+        "CR-10"
+      ]
+    },
+    {
+      "ruleId": "MR-MIN-001",
+      "enforcementTier": "HARD_GATE",
+      "jurisdictionScope": "EU_SAFETY_OVERLAY",
+      "pillars": [
+        "P2_SENSITIVE_BARRIER",
+        "P6_AGE",
+        "P7_UV_INCI"
+      ],
+      "profileParamsAffected": [
+        "AGE",
+        "BARRIER_CONDITION_ECZEMA_ROSACEA",
+        "ALLERGIES"
+      ],
+      "productScope": [
+        "FACEWASH",
+        "MOISTURIZER",
+        "SUNSCREEN"
+      ],
+      "ruleType": "MIN_REQUIREMENT",
+      "target": "standar keamanan formulasi & transparansi INCI (MoS >=100, mikrobiologi EN ISO 17516, urutan INCI 1%, label '(nano)', PAO >30 bulan, kemurnian petrolatum DMSO <=3%)",
+      "threshold": "MoS >=100; Kat. 1 (<3 thn/mata/mukosa) <=10^2 CFU/g; Kat. 2 <=10^3 CFU/g; patogen indikator 0/g; INCI <1% urutan bebas setelah >1%; Petrolatum DMSO <=3%",
+      "condition": "Persyaratan fondasi keamanan kosmetik: Margin of Safety, bebas patogen (E. coli, P. aeruginosa, S. aureus, C. albicans), pemurnian petrolatum, dan pelabelan INCI/nano/PAO.",
+      "aiPromptDirective": "Gunakan aturan urutan INCI >1% untuk membaca perkiraan dominasi bahan secara proporsional tanpa mengasumsikan konsentrasi pasti di bawah ambang 1%.",
+      "authoritativeSources": [
+        "SCCS-NOG-12-2023",
+        "EU-1223-2009"
+      ],
+      "supportingSources": [],
+      "conflictIds": []
+    },
+    {
+      "ruleId": "MR-LAB-001",
+      "enforcementTier": "HARD_GATE",
+      "jurisdictionScope": "ID_LEGAL",
+      "pillars": [
+        "P4_EXFOLIATION",
+        "P7_UV_INCI"
+      ],
+      "profileParamsAffected": [
+        "SENSITIVE_GENERAL",
+        "PRIMARY_FOCUS"
+      ],
+      "productScope": [
+        "FACEWASH",
+        "MOISTURIZER"
+      ],
+      "ruleType": "LABEL_WARNING",
+      "target": "glycolic acid; lactic acid (>=2,5% tanpa tabir surya)",
+      "threshold": ">=2,5% tanpa bahan tabir surya",
+      "condition": "Wajib mencantumkan peringatan peningkatan sensitivitas terbakar matahari serta anjuran tabir surya selama dan 1 minggu sesudah pemakaian.",
+      "aiPromptDirective": "Selalu ingatkan pemakaian sunscreen broad-spectrum siang hari dan pembatasan paparan matahari selama dan hingga 1 minggu pasca-penggunaan AHA >=2,5%.",
+      "authoritativeSources": [
+        "BPOM-25-2025"
+      ],
+      "supportingSources": [
+        "ALMEMAN-2024-AHA"
+      ],
+      "conflictIds": [
+        "CR-01"
+      ]
+    },
+    {
+      "ruleId": "MR-LAB-002",
+      "enforcementTier": "HARD_GATE",
+      "jurisdictionScope": "ID_LEGAL",
+      "pillars": [
+        "P2_SENSITIVE_BARRIER"
+      ],
+      "profileParamsAffected": [
+        "ALLERGIES",
+        "SENSITIVE_GENERAL"
+      ],
+      "productScope": [
+        "FACEWASH",
+        "MOISTURIZER",
+        "SUNSCREEN"
+      ],
+      "ruleType": "LABEL_WARNING",
+      "target": "formaldehyde releasers (DMDM hydantoin <=0,6%; imidazolidinyl urea <=0,6%; diazolidinyl urea <=0,5%; bronopol <=0,1%; benzylhemiformal <=0,15% bilas; 5-bromo-5-nitro-1,3-dioxane <=0,1% bilas; 7-ethylbicyclooxazolidine <=0,3%; methenamine <=0,15%; sodium hydroxymethylglycinate <=0,5%)",
+      "threshold": ">0,05% formaldehida bebas wajib label 'mengandung formaldehyde' (sodium hydroxymethylglycinate <0,1% b/b teoritis)",
+      "condition": "Produk dengan pelepas formaldehida wajib mencantumkan peringatan bila kadar formaldehida bebas >0,05%; Bronopol hindari pembentukan nitrosamin.",
+      "aiPromptDirective": "Tandai kelompok formaldehyde releasers bagi pengguna alergi formaldehida (prevalensi 2,05% pada ESSCA) atau kulit sensitif/eksim.",
+      "authoritativeSources": [
+        "BPOM-25-2025",
+        "UTER-ESSCA-2026"
+      ],
+      "supportingSources": [
+        "HALES-2025"
+      ],
+      "conflictIds": [
+        "CR-09"
+      ]
+    },
+    {
+      "ruleId": "MR-LAB-003",
+      "enforcementTier": "HARD_GATE",
+      "jurisdictionScope": "ID_LEGAL",
+      "pillars": [
+        "P7_UV_INCI"
+      ],
+      "profileParamsAffected": [
+        "SKIN_TYPE",
+        "PRIMARY_FOCUS"
+      ],
+      "productScope": [
+        "SUNSCREEN"
+      ],
+      "ruleType": "LABEL_WARNING",
+      "target": "seluruh kosmetik tabir surya & produk mengandung Benzophenone-3 >0,5%",
+      "threshold": "Wajib pada seluruh sunscreen; label 'Mengandung Benzophenone-3' bila BP-3 >0,5%",
+      "condition": "Wajib peringatan 'Jangan terlalu lama terpapar sinar matahari, meskipun menggunakan Kosmetik tabir surya' serta label khusus BP-3 >0,5%.",
+      "aiPromptDirective": "Sampaikan bahwa sunscreen bukan pelindung mutlak 100% dan perlu disertai perilaku fotoproteksi serta re-aplikasi teratur.",
+      "authoritativeSources": [
+        "BPOM-25-2025",
+        "EU-1223-2009"
+      ],
+      "supportingSources": [],
+      "conflictIds": [
+        "CR-13"
+      ]
+    },
+    {
+      "ruleId": "MR-AGE-001",
+      "enforcementTier": "HARD_GATE",
+      "jurisdictionScope": "ID_LEGAL",
+      "pillars": [
+        "P6_AGE",
+        "P4_EXFOLIATION",
+        "P2_SENSITIVE_BARRIER"
+      ],
+      "profileParamsAffected": [
+        "AGE",
+        "BARRIER_CONDITION_ECZEMA_ROSACEA"
+      ],
+      "productScope": [
+        "FACEWASH",
+        "MOISTURIZER",
+        "SUNSCREEN"
+      ],
+      "ruleType": "AGE_RESTRICTION",
+      "target": "salicylic acid & garamnya; boric acid/borates; camphor; menthol; iodopropynyl butylcarbamate (IPBC); silver chloride-titanium dioxide; butyl-/propylparaben (nappy area non-bilas)",
+      "threshold": "Dilarang usia <3 tahun",
+      "condition": "Dilarang mutlak pada sediaan anak di bawah 3 tahun (termasuk butyl-/propylparaben di area popok non-bilas) dan wajib peringatan usia.",
+      "aiPromptDirective": "Blokir bahan ini untuk profil anak usia <3 tahun; jelaskan tingginya rasio luas permukaan tubuh terhadap berat badan bayi (SSA/BW 2,3x saat lahir) dan imaturitas enzim XME (<1 tahun).",
+      "authoritativeSources": [
+        "BPOM-25-2025",
+        "EU-1223-2009",
+        "SCCS-NOG-12-2023"
+      ],
+      "supportingSources": [
+        "SCHACHNER-2020"
+      ],
+      "conflictIds": [
+        "CR-10"
+      ]
+    },
+    {
+      "ruleId": "MR-AGE-002",
+      "enforcementTier": "HARD_GATE",
+      "jurisdictionScope": "EU_SAFETY_OVERLAY",
+      "pillars": [
+        "P6_AGE",
+        "P2_SENSITIVE_BARRIER"
+      ],
+      "profileParamsAffected": [
+        "AGE",
+        "ALLERGIES"
+      ],
+      "productScope": [
+        "FACEWASH",
+        "MOISTURIZER",
+        "SUNSCREEN"
+      ],
+      "ruleType": "AGE_RESTRICTION",
+      "target": "methyl salicylate",
+      "threshold": "Dilarang usia <6 tahun",
+      "condition": "Dilarang dalam sediaan skincare kosmetik untuk anak di bawah 6 tahun sesuai EU 2023/1545.",
+      "aiPromptDirective": "Blokir Methyl Salicylate untuk profil anak usia <6 tahun dan tampilkan sebagai alergen pewangi bila kadar melewati ambang pelabelan.",
+      "authoritativeSources": [
+        "EU-2023-1545"
+      ],
+      "supportingSources": [],
+      "conflictIds": [
+        "CR-10"
+      ]
+    },
+    {
+      "ruleId": "MR-AGE-003",
+      "enforcementTier": "SAFETY_WARNING",
+      "jurisdictionScope": "EU_SAFETY_OVERLAY",
+      "pillars": [
+        "P6_AGE",
+        "P7_UV_INCI",
+        "P2_SENSITIVE_BARRIER"
+      ],
+      "profileParamsAffected": [
+        "AGE",
+        "PREGNANCY"
+      ],
+      "productScope": [
+        "FACEWASH",
+        "MOISTURIZER",
+        "SUNSCREEN"
+      ],
+      "ruleType": "AGE_RESTRICTION",
+      "target": "14 Bahan Prioritas Tinggi List A (Endocrine Active Substances / EAS SCCS): benzophenone-3, homosalate, octocrylene, 4-methylbenzylidene camphor (4-MBC), benzophenone, kojic acid, propylparaben, triclosan, triclocarban, resorcinol, BHT, benzyl salicylate, genistein, daidzein",
+      "threshold": "Evaluasi keamanan pediatrik ketat per kelompok usia (bayi <1 thn, 1-3 thn, 3-10 thn)",
+      "condition": "Bahan diduga aktif endokrin (jalur EATS/NMDR); berikan peringatan kehati-hatian tinggi & tawarkan alternatif untuk anak-anak.",
+      "aiPromptDirective": "Bila pengguna anak/praremaja (atau ibu hamil), sarankan alternatif bebas 14 bahan List A SCCS (misalnya sunscreen mineral non-spray atau filter kimia modern).",
+      "authoritativeSources": [
+        "SCCS-NOG-12-2023"
+      ],
+      "supportingSources": [
+        "MATTA-2020"
+      ],
+      "conflictIds": [
+        "CR-07",
+        "CR-09"
+      ]
+    },
+    {
+      "ruleId": "MR-AGE-004",
+      "enforcementTier": "SAFETY_WARNING",
+      "jurisdictionScope": "GLOBAL_CLINICAL",
+      "pillars": [
+        "P6_AGE",
+        "P3_COMEDO_ACNE",
+        "P4_EXFOLIATION"
+      ],
+      "profileParamsAffected": [
+        "AGE",
+        "ACNE_SEVERITY",
+        "SENSITIVE_GENERAL"
+      ],
+      "productScope": [
+        "FACEWASH",
+        "MOISTURIZER",
+        "SUNSCREEN"
+      ],
+      "ruleType": "AGE_RESTRICTION",
+      "target": "aktif anti-aging & eksfolian keras/layering remaja (AHA/BHA/retinoid/vitamin C tinggi) pada usia <12 / <18 tahun",
+      "threshold": "Usia <9 thn di luar pedoman jerawat AAD; mayoritas obat jerawat >=12 thn; sunscreen rutin >6 bulan",
+      "condition": "Anak <12 tahun (dan praremaja) hindari layering aktif keras/anti-aging tak perlu; prioritaskan cleanser pH 4,5-6 lembut, pelembap ceramide, dan sunscreen.",
+      "aiPromptDirective": "Peringatkan tren layering eksfolian/anti-aging remaja (studi HALES-2025: rerata 6 produk & 50,6% berpewangi) yang memicu kerusakan barrier & ACD; anjurkan rutinitas minimal 3 langkah lembut.",
+      "authoritativeSources": [
+        "AAD-2024",
+        "SCCS-NOG-12-2023"
+      ],
+      "supportingSources": [
+        "GOFF-2025-PED-COSM-P1",
+        "HALES-2025",
+        "KIM-2024-ASIAN-ACNE-DC"
+      ],
+      "conflictIds": []
+    },
+    {
+      "ruleId": "MR-PREG-001",
+      "enforcementTier": "HARD_GATE",
+      "jurisdictionScope": "GLOBAL_CLINICAL",
+      "pillars": [
+        "P5_PREGNANCY_LACTATION",
+        "P3_COMEDO_ACNE"
+      ],
+      "profileParamsAffected": [
+        "PREGNANCY",
+        "ACNE_SEVERITY",
+        "PRIMARY_FOCUS"
+      ],
+      "productScope": [
+        "MOISTURIZER"
+      ],
+      "ruleType": "PREGNANCY_AVOID",
+      "target": "topical retinoids (tretinoin, tazarotene, adapalene, trifarotene, retinol, retinaldehyde, retinyl esters)",
+      "threshold": "Hindari selama kehamilan atau perencanaan hamil (tazarotene kontraindikasi mutlak)",
+      "condition": "Hindari seluruh retinoid topikal saat hamil sebagai prinsip kehati-hatian klinis.",
+      "aiPromptDirective": "Blokir rekomendasi retinoid saat hamil; tambahkan penenang dari kohort Nordik REFSUM-2026 (aRR 1,10; tidak signifikan secara statistik) bila pengguna terlanjur memakainya sebelum tahu hamil.",
+      "authoritativeSources": [
+        "REFSUM-2026",
+        "AAD-2024"
+      ],
+      "supportingSources": [
+        "LY-2023",
+        "PUTRA-2022",
+        "BOZZO-2011"
+      ],
+      "conflictIds": [
+        "CR-06"
+      ]
+    },
+    {
+      "ruleId": "MR-PREG-002",
+      "enforcementTier": "HARD_GATE",
+      "jurisdictionScope": "GLOBAL_CLINICAL",
+      "pillars": [
+        "P5_PREGNANCY_LACTATION",
+        "P8_SKIN_TYPE_FOCUS"
+      ],
+      "profileParamsAffected": [
+        "PREGNANCY",
+        "PRIMARY_FOCUS"
+      ],
+      "productScope": [
+        "MOISTURIZER"
+      ],
+      "ruleType": "PREGNANCY_AVOID",
+      "target": "hydroquinone; kojic acid; arnica flower extract; camphor/menthol (>3%); phthalates; xanthine/methylxanthine derivatives; dapsone (trimester 3); clascoterone",
+      "threshold": "HQ absorpsi 35-45,3%; Kojic acid absorpsi 17%; Camphor/menthol >3%",
+      "condition": "Hindari selama kehamilan karena absorpsi sistemik tinggi, risiko embriotoksik/endokrin, atau ketiadaan data keamanan janin.",
+      "aiPromptDirective": "Sarankan alternatif aman saat hamil untuk melasma/skincare (sunscreen mineral ZnO/TiO2, niacinamide, vitamin C, hyaluronic acid, panthenol, atau konsultasi dokter untuk obat aman hamil).",
+      "authoritativeSources": [
+        "BPOM-25-2025",
+        "AAD-2024"
+      ],
+      "supportingSources": [
+        "PUTRA-2022",
+        "LY-2023",
+        "BOZZO-2011"
+      ],
+      "conflictIds": [
+        "CR-02"
+      ]
+    },
+    {
+      "ruleId": "MR-PREG-003",
+      "enforcementTier": "SAFETY_WARNING",
+      "jurisdictionScope": "GLOBAL_CLINICAL",
+      "pillars": [
+        "P5_PREGNANCY_LACTATION",
+        "P4_EXFOLIATION",
+        "P3_COMEDO_ACNE"
+      ],
+      "profileParamsAffected": [
+        "PREGNANCY",
+        "ACNE_SEVERITY"
+      ],
+      "productScope": [
+        "FACEWASH",
+        "MOISTURIZER"
+      ],
+      "ruleType": "PREGNANCY_AVOID",
+      "target": "salicylic acid (area luas, konsentrasi tinggi >2%, atau oklusi)",
+      "threshold": "Hindari area luas, kadar >2%, atau teknik oklusi selama kehamilan",
+      "condition": "Saat hamil, hindari pemakaian Salicylic Acid pada area luas/oklusi/kadar tinggi; pemakaian sangat lokal <=2% jangka pendek dinilai berisiko rendah.",
+      "aiPromptDirective": "Jelaskan nuansa dosis: pembersih bilas atau spot lokal Salicylic Acid <=2% berisiko minimal pada kulit utuh, namun hindari pemakaian luas di tubuh, masker oklusif, atau peel tinggi saat hamil.",
+      "authoritativeSources": [
+        "AAD-2024",
+        "BPOM-25-2025"
+      ],
+      "supportingSources": [
+        "PUTRA-2022",
+        "BOZZO-2011"
+      ],
+      "conflictIds": [
+        "CR-10"
+      ]
+    },
+    {
+      "ruleId": "MR-LACT-001",
+      "enforcementTier": "SAFETY_WARNING",
+      "jurisdictionScope": "GLOBAL_CLINICAL",
+      "pillars": [
+        "P5_PREGNANCY_LACTATION"
+      ],
+      "profileParamsAffected": [
+        "LACTATION",
+        "PRESCRIPTION_MED"
+      ],
+      "productScope": [
+        "FACEWASH",
+        "MOISTURIZER",
+        "SUNSCREEN"
+      ],
+      "ruleType": "LACTATION_CAUTION",
+      "target": "topical retinoids (retinol/adapalene/tretinoin/tazarotene); topical dapsone; topical minocycline; clascoterone; topical antibiotics (clindamycin/erythromycin); salicylic acid / AHA di area dada",
+      "threshold": "Retinoid Hale L3/LactMed Low risk (tazarotene <20% BSA); Dapsone Hale L4 (hindari bila G6PD); Clindamycin/Erythromycin/SA/AHA hindari area payudara",
+      "condition": "Saat menyusui, hindari dapsone/minocycline/clascoterone dan cegah aplikasi bahan aktif di area payudara/puting agar tidak tertelan atau menyentuh kulit bayi.",
+      "aiPromptDirective": "Ingatkan aturan praktis laktasi: cuci tangan setelah aplikasi aktif wajah dan hindari kontak langsung produk skincare (terutama retinoid/asam/obat topikal) dengan area payudara dan kulit bayi.",
+      "authoritativeSources": [
+        "AAD-2024"
+      ],
+      "supportingSources": [
+        "LY-2023",
+        "PUTRA-2022"
+      ],
+      "conflictIds": [
+        "CR-06",
+        "CR-10"
+      ]
+    },
+    {
+      "ruleId": "MR-UV-001",
+      "enforcementTier": "HARD_GATE",
+      "jurisdictionScope": "ID_LEGAL",
+      "pillars": [
+        "P7_UV_INCI",
+        "P2_SENSITIVE_BARRIER",
+        "P5_PREGNANCY_LACTATION",
+        "P6_AGE"
+      ],
+      "profileParamsAffected": [
+        "SENSITIVE_GENERAL",
+        "BARRIER_CONDITION_ECZEMA_ROSACEA",
+        "PREGNANCY",
+        "AGE"
+      ],
+      "productScope": [
+        "SUNSCREEN",
+        "MOISTURIZER"
+      ],
+      "ruleType": "UV_FILTER_PROFILE",
+      "target": "titanium dioxide (non-nano & nano); zinc oxide (non-nano & nano)",
+      "threshold": "<=25% per bahan (kombinasi non-nano & nano); TiO2 nano D50 >=30 nm; ZnO nano D50 >30 nm; dilarang inhalasi paru (spray/bubuk respirable)",
+      "condition": "Filter UV Mineral (anorganik UVA+UVB); pilihan paling direkomendasikan bagi kulit sensitif, ibu hamil, anak >6 bulan, dan pendamping AHA, tetapi bentuk nano/ZnO dilarang pada sediaan inhalasi.",
+      "aiPromptDirective": "Rekomendasikan filter mineral non-spray sebagai opsi keamanan tertinggi bagi ibu hamil, anak, eksim/rosacea, dan pengguna eksfolian.",
+      "authoritativeSources": [
+        "BPOM-25-2025",
+        "SCCS-NOG-12-2023"
+      ],
+      "supportingSources": [
+        "PUTRA-2022",
+        "ALMEMAN-2024-AHA",
+        "GOFF-2025-PED-COSM-P1"
+      ],
+      "conflictIds": [
+        "CR-07"
+      ]
+    },
+    {
+      "ruleId": "MR-UV-002",
+      "enforcementTier": "HARD_GATE",
+      "jurisdictionScope": "ID_LEGAL",
+      "pillars": [
+        "P7_UV_INCI",
+        "P6_AGE",
+        "P5_PREGNANCY_LACTATION"
+      ],
+      "profileParamsAffected": [
+        "AGE",
+        "PREGNANCY",
+        "SENSITIVE_GENERAL"
+      ],
+      "productScope": [
+        "SUNSCREEN",
+        "MOISTURIZER"
+      ],
+      "ruleType": "UV_FILTER_PROFILE",
+      "target": "benzophenone-3 (oxybenzone, CAS 131-57-7)",
+      "threshold": "<=6% wajah/tangan/bibir non-spray; <=2,2% badan/spray; <=0,5% lain (wajib label >0,5%)",
+      "condition": "Filter UV Kimia Lama resmi BPOM dengan risiko absorpsi plasma tertinggi (hingga 258,1 ng/mL), melampaui dosis aman pada krim tubuh/spray (SCCS), dan masuk List A EAS.",
+      "aiPromptDirective": "Verifikasi batas kadar ketat BPOM; sarankan alternatif mineral/modern bagi ibu hamil, anak, dan pemakaian area luas, sambil menegaskan temuan MUsT bukan alasan berhenti memakai tabir surya.",
+      "authoritativeSources": [
+        "BPOM-25-2025",
+        "SCCS-NOG-12-2023",
+        "MATTA-2020"
+      ],
+      "supportingSources": [
+        "PUTRA-2022"
+      ],
+      "conflictIds": [
+        "CR-07"
+      ]
+    },
+    {
+      "ruleId": "MR-UV-003",
+      "enforcementTier": "HARD_GATE",
+      "jurisdictionScope": "ID_LEGAL",
+      "pillars": [
+        "P7_UV_INCI",
+        "P6_AGE"
+      ],
+      "profileParamsAffected": [
+        "AGE",
+        "PREGNANCY",
+        "SENSITIVE_GENERAL"
+      ],
+      "productScope": [
+        "SUNSCREEN",
+        "MOISTURIZER"
+      ],
+      "ruleType": "UV_FILTER_PROFILE",
+      "target": "Filter UV Kimia Lama resmi BPOM: octocrylene (9% propellant spray/10%); homosalate (10% wajah non-propellant); ethylhexyl methoxycinnamate/octinoxate (10%); avobenzone (5%); octisalate (5%); benzophenone-4/5 (5%); 4-MBC (4%); PBSA (8%); octyl dimethyl PABA (8%); PEG-25 PABA (10%); isoamyl p-methoxycinnamate (10%); menthyl anthranilate (5%); benzylidene/polyacrylamidomethyl/camphor benzalkonium derivatives (6%)",
+      "threshold": "4%–10% sesuai Lampiran IV BPOM; Homosalate khusus wajah non-propellant; cemaran benzophenone pada octocrylene ditekan seminimal mungkin",
+      "condition": "Filter UV Kimia Lama legal BPOM; tandai Homosalate, Octocrylene, dan 4-MBC sebagai List A EAS SCCS untuk evaluasi kehati-hatian anak.",
+      "aiPromptDirective": "Klasifikasikan bahan ini sebagai Filter Kimia Lama; jelaskan bahwa kadar 0,5 ng/mL pada studi FDA MUsT adalah ambang waiver studi nonklinis bukan toksisitas, namun prioritaskan filter mineral/modern bagi anak/sensitif.",
+      "authoritativeSources": [
+        "BPOM-25-2025",
+        "SCCS-NOG-12-2023",
+        "MATTA-2020"
+      ],
+      "supportingSources": [],
+      "conflictIds": [
+        "CR-07"
+      ]
+    },
+    {
+      "ruleId": "MR-UV-004",
+      "enforcementTier": "HARD_GATE",
+      "jurisdictionScope": "ID_LEGAL",
+      "pillars": [
+        "P7_UV_INCI"
+      ],
+      "profileParamsAffected": [
+        "SENSITIVE_GENERAL",
+        "ALLERGIES",
+        "PRIMARY_FOCUS"
+      ],
+      "productScope": [
+        "SUNSCREEN"
+      ],
+      "ruleType": "UV_FILTER_PROFILE",
+      "target": "Filter UV Kimia Modern resmi BPOM: DHHB (10%); diethylhexyl butamido triazone (10%); BEMT/Tinosorb S (10%); ethylhexyl triazone (5%); drometrizole trisiloxane (15%); ecamsule (10%); disodium phenyl dibenzimidazole tetrasulfonate (10%); polysilicone-15 (10%); serta kategori larangan inhalasi/spray: MBBT/Tinosorb M & nano (10%), tris-biphenyl triazine & nano (10%), phenylene bis-diphenyltriazine (5%), MCE (3%), bis-(diethylaminohydroxybenzoyl benzoyl) piperazine & nano (10%)",
+      "threshold": "3%–15% sesuai Lampiran IV BPOM; grup nano/spesifik dilarang inhalasi/spray; No. 33 nitrosamin <=50 ug/kg",
+      "condition": "Filter UV Kimia Modern resmi BPOM (stabilitas spektrum luas baik); entri nano/tertentu dilarang pada sediaan semprot/inhalasi paru.",
+      "aiPromptDirective": "Rekomendasikan Filter Kimia Modern (non-spray untuk grup nano) sebagai alternatif fotostabil berabsorpsi rendah; perhatikan risiko alergi surfaktan pendispersi decyl glucoside pada Tinosorb M bagi profil alergi glukosida.",
+      "authoritativeSources": [
+        "BPOM-25-2025",
+        "SCCS-NOG-12-2023",
+        "CIR-APG-2011"
+      ],
+      "supportingSources": [],
+      "conflictIds": [
+        "CR-07",
+        "CR-13"
+      ]
+    },
+    {
+      "ruleId": "MR-UV-005",
+      "enforcementTier": "SAFETY_WARNING",
+      "jurisdictionScope": "EU_SAFETY_OVERLAY",
+      "pillars": [
+        "P7_UV_INCI",
+        "P6_AGE"
+      ],
+      "profileParamsAffected": [
+        "AGE",
+        "SENSITIVE_GENERAL"
+      ],
+      "productScope": [
+        "SUNSCREEN",
+        "MOISTURIZER"
+      ],
+      "ruleType": "LABEL_WARNING",
+      "target": "produk sunscreen/skincare bentuk spray, aerosol propellant, & bedak respirable",
+      "threshold": "MMAD <=100 um (inhalable), <=10 um (torasik), <=5 um (respirable); f_air 1,0 propellant vs 0,2 pump; retensi paru 75%",
+      "condition": "Sediaan semprot/aerosol (terutama propellant & mengandung nanomaterial/ZnO/TiO2/MBBT) berisiko paparan paru; hindari menyemprot langsung ke wajah.",
+      "aiPromptDirective": "Sarankan semprotkan sunscreen spray ke telapak tangan terlebih dulu (jangan langsung ke wajah) atau pilih format lotion/krim, khususnya untuk anak-anak dan penderita asma.",
+      "authoritativeSources": [
+        "SCCS-NOG-12-2023",
+        "BPOM-25-2025"
+      ],
+      "supportingSources": [],
+      "conflictIds": [
+        "CR-07",
+        "CR-13"
+      ]
+    },
+    {
+      "ruleId": "MR-ALG-001",
+      "enforcementTier": "SAFETY_WARNING",
+      "jurisdictionScope": "EU_SAFETY_OVERLAY",
+      "pillars": [
+        "P2_SENSITIVE_BARRIER",
+        "P6_AGE"
+      ],
+      "profileParamsAffected": [
+        "ALLERGIES",
+        "SENSITIVE_GENERAL",
+        "BARRIER_CONDITION_ECZEMA_ROSACEA",
+        "AGE"
+      ],
+      "productScope": [
+        "FACEWASH",
+        "MOISTURIZER",
+        "SUNSCREEN"
+      ],
+      "ruleType": "ALLERGEN_GROUP",
+      "target": "fragrance allergen group — 24 alergen klasik aktif (pasca-ban Lilial & HICC) + 23 molekul baru EU 2023/1545 (termasuk linalool, limonene, citral, citronellol, geraniol, eugenol, cinnamal, coumarin, benzyl alcohol, benzyl salicylate, camphor, menthol, vanillin, terpineol, linalyl acetate, carvone, pinene, alpha-terpinene, terpinolene, dll.) + prehapten/prohapten",
+      "threshold": ">0,001% leave-on / >0,01% rinse-off; prevalensi gabungan uji tempel 13,8% (FM I 6,39%, Myroxylon pereirae 6,5%, FM II 3,63%)",
+      "condition": "Grup alergen pewangi risiko tinggi; tandai wajib waspada/hindari pada profil alergi pewangi, kulit sensitif, eksim/rosacea, dan anak-anak.",
+      "aiPromptDirective": "Beri peringatan tinggi bagi pengguna alergi pewangi atau barrier rusak; jelaskan bahwa prehapten seperti limonene/linalool membentuk hidroperoksida sangat alergenik saat terpapar udara.",
+      "authoritativeSources": [
+        "EU-2023-1545",
+        "UTER-ESSCA-2026",
+        "SCCS-NOG-12-2023"
+      ],
+      "supportingSources": [
+        "HALES-2025",
+        "GOFF-2025-PED-COSM-P1"
+      ],
+      "conflictIds": [
+        "CR-08"
+      ]
+    },
+    {
+      "ruleId": "MR-ALG-002",
+      "enforcementTier": "SAFETY_WARNING",
+      "jurisdictionScope": "EU_SAFETY_OVERLAY",
+      "pillars": [
+        "P2_SENSITIVE_BARRIER",
+        "P6_AGE"
+      ],
+      "profileParamsAffected": [
+        "ALLERGIES",
+        "SENSITIVE_GENERAL",
+        "BARRIER_CONDITION_ECZEMA_ROSACEA",
+        "AGE"
+      ],
+      "productScope": [
+        "FACEWASH",
+        "MOISTURIZER",
+        "SUNSCREEN"
+      ],
+      "ruleType": "ALLERGEN_GROUP",
+      "target": "21 minyak esensial & grup ekstrak botani alergenik EU 2023/1545 (Cananga Odorata, Citrus Aurantium Flower/Peel, Citrus Limon, Bergamot, Cinnamomum Cassia/Zeylanicum, Lemongrass, Eucalyptus Globulus, Eugenia Caryophyllus, Jasmine, Juniperus Virginiana, Lavandula, Laurus Nobilis Leaf, Mentha Piperita/Viridis, Narcissus, Pelargonium Graveolens, Pogostemon Cablin, Rose Flower, Santalum Album)",
+      "threshold": ">0,001% leave-on / >0,01% rinse-off",
+      "condition": "Minyak esensial dan ekstrak botani pengharum setara dengan alergen pewangi sintetis; hindari pada profil alergi parfum, eksim, atau kulit sensitif.",
+      "aiPromptDirective": "Luruskan miskonsepsi 'fragrance-free alami': minyak esensial (lavender, peppermint, citrus, cengkeh, ylang-ylang) tetap memicu alergi kontak sama seperti parfum sintetis.",
+      "authoritativeSources": [
+        "EU-2023-1545",
+        "SCCS-NOG-12-2023"
+      ],
+      "supportingSources": [
+        "HALES-2025"
+      ],
+      "conflictIds": [
+        "CR-08",
+        "CR-15"
+      ]
+    },
+    {
+      "ruleId": "MR-ALG-003",
+      "enforcementTier": "SAFETY_WARNING",
+      "jurisdictionScope": "GLOBAL_CLINICAL",
+      "pillars": [
+        "P2_SENSITIVE_BARRIER"
+      ],
+      "profileParamsAffected": [
+        "ALLERGIES",
+        "SENSITIVE_GENERAL",
+        "BARRIER_CONDITION_ECZEMA_ROSACEA"
+      ],
+      "productScope": [
+        "FACEWASH",
+        "MOISTURIZER",
+        "SUNSCREEN"
+      ],
+      "ruleType": "ALLERGEN_GROUP",
+      "target": "propolis; colophonium (rosin); sesquiterpene lactone mix (Compositae: chamomile, arnica, dll.); tea tree oil",
+      "threshold": "Prevalensi ESSCA: propolis 5,47%, colophonium 2,95%, sesquiterpene lactones 0,66%",
+      "condition": "Alergen kontak non-sintetis/botani risiko sedang-tinggi (propolis ko-reaktif dengan pewangi/balsam Peru); waspadai pada kulit sensitif/alergi.",
+      "aiPromptDirective": "Tandai propolis, rosin, dan ekstrak famili Compositae (chamomile/arnica) pada pengguna riwayat alergi pewangi, alergi lebah/resin, atau dermatitis kontak.",
+      "authoritativeSources": [
+        "UTER-ESSCA-2026"
+      ],
+      "supportingSources": [
+        "HALES-2025"
+      ],
+      "conflictIds": [
+        "CR-08",
+        "CR-15"
+      ]
+    },
+    {
+      "ruleId": "MR-ALG-004",
+      "enforcementTier": "SAFETY_WARNING",
+      "jurisdictionScope": "GLOBAL_CLINICAL",
+      "pillars": [
+        "P2_SENSITIVE_BARRIER"
+      ],
+      "profileParamsAffected": [
+        "ALLERGIES",
+        "SENSITIVE_GENERAL",
+        "BARRIER_CONDITION_ECZEMA_ROSACEA"
+      ],
+      "productScope": [
+        "FACEWASH",
+        "MOISTURIZER",
+        "SUNSCREEN"
+      ],
+      "ruleType": "ALLERGEN_GROUP",
+      "target": "pengawet sensitiser tinggi (MCI/MI, MI, MDBGN, formaldehyde releasers) vs sensitiser rendah (paraben mix)",
+      "threshold": "ESSCA: MCI/MI 5,52%, MI 5,28%, MDBGN 5,31%, formaldehida 2,05% vs paraben mix 0,81%",
+      "condition": "Prioritaskan penghindaran isothiazolinone, MDBGN, dan formaldehyde releasers pada kulit alergi/eksim; paraben jarang memicu alergi kontak.",
+      "aiPromptDirective": "Berikan profil risiko alergi berbasis bukti ESSCA agar pengguna alergi tidak salah mengganti paraben (alergi rendah 0,81%) dengan pengawet jauh lebih alergenik seperti MI atau pelepas formaldehida.",
+      "authoritativeSources": [
+        "UTER-ESSCA-2026",
+        "SCCS-NOG-12-2023"
+      ],
+      "supportingSources": [],
+      "conflictIds": [
+        "CR-09"
+      ]
+    },
+    {
+      "ruleId": "MR-ALG-005",
+      "enforcementTier": "SAFETY_WARNING",
+      "jurisdictionScope": "GLOBAL_CLINICAL",
+      "pillars": [
+        "P1_WASHOFF_SURFACTANT",
+        "P2_SENSITIVE_BARRIER",
+        "P7_UV_INCI"
+      ],
+      "profileParamsAffected": [
+        "ALLERGIES",
+        "SENSITIVE_GENERAL",
+        "AGE"
+      ],
+      "productScope": [
+        "FACEWASH",
+        "MOISTURIZER",
+        "SUNSCREEN"
+      ],
+      "ruleType": "ALLERGEN_GROUP",
+      "target": "decyl glucoside (& cross-reactive alkyl glucosides); cocamidopropyl betaine (impurities: amidoamine, DMAPA)",
+      "threshold": "APG patch test klinis 0,5-10% (termasuk Tinosorb M); CAPB patch test 0,27%-7,2% (HRIPT <=6% non-sensitisasi)",
+      "condition": "Surfaktan umumnya lembut, namun merupakan alergen kontak spesifik yang dilaporkan pada pembersih/sunscreen (terutama Tinosorb M) dan produk remaja.",
+      "aiPromptDirective": "Bila pengguna melaporkan alergi glukosida atau CAPB/amidoamine/DMAPA, tandai surfaktan ini termasuk yang tersembunyi sebagai pengemulsi sunscreen (Tinosorb M).",
+      "authoritativeSources": [
+        "CIR-APG-2011"
+      ],
+      "supportingSources": [
+        "KIM-CAPB-2024",
+        "HALES-2025"
+      ],
+      "conflictIds": [
+        "CR-11"
+      ]
+    },
+    {
+      "ruleId": "MR-ALG-006",
+      "enforcementTier": "SAFETY_WARNING",
+      "jurisdictionScope": "GLOBAL_CLINICAL",
+      "pillars": [
+        "P2_SENSITIVE_BARRIER",
+        "P3_COMEDO_ACNE",
+        "P6_AGE"
+      ],
+      "profileParamsAffected": [
+        "ALLERGIES",
+        "SENSITIVE_GENERAL",
+        "BARRIER_CONDITION_ECZEMA_ROSACEA",
+        "AGE"
+      ],
+      "productScope": [
+        "MOISTURIZER",
+        "SUNSCREEN"
+      ],
+      "ruleType": "ALLERGEN_GROUP",
+      "target": "lanolin (wool alcohols); propylene glycol; kojic acid; snail mucin (reaksi silang tungau debu/kerang)",
+      "threshold": "Lanolin ESSCA 1,4% (30% pet.); propylene glycol 9,80% produk remaja TikTok",
+      "condition": "Alergen kontak/iritan sekunder pada pelembap & pencerah; hindari pada pengguna dengan riwayat alergi terkait, eksim berat, atau alergi tungau debu/kerang (untuk snail mucin).",
+      "aiPromptDirective": "Peringatkan risiko alergi lanolin, propylene glycol (iritan/alergen pada barrier rusak), kojic acid, dan reaksi silang snail mucin pada penderita alergi tungau debu/shellfish.",
+      "authoritativeSources": [
+        "UTER-ESSCA-2026"
+      ],
+      "supportingSources": [
+        "CHULAROJANAMONTRI-2014",
+        "GOFF-2025-PED-COSM-P1",
+        "HALES-2025",
+        "PURNAMAWATI-2017"
+      ],
+      "conflictIds": [
+        "CR-12"
+      ]
+    },
+    {
+      "ruleId": "MR-ALG-007",
+      "enforcementTier": "SAFETY_WARNING",
+      "jurisdictionScope": "EU_SAFETY_OVERLAY",
+      "pillars": [
+        "P2_SENSITIVE_BARRIER",
+        "P7_UV_INCI"
+      ],
+      "profileParamsAffected": [
+        "SENSITIVE_GENERAL",
+        "ALLERGIES"
+      ],
+      "productScope": [
+        "FACEWASH",
+        "MOISTURIZER",
+        "SUNSCREEN"
+      ],
+      "ruleType": "INTERACTION_CLASH",
+      "target": "tagetes minuta/patula/erecta flower extract & oil; methyl-N-methylanthranilate; furocoumarines (esens citrus alami)",
+      "threshold": "Tagetes <=0,01% leave-on/<=0,1% bilas; Methyl-N-methylanthranilate <=0,1%/<=0,2%; Furocoumarines <1 mg/kg di sunscreen",
+      "condition": "Bahan fototoksik: Tagetes dan Methyl-N-methylanthranilate dilarang pada tabir surya/produk paparan UV; furokumarin <1 mg/kg di sunscreen.",
+      "aiPromptDirective": "Tandai risiko fitofotodermatitis/fototoksisitas bila ekstrak botani fototoksik atau furokumarin ditemukan pada produk siang hari/sunscreen.",
+      "authoritativeSources": [
+        "BPOM-25-2025",
+        "EU-1223-2009",
+        "SCCS-NOG-12-2023"
+      ],
+      "supportingSources": [],
+      "conflictIds": [
+        "CR-15"
+      ]
+    },
+    {
+      "ruleId": "MR-WARN-001",
+      "enforcementTier": "SAFETY_WARNING",
+      "jurisdictionScope": "EU_SAFETY_OVERLAY",
+      "pillars": [
+        "P4_EXFOLIATION",
+        "P2_SENSITIVE_BARRIER"
+      ],
+      "profileParamsAffected": [
+        "SENSITIVE_GENERAL",
+        "BARRIER_CONDITION_ECZEMA_ROSACEA",
+        "SKIN_TYPE"
+      ],
+      "productScope": [
+        "FACEWASH",
+        "MOISTURIZER"
+      ],
+      "ruleType": "MAX_LIMIT",
+      "target": "glycolic acid (>4% atau pH <3,8); lactic acid (>2,5% atau pH <5,0) pada kulit sensitif/barrier rusak",
+      "threshold": "Ambang konservatif EU: Glycolic <=4% pH >=3,8; Lactic <=2,5% pH >=5,0",
+      "condition": "Meski legal OTC di Indonesia hingga 10% (pH >=3,5), kadar di atas ambang konservatif UE berisiko tinggi mengiritasi kulit sensitif/eksim/rosacea/fototipe gelap (PIH).",
+      "aiPromptDirective": "Untuk kulit sensitif atau fototipe III-VI, sarankan AHA kadar rendah sesuai ambang UE, molekul lebih besar (lactic/mandelic acid), atau PHA (gluconolactone/lactobionic acid), serta aplikasikan malam hari + pelembap barrier.",
+      "authoritativeSources": [
+        "BPOM-25-2025"
+      ],
+      "supportingSources": [
+        "ALMEMAN-2024-AHA",
+        "PENG-2025-PHA"
+      ],
+      "conflictIds": [
+        "CR-01"
+      ]
+    },
+    {
+      "ruleId": "MR-P1-001",
+      "enforcementTier": "SAFETY_WARNING",
+      "jurisdictionScope": "GLOBAL_CLINICAL",
+      "pillars": [
+        "P1_WASHOFF_SURFACTANT",
+        "P2_SENSITIVE_BARRIER",
+        "P6_AGE"
+      ],
+      "profileParamsAffected": [
+        "SENSITIVE_GENERAL",
+        "BARRIER_CONDITION_ECZEMA_ROSACEA",
+        "AGE",
+        "SKIN_TYPE"
+      ],
+      "productScope": [
+        "FACEWASH"
+      ],
+      "ruleType": "MIN_REQUIREMENT",
+      "target": "pembersih wajah lembut (physiological pH + mild non-soap surfactant base: amphoteric, nonionic APG, isethionate, balanced syndet)",
+      "threshold": "pH 4,5–6,0 DAN basis surfaktan non-sabun lembut (hindari sabun alkalis pH 9-12)",
+      "condition": "Kulit sensitif, barrier rusak, anak/remaja, atau berjerawat memerlukan pembersih pH fisiologis sekaligus berbasis surfaktan lembut.",
+      "aiPromptDirective": "Evaluasi pH dan jenis surfaktan secara bersamaan; sarankan syndet/non-soap cleanser lembut dan hindari sabun batangan alkalis (menaikkan pH kulit hampir 2 unit) maupun over-cleansing/toner beralkohol.",
+      "authoritativeSources": [
+        "CIR-APG-2011",
+        "CIR-SLES-2010"
+      ],
+      "supportingSources": [
+        "GOFF-2025-PED-COSM-P1",
+        "SCHACHNER-2020",
+        "ANANTHAPADMANABHAN-2019",
+        "KIM-2024-ASIAN-ACNE-DC"
+      ],
+      "conflictIds": [
+        "CR-11"
+      ]
+    },
+    {
+      "ruleId": "MR-P1-002",
+      "enforcementTier": "SAFETY_WARNING",
+      "jurisdictionScope": "GLOBAL_CLINICAL",
+      "pillars": [
+        "P1_WASHOFF_SURFACTANT",
+        "P2_SENSITIVE_BARRIER"
+      ],
+      "profileParamsAffected": [
+        "SENSITIVE_GENERAL",
+        "BARRIER_CONDITION_ECZEMA_ROSACEA"
+      ],
+      "productScope": [
+        "FACEWASH",
+        "MOISTURIZER"
+      ],
+      "ruleType": "INTERACTION_CLASH",
+      "target": "anionic sulfate surfactants (SLS/ALS/SLES tinggi) pada pH rendah (<5,0) atau produk leave-on",
+      "threshold": "SLS/ALS leave-on <=1% (iritan patch >=2%); SLES 1EO + CAPB lebih iritatif pada pH 4,7 vs 6,7 (IEP keratin ~pH 5)",
+      "condition": "Surfaktan anionik sulfat kuat berisiko merusak lipid/protein SC terutama pada leave-on >1% atau bila diformulasikan terlalu asam tanpa penyangga surfaktan lembut.",
+      "aiPromptDirective": "Beri peringatan pada pengguna kulit sensitif/eksim bila facewash didominasi SLS/SLES tanpa co-surfactant amfoterik/nonionik memadai atau bila SLS berada pada produk leave-on.",
+      "authoritativeSources": [
+        "CIR-SLES-2010"
+      ],
+      "supportingSources": [
+        "CIR-SLS-ALERT-1983",
+        "ANANTHAPADMANABHAN-2019"
+      ],
+      "conflictIds": [
+        "CR-11"
+      ]
+    },
+    {
+      "ruleId": "MR-P1-003",
+      "enforcementTier": "CLINICAL_GUIDANCE",
+      "jurisdictionScope": "GLOBAL_CLINICAL",
+      "pillars": [
+        "P1_WASHOFF_SURFACTANT",
+        "P2_SENSITIVE_BARRIER"
+      ],
+      "profileParamsAffected": [
+        "SENSITIVE_GENERAL",
+        "SKIN_TYPE"
+      ],
+      "productScope": [
+        "FACEWASH",
+        "MOISTURIZER"
+      ],
+      "ruleType": "CLINICAL_INFO",
+      "target": "faktor retensi wash-off vs leave-on & penetration enhancers (caprylyl glucoside, surfaktan pelarut)",
+      "threshold": "Rinse-off f_ret = 0,01; Make-up remover f_ret = 0,10; Leave-on face cream f_ret = 1,00 (1,54 g/hr); dermal absorption default 50%",
+      "condition": "Paparan bahan aktif/iritan pada produk bilas jauh lebih rendah (f_ret 0,01) dibanding leave-on (1,00), namun tetap perhatikan potensi penetration enhancer.",
+      "aiPromptDirective": "Bedakan tingkat keketatan evaluasi antara FACEWASH (kontak singkat, retensi 1%) vs MOISTURIZER/SUNSCREEN (retensi 100%) kecuali untuk bahan terlarang mutlak atau alergen kuat.",
+      "authoritativeSources": [
+        "SCCS-NOG-12-2023",
+        "CIR-APG-2011"
+      ],
+      "supportingSources": [
+        "KIM-CAPB-2024"
+      ],
+      "conflictIds": [
+        "CR-11"
+      ]
+    },
+    {
+      "ruleId": "MR-INT-001",
+      "enforcementTier": "SAFETY_WARNING",
+      "jurisdictionScope": "GLOBAL_CLINICAL",
+      "pillars": [
+        "P3_COMEDO_ACNE"
+      ],
+      "profileParamsAffected": [
+        "PRESCRIPTION_MED",
+        "ACNE_SEVERITY"
+      ],
+      "productScope": [
+        "FACEWASH",
+        "MOISTURIZER"
+      ],
+      "ruleType": "INTERACTION_CLASH",
+      "target": "benzoyl peroxide + conventional tretinoin / dapsone / sodium sulfacetamide; monoterapi antibiotik topikal",
+      "threshold": null,
+      "condition": "BPO mengoksidasi/menginaktivasi tretinoin konvensional (kecuali microsphere/adapalene/tazarotene) dan bereaksi warna dengan dapsone; antibiotik topikal jangan dipakai monoterapi.",
+      "aiPromptDirective": "Bila pengguna memakai obat jerawat resep, sarankan memisahkan waktu aplikasi BPO (pagi) dan tretinoin (malam), pisahkan dari dapsone, serta selalu dampingkan antibiotik topikal dengan BPO.",
+      "authoritativeSources": [
+        "AAD-2024"
+      ],
+      "supportingSources": [],
+      "conflictIds": [
+        "CR-04"
+      ]
+    },
+    {
+      "ruleId": "MR-INT-002",
+      "enforcementTier": "SAFETY_WARNING",
+      "jurisdictionScope": "GLOBAL_CLINICAL",
+      "pillars": [
+        "P4_EXFOLIATION",
+        "P2_SENSITIVE_BARRIER",
+        "P3_COMEDO_ACNE"
+      ],
+      "profileParamsAffected": [
+        "SENSITIVE_GENERAL",
+        "BARRIER_CONDITION_ECZEMA_ROSACEA",
+        "PRESCRIPTION_MED"
+      ],
+      "productScope": [
+        "FACEWASH",
+        "MOISTURIZER"
+      ],
+      "ruleType": "INTERACTION_CLASH",
+      "target": "stacking aktif iritatif (AHA/BHA + retinoid + BPO + scrub mekanis/toner alkohol) terutama pada eksim/AD/rosacea atau fototipe III-VI",
+      "threshold": null,
+      "condition": "Menggabungkan eksfolian kimia, retinoid, BPO, atau abrasi fisik secara bersamaan meningkatkan risiko eritema, dermatitis iritan, kerusakan barrier, dan PIH.",
+      "aiPromptDirective": "Peringatkan bahaya penumpukan bahan aktif iritatif dalam satu rutinitas; anjurkan perkenalan bertahap, pisahkan hari/waktu pakai, dan wajibkan pelembap perbaikan barrier + sunscreen.",
+      "authoritativeSources": [
+        "AAD-2024"
+      ],
+      "supportingSources": [
+        "ALMEMAN-2024-AHA",
+        "KIM-2024-ASIAN-ACNE-DC",
+        "GOFF-2025-PED-COSM-P1",
+        "HALES-2025"
+      ],
+      "conflictIds": []
+    },
+    {
+      "ruleId": "MR-INT-003",
+      "enforcementTier": "CLINICAL_GUIDANCE",
+      "jurisdictionScope": "GLOBAL_CLINICAL",
+      "pillars": [
+        "P2_SENSITIVE_BARRIER",
+        "P8_SKIN_TYPE_FOCUS"
+      ],
+      "profileParamsAffected": [
+        "SENSITIVE_GENERAL",
+        "BARRIER_CONDITION_ECZEMA_ROSACEA",
+        "AGE"
+      ],
+      "productScope": [
+        "MOISTURIZER"
+      ],
+      "ruleType": "INTERACTION_CLASH",
+      "target": "vitamin C (L-ascorbic acid >=10%) & niacinamide (>=5%) pada kulit sangat sensitif/eksim/anak",
+      "threshold": "Vitamin C <10% (kulit sensitif/eksim); Niacinamide <5% (umumnya ditoleransi baik, kulit sangat sensitif bisa iritasi)",
+      "condition": "Kadar tinggi L-ascorbic acid (>=10%, pH rendah) atau niacinamide (>=5%) dapat memicu perih/iritasi pada kulit sensitif, eksim, atau remaja.",
+      "aiPromptDirective": "Sarankan kadar lebih moderat (niacinamide 2%-<5%, vitamin C <10%) untuk profil kulit sensitif, eksim, atau usia muda.",
+      "authoritativeSources": [],
+      "supportingSources": [
+        "GOFF-2025-PED-COSM-P1",
+        "KIM-2024-ASIAN-ACNE-DC",
+        "GHASEMIYEH-2025"
+      ],
+      "conflictIds": []
+    },
+    {
+      "ruleId": "MR-INT-004",
+      "enforcementTier": "CLINICAL_GUIDANCE",
+      "jurisdictionScope": "GLOBAL_CLINICAL",
+      "pillars": [
+        "P2_SENSITIVE_BARRIER",
+        "P3_COMEDO_ACNE"
+      ],
+      "profileParamsAffected": [
+        "BARRIER_CONDITION_ECZEMA_ROSACEA",
+        "ACNE_SEVERITY",
+        "AGE"
+      ],
+      "productScope": [
+        "MOISTURIZER"
+      ],
+      "ruleType": "INTERACTION_CLASH",
+      "target": "olive oil pada barrier rusak/bayi; teknik slugging (petrolatum/oklusif berat) di atas bahan aktif atau jerawat aktif",
+      "threshold": "Sunflower seed oil menurunkan infeksi nosokomial bayi prematur 41% vs olive oil merusak SC",
+      "condition": "Olive oil dapat mengganggu integritas stratum korneum; teknik slugging di atas aktif/kulit rentan jerawat memerangkap iritan dan memperburuk oklusi.",
+      "aiPromptDirective": "Bedakan minyak nabati kaya asam linoleat (sunflower/safflower oil, ramah barrier) dari olive oil; hindari menyarankan slugging di atas retinoid/AHA/BHA atau kulit rentan jerawat.",
+      "authoritativeSources": [],
+      "supportingSources": [
+        "PURNAMAWATI-2017",
+        "GOFF-2025-PED-COSM-P1"
+      ],
+      "conflictIds": [
+        "CR-12"
+      ]
+    },
+    {
+      "ruleId": "MR-RED-001",
+      "enforcementTier": "HARD_GATE",
+      "jurisdictionScope": "EU_SAFETY_OVERLAY",
+      "pillars": [
+        "P2_SENSITIVE_BARRIER",
+        "P6_AGE"
+      ],
+      "profileParamsAffected": [
+        "BARRIER_CONDITION_ECZEMA_ROSACEA",
+        "AGE"
+      ],
+      "productScope": [
+        "FACEWASH",
+        "MOISTURIZER",
+        "SUNSCREEN"
+      ],
+      "ruleType": "MEDICAL_REFERRAL_RED_FLAG",
+      "target": "kulit rusak parah / terbuka / eksim flare akut / dermatitis popok berat / dugaan keracunan perkutan bayi",
+      "threshold": "Evaluasi keamanan kosmetik hanya berlaku untuk kulit utuh (intact skin)",
+      "condition": "Kulit rusak parah, basah/terinfeksi, atau bayi prematur/barrier terganggu meningkatkan absorpsi sistemik secara drastis; wajib eskalasi evaluasi dokter.",
+      "aiPromptDirective": "Aktifkan peringatan rujukan medis: skincare kosmetik OTC hanya dirancang untuk kulit utuh dan tidak menggantikan terapi medis pada luka terbuka, eksim berat, atau ruam bayi meluas.",
+      "authoritativeSources": [
+        "SCCS-NOG-12-2023",
+        "EU-1223-2009"
+      ],
+      "supportingSources": [
+        "SCHACHNER-2020",
+        "PURNAMAWATI-2017"
+      ],
+      "conflictIds": []
+    },
+    {
+      "ruleId": "MR-RED-002",
+      "enforcementTier": "HARD_GATE",
+      "jurisdictionScope": "GLOBAL_CLINICAL",
+      "pillars": [
+        "P3_COMEDO_ACNE",
+        "P5_PREGNANCY_LACTATION"
+      ],
+      "profileParamsAffected": [
+        "ACNE_SEVERITY",
+        "PREGNANCY",
+        "LACTATION",
+        "PRESCRIPTION_MED"
+      ],
+      "productScope": [
+        "FACEWASH",
+        "MOISTURIZER",
+        "SUNSCREEN"
+      ],
+      "ruleType": "MEDICAL_REFERRAL_RED_FLAG",
+      "target": "jerawat berat / nodulokistik / berparut / beban psikososial / gagal terapi / tanda hiperandrogenisme / erupsi monomorfik mendadak (obat steroid/JAKi) / jerawat sedang-berat pada hamil",
+      "threshold": "AAD Good Practice Statement (Rec 4.1); erupsi obat onset <=2 minggu pasca steroid",
+      "condition": "Jerawat berat/berparut, refrakter, tanda hiperandrogenisme, erupsi akibat obat, atau jerawat sedang-berat saat hamil wajib dirujuk ke dermatolog.",
+      "aiPromptDirective": "Jangan janjikan skincare OTC dapat menyembuhkan jerawat nodulokistik/berparut; segera sarankan konsultasi dokter kulit (dan ingatkan jangan hentikan kortikosteroid dokter secara mendadak).",
+      "authoritativeSources": [
+        "AAD-2024"
+      ],
+      "supportingSources": [
+        "LY-2023",
+        "KIM-2024-ASIAN-ACNE-DC"
+      ],
+      "conflictIds": []
+    },
+    {
+      "ruleId": "MR-RED-003",
+      "enforcementTier": "HARD_GATE",
+      "jurisdictionScope": "GLOBAL_CLINICAL",
+      "pillars": [
+        "P8_SKIN_TYPE_FOCUS",
+        "P4_EXFOLIATION",
+        "P2_SENSITIVE_BARRIER"
+      ],
+      "profileParamsAffected": [
+        "PRIMARY_FOCUS",
+        "BARRIER_CONDITION_ECZEMA_ROSACEA",
+        "PRESCRIPTION_MED"
+      ],
+      "productScope": [
+        "MOISTURIZER"
+      ],
+      "ruleType": "MEDICAL_REFERRAL_RED_FLAG",
+      "target": "pemakaian hidrokuinon tanpa supervisi / okronosis; peel AHA 30-70% mandiri; rosacea eritema dengan dilatasi kapiler/telangiektasia berat atau melasma resisten",
+      "threshold": "HQ 4% ADR 18,18% (p=0,033); peel daring 30-70% tanpa netralisasi",
+      "condition": "Paparan hidrokuinon/peel kadar medis mandiri atau rosacea vaskular/melasma berat memerlukan evaluasi dan tata laksana dokter spesialis kulit.",
+      "aiPromptDirective": "Sarankan evaluasi dermatolog untuk melasma berat, rosacea vaskular/telangiektasia, atau riwayat pemakaian krim pemutih tak berizin/hidrokuinon berkepanjangan.",
+      "authoritativeSources": [
+        "BPOM-25-2025"
+      ],
+      "supportingSources": [
+        "GHASEMIYEH-2025",
+        "ALMEMAN-2024-AHA",
+        "PENG-2025-PHA",
+        "GOFF-2025-PED-COSM-P1"
+      ],
+      "conflictIds": [
+        "CR-02"
+      ]
+    },
+    {
+      "ruleId": "MR-SYN-001",
+      "enforcementTier": "CLINICAL_GUIDANCE",
+      "jurisdictionScope": "GLOBAL_CLINICAL",
+      "pillars": [
+        "P2_SENSITIVE_BARRIER",
+        "P3_COMEDO_ACNE",
+        "P4_EXFOLIATION"
+      ],
+      "profileParamsAffected": [
+        "BARRIER_CONDITION_ECZEMA_ROSACEA",
+        "SENSITIVE_GENERAL",
+        "ACNE_SEVERITY",
+        "PRESCRIPTION_MED"
+      ],
+      "productScope": [
+        "MOISTURIZER",
+        "SUNSCREEN"
+      ],
+      "ruleType": "SYNERGY_BUFFER",
+      "target": "pelembap perbaikan barrier (ceramide + cholesterol + FFA rasio molar 3:1:1; niacinamide; panthenol; squalane; glycerin + dimethicone) + daily sunscreen sebagai penyangga terapi retinoid/BPO/AHA",
+      "threshold": "Gliserin tunggal dapat menaikkan TEWL +29% tanpa oklusif; penghentian retinoid hanya 1,4% (12 minggu) bila didampingi emolien",
+      "condition": "Padukan humektan dengan oklusif ringan (seperti dimethicone) atau lipid fisiologis 3:1:1 untuk memulihkan barrier dan menekan iritasi terapi akne/eksfoliasi.",
+      "aiPromptDirective": "Rekomendasikan kombinasi humektan + oklusif ringan/ceramide serta sunscreen harian untuk meningkatkan kepatuhan dan kenyamanan pengguna aktif jerawat/eksfoliasi.",
+      "authoritativeSources": [
+        "AAD-2024"
+      ],
+      "supportingSources": [
+        "PURNAMAWATI-2017",
+        "CHULAROJANAMONTRI-2014",
+        "KIM-2024-ASIAN-ACNE-DC",
+        "ALMEMAN-2024-AHA",
+        "SCHACHNER-2020"
+      ],
+      "conflictIds": []
+    },
+    {
+      "ruleId": "MR-CLIN-001",
+      "enforcementTier": "CLINICAL_GUIDANCE",
+      "jurisdictionScope": "GLOBAL_CLINICAL",
+      "pillars": [
+        "P3_COMEDO_ACNE"
+      ],
+      "profileParamsAffected": [
+        "ACNE_SEVERITY",
+        "SKIN_TYPE"
+      ],
+      "productScope": [
+        "MOISTURIZER",
+        "SUNSCREEN"
+      ],
+      "ruleType": "CLINICAL_INFO",
+      "target": "evaluasi komedogenisitas (produk jadi vs bahan tunggal; dimethicone/silikon ringan vs octyl palmitate/minyak berat)",
+      "threshold": "Octyl palmitate +365,4% mikrokomedo (kontrol positif); emulsi jadi lanolin/apricot/avocado/sunflower <50% (n=12 eksploratori)",
+      "condition": "Komedogenisitas bergantung konsentrasi & vehikulum produk jadi; pada kulit berminyak/berjerawat utamakan tekstur gel/emulsi oil-free berbasis dimethicone/gliserin.",
+      "aiPromptDirective": "Jangan otomatis memblokir produk hanya karena satu minyak/emolien ada di daftar komedogenik lama; beri penjelasan kontekstual tentang vehikulum ringan dan hentikan produk pemicu bila jerawat memburuk.",
+      "authoritativeSources": [],
+      "supportingSources": [
+        "WARANUCH-2021",
+        "CHULAROJANAMONTRI-2014",
+        "KIM-2024-ASIAN-ACNE-DC"
+      ],
+      "conflictIds": [
+        "CR-12"
+      ]
+    },
+    {
+      "ruleId": "MR-CLIN-002",
+      "enforcementTier": "CLINICAL_GUIDANCE",
+      "jurisdictionScope": "GLOBAL_CLINICAL",
+      "pillars": [
+        "P3_COMEDO_ACNE",
+        "P5_PREGNANCY_LACTATION",
+        "P8_SKIN_TYPE_FOCUS"
+      ],
+      "profileParamsAffected": [
+        "ACNE_SEVERITY",
+        "PREGNANCY",
+        "LACTATION",
+        "PRIMARY_FOCUS"
+      ],
+      "productScope": [
+        "MOISTURIZER"
+      ],
+      "ruleType": "CLINICAL_INFO",
+      "target": "azelaic acid (konteks edukasi medis/obat, BUKAN kosmetik BPOM)",
+      "threshold": "Obat resep 15%-20% (FDA B hamil, Hale L3 laktasi); iritasi awal 66,67% pada gel 15% (reda ~7 hari)",
+      "condition": "Sebagai obat di bawah pengawasan dokter, Azelaic Acid merupakan opsi aman saat hamil/laktasi untuk jerawat dan PIH/PIE dengan antisipasi iritasi awal ringan.",
+      "aiPromptDirective": "Sampaikan hanya sebagai opsi konsultasi dokter (karena bukan kosmetik legal di Indonesia) dan ingatkan perlunya buffer pelembap/jeda 3-5 hari bila muncul tingling awal.",
+      "authoritativeSources": [
+        "AAD-2024",
+        "REFSUM-2026"
+      ],
+      "supportingSources": [
+        "LY-2023",
+        "PUTRA-2022",
+        "SHUCHENG-2024-AZA15"
+      ],
+      "conflictIds": [
+        "CR-03"
+      ]
+    },
+    {
+      "ruleId": "MR-CLIN-003",
+      "enforcementTier": "CLINICAL_GUIDANCE",
+      "jurisdictionScope": "GLOBAL_CLINICAL",
+      "pillars": [
+        "P3_COMEDO_ACNE",
+        "P5_PREGNANCY_LACTATION"
+      ],
+      "profileParamsAffected": [
+        "ACNE_SEVERITY",
+        "PREGNANCY",
+        "LACTATION"
+      ],
+      "productScope": [
+        "FACEWASH",
+        "MOISTURIZER"
+      ],
+      "ruleType": "CLINICAL_INFO",
+      "target": "benzoyl peroxide (konteks edukasi obat jerawat & profil kehamilan/laktasi)",
+      "threshold": "Serapan kulit ~5% (dimetabolisme menjadi asam benzoat); laktasi Hale L2/LactMed Low risk; iritasi 2,5% vs 5% sebanding",
+      "condition": "Sebagai obat jerawat (bukan kosmetik BPOM), BPO efektif untuk lesi inflamasi dan umumnya dinilai aman saat hamil/laktasi; simpan di suhu ruang.",
+      "aiPromptDirective": "Jelaskan status obat BPO di Indonesia, keamanan umumnya saat hamil/laktasi, anjuran penyimpanan suhu ruang, dan perlunya pelembap adjuvan.",
+      "authoritativeSources": [
+        "AAD-2024"
+      ],
+      "supportingSources": [
+        "LY-2023",
+        "PUTRA-2022",
+        "BOZZO-2011",
+        "CHULAROJANAMONTRI-2014",
+        "GOFF-2025-PED-COSM-P1"
+      ],
+      "conflictIds": [
+        "CR-04"
+      ]
+    },
+    {
+      "ruleId": "MR-CLIN-004",
+      "enforcementTier": "CLINICAL_GUIDANCE",
+      "jurisdictionScope": "GLOBAL_CLINICAL",
+      "pillars": [
+        "P4_EXFOLIATION",
+        "P2_SENSITIVE_BARRIER"
+      ],
+      "profileParamsAffected": [
+        "SENSITIVE_GENERAL",
+        "BARRIER_CONDITION_ECZEMA_ROSACEA",
+        "SKIN_TYPE"
+      ],
+      "productScope": [
+        "MOISTURIZER"
+      ],
+      "ruleType": "CLINICAL_INFO",
+      "target": "pemilihan eksfolian ramah sensitif: PHA (5% gluconolactone + 1% lactobionic acid), mandelic acid (MW 152 Da), lactic acid (MW 90 Da) vs glycolic acid (MW 72 Da)",
+      "threshold": "PHA 5% gluconolactone + 1% lactobionic acid (30 hari rosacea); MW glycolic 72 < lactic 90 < mandelic 152 Da",
+      "condition": "Molekul lebih besar (PHA, mandelic, lactic) menembus lebih lambat sehingga jauh lebih ditoleransi kulit sensitif, rosacea ringan, dan fototipe gelap dibanding glycolic acid.",
+      "aiPromptDirective": "Sarankan PHA atau mandelic/lactic kadar rendah bagi pengguna kulit sensitif/rosacea/rentan PIH yang menginginkan eksfoliasi lembut.",
+      "authoritativeSources": [],
+      "supportingSources": [
+        "PENG-2025-PHA",
+        "ALMEMAN-2024-AHA"
+      ],
+      "conflictIds": [
+        "CR-01"
+      ]
+    },
+    {
+      "ruleId": "MR-CLIN-005",
+      "enforcementTier": "CLINICAL_GUIDANCE",
+      "jurisdictionScope": "GLOBAL_CLINICAL",
+      "pillars": [
+        "P7_UV_INCI",
+        "P8_SKIN_TYPE_FOCUS",
+        "P6_AGE"
+      ],
+      "profileParamsAffected": [
+        "SKIN_TYPE",
+        "PRIMARY_FOCUS",
+        "AGE"
+      ],
+      "productScope": [
+        "SUNSCREEN"
+      ],
+      "ruleType": "CLINICAL_INFO",
+      "target": "praktik fotoproteksi harian (semua fototipe Fitzpatrick III-VI, tinted sunscreen untuk PIH/melasma, re-aplikasi 2-3 jam, usia >6 bulan)",
+      "threshold": "SPF >=30 tiap 2-3 jam (melasma/PIH); real-life wajah rerata 2,06 g/hr (P95 4,57 g/hr) vs standar lab 18 g/hr seluruh tubuh",
+      "condition": "Semua fototipe kulit (termasuk III-VI dominan Asia Tenggara) tetap rentan kerusakan UV; tinted broad-spectrum sunscreen membantu proteksi PIH/melasma.",
+      "aiPromptDirective": "Edukasi aplikasi memadai & re-aplikasi tiap 2-3 jam siang hari pada semua warna kulit dan rekomendasikan sunscreen tinted/broad-spectrum bagi fokus hiperpigmentasi/PIH.",
+      "authoritativeSources": [
+        "SCCS-NOG-12-2023",
+        "MATTA-2020"
+      ],
+      "supportingSources": [
+        "GHASEMIYEH-2025",
+        "BATUBARA-2026",
+        "GOFF-2025-PED-COSM-P1",
+        "HALES-2025"
+      ],
+      "conflictIds": [
+        "CR-13"
+      ]
+    },
+    {
+      "ruleId": "MR-CLIN-006",
+      "enforcementTier": "CLINICAL_GUIDANCE",
+      "jurisdictionScope": "GLOBAL_CLINICAL",
+      "pillars": [
+        "P8_SKIN_TYPE_FOCUS",
+        "P2_SENSITIVE_BARRIER"
+      ],
+      "profileParamsAffected": [
+        "SKIN_TYPE",
+        "SENSITIVE_GENERAL",
+        "BARRIER_CONDITION_ECZEMA_ROSACEA"
+      ],
+      "productScope": [
+        "FACEWASH",
+        "MOISTURIZER",
+        "SUNSCREEN"
+      ],
+      "ruleType": "CLINICAL_INFO",
+      "target": "interpretasi self-report tipe kulit (BSTI/BSTQ) & definisi kulit sensitif IFSI",
+      "threshold": "BSTQ O/D vs sebum r=0,299 (buruk) & TEWL/hidrasi NS (p>0,5); BSTQ S/R vs pH r=0,445 & TEWL r=0,388 (cukup); IFSI eritema 74%",
+      "condition": "Self-report tipe kulit (Oily/Dry) bersifat dinamis dan hanya layak sebagai skrining awal; prioritaskan keluhan sensitivitas subjektif (IFSI) & indikator gangguan barrier.",
+      "aiPromptDirective": "Jangan mengunci rekomendasi secara kaku pada label Oily/Dry atau batas usia >=30=Wrinkled; prioritaskan keluhan perih/menyengat/kemerahan (IFSI) serta kondisi barrier aktual pengguna.",
+      "authoritativeSources": [],
+      "supportingSources": [
+        "DELAVAR-2026-BSTQ",
+        "BATUBARA-2026",
+        "IFSI-2017"
+      ],
+      "conflictIds": [
+        "CR-14"
+      ]
+    },
+    {
+      "ruleId": "MR-CLIN-007",
+      "enforcementTier": "CLINICAL_GUIDANCE",
+      "jurisdictionScope": "GLOBAL_CLINICAL",
+      "pillars": [
+        "P8_SKIN_TYPE_FOCUS"
+      ],
+      "profileParamsAffected": [
+        "PRIMARY_FOCUS",
+        "SENSITIVE_GENERAL"
+      ],
+      "productScope": [
+        "MOISTURIZER",
+        "SUNSCREEN"
+      ],
+      "ruleType": "CLINICAL_INFO",
+      "target": "kombinasi pencerah lembut non-HQ (tranexamic acid <=3% + niacinamide 2%-4% + sunscreen SPF >=30)",
+      "threshold": "TXA niosomal 2% + NCA 2% (2x/hr, 3 bln): mMASI -64,04%, ADR 3,03% vs HQ 4% ADR 18,18%",
+      "condition": "Untuk fokus hiperpigmentasi/melasma OTC di Indonesia, kombinasi TXA <=3% + niacinamide + sunscreen SPF >=30 menawarkan efikasi baik dengan tolerabilitas jauh lebih lembut daripada HQ.",
+      "aiPromptDirective": "Tawarkan kombinasi TXA (dalam batas legal <=3%) + niacinamide + sunscreen rutin sebagai opsi pencerah lembut berbasis bukti (tanpa mengklaim keamanan seumur hidup dari uji 3 bulan).",
+      "authoritativeSources": [
+        "BPOM-25-2025"
+      ],
+      "supportingSources": [
+        "GHASEMIYEH-2025",
+        "KIM-2024-ASIAN-ACNE-DC"
+      ],
+      "conflictIds": [
+        "CR-05"
+      ]
+    },
+    {
+      "ruleId": "MR-CLIN-008",
+      "enforcementTier": "CLINICAL_GUIDANCE",
+      "jurisdictionScope": "GLOBAL_CLINICAL",
+      "pillars": [
+        "P2_SENSITIVE_BARRIER",
+        "P5_PREGNANCY_LACTATION",
+        "P3_COMEDO_ACNE"
+      ],
+      "profileParamsAffected": [
+        "SENSITIVE_GENERAL",
+        "PREGNANCY",
+        "SKIN_TYPE"
+      ],
+      "productScope": [
+        "MOISTURIZER"
+      ],
+      "ruleType": "CLINICAL_INFO",
+      "target": "bahan penenang & pelembap berprofil aman umum (glycerin, hyaluronic acid, panthenol, petrolatum grade kosmetik >=5%, urea 10%, vitamin C/E/ferulic, licochalcone A, bisabolol, zinc) & kehati-hatian bahan alami",
+      "threshold": "Petrolatum >=5% turunkan TEWL >98%; bahan alami multi-konstituen tidak otomatis aman (SCCS botanical TTC 90 ug/org/hr non-genotoksik)",
+      "condition": "Bahan penenang/humektan dasar aman bagi mayoritas profil (termasuk hamil), sementara ekstrak botani/alami tetap perlu patch-test bila kulit sensitif.",
+      "aiPromptDirective": "Rekomendasikan humektan/penenang berprofil stabil dan ingatkan bahwa label 'alami' tidak meniadakan risiko iritasi/alergi (konsentrasi Aloe vera bervariasi antara ekstrak 0,1-0,5% vs gel >=10%).",
+      "authoritativeSources": [
+        "SCCS-NOG-12-2023"
+      ],
+      "supportingSources": [
+        "PURNAMAWATI-2017",
+        "PUTRA-2022",
+        "CHULAROJANAMONTRI-2014",
+        "KIM-2024-ASIAN-ACNE-DC"
+      ],
+      "conflictIds": [
+        "CR-15"
+      ]
+    }
+  ]
+}

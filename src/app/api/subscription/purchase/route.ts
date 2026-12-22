@@ -3,10 +3,25 @@ import { NextResponse } from "next/server";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/app/api/auth/[...nextauth]/route";
 import { prisma } from "@/lib/prisma";
-import { getSubscriptionConfig } from "@/lib/config";
+import {
+  getSubscriptionConfig,
+  TOPUP_TEMPORARILY_CLOSED,
+  DEFAULT_INITIAL_POINTS,
+  DEFAULT_DAILY_REFRESH,
+  DAILY_REFRESH_MAX_POINTS,
+} from "@/lib/config";
 
 export async function POST(req: Request) {
   try {
+    if (TOPUP_TEMPORARILY_CLOSED) {
+      return NextResponse.json(
+        {
+          message: `Fitur Top Up kredit sedang ditutup sementara selama integrasi payment gateway resmi. Akun baru mendapatkan ${DEFAULT_INITIAL_POINTS} kredit dan bonus +${DEFAULT_DAILY_REFRESH} kredit/hari (maks. ${DAILY_REFRESH_MAX_POINTS}).`,
+        },
+        { status: 503 }
+      );
+    }
+
     const session = await getServerSession(authOptions);
     if (!session || !session.user) {
       return NextResponse.json({ message: "Akses ditolak. Silakan login." }, { status: 401 });

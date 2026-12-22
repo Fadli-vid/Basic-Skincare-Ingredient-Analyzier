@@ -1,0 +1,342 @@
+[
+  {
+    "code": "BPOM-25-2025",
+    "documentType": "REGULATION",
+    "jurisdiction": "ID",
+    "pillars": [
+      "P1_WASHOFF_SURFACTANT",
+      "P2_SENSITIVE_BARRIER",
+      "P3_COMEDO_ACNE",
+      "P4_EXFOLIATION",
+      "P6_AGE",
+      "P7_UV_INCI",
+      "P8_SKIN_TYPE_FOCUS"
+    ],
+    "profileParamsAffected": [
+      "SENSITIVE_GENERAL",
+      "BARRIER_CONDITION_ECZEMA_ROSACEA",
+      "ACNE_SEVERITY",
+      "PRIMARY_FOCUS",
+      "ALLERGIES",
+      "AGE",
+      "PRESCRIPTION_MED"
+    ],
+    "evidenceTier": "PRIMARY",
+    "title": "Peraturan Badan Pengawas Obat dan Makanan Nomor 25 Tahun 2025 tentang Persyaratan Teknis Bahan Kosmetik",
+    "authors": "Badan Pengawas Obat dan Makanan Republik Indonesia",
+    "year": 2025,
+    "journalName": "Berita Negara Republik Indonesia Tahun 2025 Nomor 742",
+    "indexing": "Regulasi Resmi",
+    "doiOrUrl": "BNRI Tahun 2025 Nomor 742",
+    "clinicalTakeaway": "Peraturan BPOM No. 25 Tahun 2025 merupakan standar hukum terbaru bahan kosmetik di Indonesia yang menetapkan batas konsentrasi AHA OTC (<=10%, pH >=3,5), BHA/salicylic acid (<=2% wajah, dilarang <3 tahun), tranexamic acid (<=3%), 54 pengawet, 35 filter UV resmi, serta 1.706 entri bahan terlarang. Di Indonesia, azelaic acid, hidrokuinon kulit, tretinoin, steroid, antibiotik, dan merkuri dilarang dalam kosmetik, sedangkan benzoyl peroxide hanya diizinkan untuk kuku artifisial oleh profesional.",
+    "aiPromptSnippet": "PerBPOM 25/2025 (RI, transisi 12 bln s.d. Okt 2026): AHA OTC <=10% pH >=3,5 (alert >=2,5%); SA <=2% wajah (<3 th larang); TXA <=3%; MCI/MI & MI bilas 0,0015%; 35 UV filter; AzA/HQ/tretinoin/steroid/BPO kulit dilarang.",
+    "typeSpecificNotes": {
+      "studyDesignOrLegalScope": "Regulasi hukum resmi Pemerintah RI (17 Pasal hlm. 1–8; Lampiran I 222 bahan pembatasan hlm. 9–196; Lampiran II 158 pewarna hlm. 197–204; Lampiran III 54 pengawet hlm. 205–228; Lampiran IV 35 bahan tabir surya hlm. 229–241; Lampiran V 1.706 nomor urut / 1.707 baris bahan terlarang hlm. 242–352). Ditetapkan 9 September 2025, diundangkan dan mulai berlaku 3 Oktober 2025 (Pasal 17), mencabut PerBPOM No. 23/2019 & No. 17/2022 (Pasal 16), dengan masa penyesuaian notifikasi paling lama 12 bulan (Pasal 15).",
+      "populationOrContext": "Seluruh produk kosmetik yang diproduksi di dalam negeri maupun diimpor untuk diedarkan di wilayah hukum Republik Indonesia (Pasal 2), termasuk pengecualian bahan alam Indonesia untuk kosmetik dalam negeri (Pasal 9), cemaran tidak terhindarkan (Pasal 10), definisi nanomaterial 1–100 nm (Pasal 11 ayat 6), dan kosmetik impor ber-isopropyl-/isobutyl-/benzylparaben (Pasal 7).",
+      "coiAndFunding": "Dokumen regulasi resmi pemerintah Republik Indonesia (bebas COI komersial).",
+      "internalCaveatsOrErrors": "1) Konflik internal serius 2-Chloroacetamide (CAS 79-07-2): masih diizinkan sebagai pengawet 0,3% di Lampiran III No. 16 (hlm. 212–213), namun sekaligus DILARANG di Lampiran V No. 1608 (hlm. 334). 2) Galat rujukan silang: Lampiran I No. 135 (Strontium peroxide, hlm. 115) merujuk 'nomor 59' (Hydroquinone), seharusnya No. 58 (Hydrogen peroxide, hlm. 52); Lampiran III No. 14 (Butyl-/Propylparaben, hlm. 210–211) merujuk 'no 15' dan 'nomor 36' (Chlorhexidine & Piroctone olamine), seharusnya No. 14 dan No. 34 (Methyl-/Ethylparaben, hlm. 217). 3) Duplikasi & nomor ganda: Lampiran I menduplikasi HC Blue No 2 pada No. 63 (hlm. 58) & No. 191 (hlm. 167); Lampiran V menduplikasi cis-CTAC pada No. 1380 (hlm. 317) & No. 1607 (hlm. 334) serta mencetak nomor urut 1701 ganda (isoflucypram & isopyrazam, hlm. 349). 4) Salah cetak operator '=' alih-alih '>=' pada Lampiran V No. 1509–1510 (hlm. 325–326) untuk benzo[a]pyrene & benzene, serta typo 'dan dan pump spray' (Lamp. IV No. 18, hlm. 233) dan 'adalah adalah' (Lamp. IV No. 31, hlm. 239). 5) Celah tidak diatur: tidak mengatur aturan urutan penandaan INCI 1% (merujuk PerBPOM Penandaan terpisah, Lamp. I catatan kaki 13 hlm. 196), tidak mencantumkan daftar alergen pewangi wajib label ala EU, serta tidak menetapkan batas retinol OTC, niacinamide, atau PHA."
+    },
+    "limitationNote": "Peraturan ini hanya mengatur persyaratan teknis bahan kosmetik di Indonesia dan tidak mencakup aturan urutan daftar INCI 1%, daftar alergen pewangi wajib label, maupun klasifikasi keamanan kehamilan/laktasi untuk skincare wajah.",
+    "deterministicRules": [
+      {
+        "target": "azelaic acid (CAS 123-99-9)",
+        "productScope": [
+          "FACEWASH",
+          "MOISTURIZER",
+          "SUNSCREEN"
+        ],
+        "ruleType": "BAN_COSMETIC",
+        "threshold": "0% (dilarang total)",
+        "condition": "Azelaic acid murni dilarang digunakan dalam seluruh sediaan kosmetik di Indonesia; bukan bahan kosmetik legal BPOM.",
+        "sourceLocation": "Pasal 5 & Lampiran V No. 85, hlm. 4, 247"
+      },
+      {
+        "target": "tretinoin (retinoic acid dan garamnya); antibiotics; glucocorticoids; ketoconazole; spironolactone; minoxidil; bimatoprost; phytonadione",
+        "productScope": [
+          "FACEWASH",
+          "MOISTURIZER",
+          "SUNSCREEN"
+        ],
+        "ruleType": "BAN_COSMETIC",
+        "threshold": "0% (dilarang total)",
+        "condition": "Bahan aktif obat keras/resep dilarang total dalam sediaan kosmetik Indonesia; hanya beredar sebagai obat resep.",
+        "sourceLocation": "Lampiran V No. 70, 129, 751, 1105, 1112, 1204, 1307, 1373; hlm. 246, 249, 284, 303, 308, 314, 317"
+      },
+      {
+        "target": "hydroquinone (1,4-dihydroxybenzene); deoxyarbutin; mercury; lead; arsenic; cadmium",
+        "productScope": [
+          "FACEWASH",
+          "MOISTURIZER",
+          "SUNSCREEN"
+        ],
+        "ruleType": "BAN_COSMETIC",
+        "threshold": "0% pada skincare kulit (HQ hanya kuku artifisial 0,02% profesional)",
+        "condition": "Pencerah terlarang dan logam berat dilarang total pada skincare wajah/kulit di Indonesia.",
+        "sourceLocation": "Lampiran I No. 59 hlm. 54; Lampiran V No. 79, 180, 384, 875, 903, 1375; hlm. 246, 251, 262, 291, 293, 317"
+      },
+      {
+        "target": "benzoyl peroxide (dibenzoyl peroxide, CAS 94-36-0)",
+        "productScope": [
+          "FACEWASH",
+          "MOISTURIZER",
+          "SUNSCREEN"
+        ],
+        "ruleType": "RX_DRUG_NOT_COSMETIC",
+        "threshold": "Kosmetik hanya kuku artifisial <=0,7% oleh profesional",
+        "condition": "Dalam regulasi kosmetik RI hanya diizinkan untuk kuku artifisial profesional; sediaan jerawat kulit bukan kosmetik BPOM.",
+        "sourceLocation": "Lampiran I No. 26, hlm. 32"
+      },
+      {
+        "target": "plastic microbeads (<=5 mm); octamethylcyclotetrasiloxane (D4); formaldehyde; paraformaldehyde; methanediol; quaternium-15 (cis-CTAC); dioxane; benzene; BBP; DEHP; DBP; DIBP; pentylparaben; phenylparaben",
+        "productScope": [
+          "FACEWASH",
+          "MOISTURIZER",
+          "SUNSCREEN"
+        ],
+        "ruleType": "BAN_COSMETIC",
+        "threshold": "0% (microbeads <=5 mm dilarang di sediaan bilas)",
+        "condition": "Bahan terlarang keras kosmetik RI termasuk microbeads eksfoliat bilas, siklosiloksan D4, formaldehida bebas, ftalat, dan paraben tertentu.",
+        "sourceLocation": "Lampiran V No. 100, 121, 140, 343, 433, 1063, 1098, 1374, 1380, 1465, 1541–1543, 1607, 1609; hlm. 247–334"
+      },
+      {
+        "target": "HICC; atranol; chloroatranol; 2-(4-tert-butylbenzyl) propionaldehyde (Lilial); Myroxylon pereirae crude; Verbena essential oils; Laurus nobilis seed oil; benzophenone; 3-benzylidene camphor; trichloroacetic acid",
+        "productScope": [
+          "FACEWASH",
+          "MOISTURIZER",
+          "SUNSCREEN"
+        ],
+        "ruleType": "BAN_COSMETIC",
+        "threshold": "0% (dilarang dalam kosmetik)",
+        "condition": "Pewangi alergenik keras, benzophenone, 3-benzylidene camphor, dan TCA dilarang dalam seluruh kosmetik di Indonesia.",
+        "sourceLocation": "Lampiran V No. 963, 971, 1314, 1357, 1372, 1376–1378, 1655, 1691; hlm. 296, 314, 316–317, 347, 349"
+      },
+      {
+        "target": "2-chloroacetamide (CAS 79-07-2)",
+        "productScope": [
+          "FACEWASH",
+          "MOISTURIZER",
+          "SUNSCREEN"
+        ],
+        "ruleType": "BAN_COSMETIC",
+        "threshold": "Konflik internal: Lamp. III 0,3% vs Lamp. V DILARANG",
+        "condition": "Terdapat konflik internal antar-lampiran; terapkan prinsip kehati-hatian menandai bahan ini sebagai terlarang.",
+        "sourceLocation": "Lampiran III No. 16 hlm. 212–213; Lampiran V No. 1608 hlm. 334"
+      },
+      {
+        "target": "glycolic acid; lactic acid (garam umum dan ester sederhananya)",
+        "productScope": [
+          "FACEWASH",
+          "MOISTURIZER",
+          "SUNSCREEN"
+        ],
+        "ruleType": "MAX_LIMIT",
+        "threshold": "<=10% total sebagai asam, pH sediaan jadi >=3,5",
+        "condition": "Batas maksimum sediaan kulit AHA yang diaplikasikan sendiri (OTC) di Indonesia.",
+        "sourceLocation": "Lampiran I No. 52(a)(i), hlm. 47"
+      },
+      {
+        "target": "glycolic acid; lactic acid (>10%–30%)",
+        "productScope": [
+          "FACEWASH",
+          "MOISTURIZER"
+        ],
+        "ruleType": "RX_DRUG_NOT_COSMETIC",
+        "threshold": ">10%–20% pH >=3,0 (dokter); >20%–30% pH >=3,0 (dokter SpKK)",
+        "condition": "Di atas 10% bukan untuk aplikasi mandiri; hanya boleh diaplikasikan dokter atau dokter spesialis kulit dan kelamin.",
+        "sourceLocation": "Lampiran I No. 52(a)(ii)–(iii), hlm. 48"
+      },
+      {
+        "target": "glycolic acid; lactic acid (>=2,5% tanpa tabir surya)",
+        "productScope": [
+          "FACEWASH",
+          "MOISTURIZER"
+        ],
+        "ruleType": "LABEL_WARNING",
+        "threshold": ">=2,5% tanpa bahan tabir surya",
+        "condition": "Wajib cantumkan peringatan terbakar sinar matahari (pakai tabir surya & batasi matahari selama dan seminggu sesudah).",
+        "sourceLocation": "Lampiran I No. 52(a) & catatan kaki (6), hlm. 47–48, 196"
+      },
+      {
+        "target": "salicylic acid",
+        "productScope": [
+          "FACEWASH",
+          "MOISTURIZER",
+          "SUNSCREEN"
+        ],
+        "ruleType": "MAX_LIMIT",
+        "threshold": "<=2,0% wajah/lainnya; <=0,5% badan/tangan luas, mata, bibir, & pengawet",
+        "condition": "Dibatasi maksimal 2,0% untuk wajah (0,5% area mata/badan luas/pengawet); dilarang pada kosmetik berpotensi inhalasi paru.",
+        "sourceLocation": "Lampiran I No. 124(b)–(c) hlm. 111–112; Lampiran III No. 46 hlm. 222"
+      },
+      {
+        "target": "salicylic acid & garamnya; boric acid/borates; camphor; menthol; iodopropynyl butylcarbamate (IPBC); silver chloride-titanium dioxide",
+        "productScope": [
+          "FACEWASH",
+          "MOISTURIZER",
+          "SUNSCREEN"
+        ],
+        "ruleType": "AGE_RESTRICTION",
+        "threshold": "<3 tahun dilarang (boric <=3% sediaan lain; camphor 1,5% & menthol 1% bedak badan)",
+        "condition": "Dilarang pada sediaan anak di bawah 3 tahun dan wajib mencantumkan peringatan usia pada label kemasan.",
+        "sourceLocation": "Lampiran I No. 28, 36, 79, 124 hlm. 32–33, 38, 73, 111; Lampiran III No. 38, 46–47 hlm. 219–224"
+      },
+      {
+        "target": "tranexamic acid",
+        "productScope": [
+          "FACEWASH",
+          "MOISTURIZER",
+          "SUNSCREEN"
+        ],
+        "ruleType": "MAX_LIMIT",
+        "threshold": "<=3,0% sediaan kulit",
+        "condition": "Kadar maksimum 3,0% pada sediaan kulit; dilarang digunakan pada produk yang kontak dengan membran mukosa.",
+        "sourceLocation": "Lampiran I No. 145, hlm. 121"
+      },
+      {
+        "target": "triclosan; triclocarban; butylated hydroxytoluene (BHT); ethoxydiglycol; laureth-9 (polidocanol); cetrimonium/steartrimonium/behentrimonium chloride; zinc soluble salts",
+        "productScope": [
+          "FACEWASH",
+          "MOISTURIZER",
+          "SUNSCREEN"
+        ],
+        "ruleType": "MAX_LIMIT",
+        "threshold": "Triclosan 0,3% facewash; Triclocarban 1,5% bilas (0,2% pengawet); BHT 1%; Ethoxydiglycol 10% bilas/2,6% non-spray; Laureth-9 3% leave-on/4% bilas; Cetrimonium/Steartrimonium 0,5% wajah; Behentrimonium 3% wajah; Zinc 1%",
+        "condition": "Batas kadar maksimum bahan tambahan dan aktif kosmetik wajah/bilas tertentu sesuai persyaratan teknis Lampiran I.",
+        "sourceLocation": "Lampiran I No. 31–32, 147–148, 152, 178, 198, 222 hlm. 34–37, 122–125, 152, 176, 195; Lampiran III No. 50–51 hlm. 225"
+      },
+      {
+        "target": "tagetes minuta/patula/erecta flower extract & oil; methyl-N-methylanthranilate; furocoumarines",
+        "productScope": [
+          "FACEWASH",
+          "MOISTURIZER",
+          "SUNSCREEN"
+        ],
+        "ruleType": "INTERACTION_CLASH",
+        "threshold": "Tagetes 0,01% leave-on/0,1% bilas; Methyl-N-methylanthranilate 0,1%/0,2%; Furocoumarines <1 mg/kg",
+        "condition": "Tagetes dan Methyl-N-methylanthranilate dilarang pada tabir surya/produk paparan UV; Furocoumarines <1 mg/kg pada tabir surya.",
+        "sourceLocation": "Lampiran I No. 206–208, 220 & catatan kaki (13) hlm. 184–186, 194–196; Lampiran V No. 644 hlm. 277"
+      },
+      {
+        "target": "methylchloroisothiazolinone/methylisothiazolinone (MCI/MI 3:1); methylisothiazolinone (MI)",
+        "productScope": [
+          "FACEWASH",
+          "MOISTURIZER",
+          "SUNSCREEN"
+        ],
+        "ruleType": "RINSE_OFF_ONLY",
+        "threshold": "<=0,0015% (15 ppm) sediaan bilas saja",
+        "condition": "Hanya diizinkan pada sediaan bilas (dilarang di leave-on); MCI/MI dan MI tunggal tidak boleh dikombinasikan.",
+        "sourceLocation": "Lampiran III No. 19, 40 & catatan kaki (6), hlm. 213, 220–221, 227"
+      },
+      {
+        "target": "formaldehyde releasers (DMDM hydantoin 0,6%; imidazolidinyl urea 0,6%; diazolidinyl urea 0,5%; bronopol 0,1%; benzylhemiformal 0,15% bilas; 5-bromo-5-nitro-1,3-dioxane 0,1% bilas; 7-ethylbicyclooxazolidine 0,3%; methenamine 0,15%; sodium hydroxymethylglycinate 0,5%)",
+        "productScope": [
+          "FACEWASH",
+          "MOISTURIZER",
+          "SUNSCREEN"
+        ],
+        "ruleType": "LABEL_WARNING",
+        "threshold": ">0,05% formaldehida bebas wajib label; sodium hydroxymethylglycinate <0,1% b/b teoritis",
+        "condition": "Wajib mencantumkan label 'mengandung formaldehyde' jika kadar formaldehida dalam kosmetik melebihi 0,05%.",
+        "sourceLocation": "Lampiran III angka 4 & No. 8, 10–13, 28, 32, 35, 48; hlm. 205, 209–210, 215–216, 218, 224"
+      },
+      {
+        "target": "methylparaben; ethylparaben; butylparaben; propylparaben (dan garamnya); isopropylparaben/isobutylparaben/benzylparaben (impor)",
+        "productScope": [
+          "FACEWASH",
+          "MOISTURIZER",
+          "SUNSCREEN"
+        ],
+        "ruleType": "MAX_LIMIT",
+        "threshold": "Methyl/ethyl 0,4% tunggal (0,8% campuran); butyl/propyl 0,14% total ester; 0,8% gabungan",
+        "condition": "Butyl-/propylparaben dilarang pada nappy area non-bilas anak <3 tahun; paraben impor khusus ikuti Pasal 7.",
+        "sourceLocation": "Pasal 7 hlm. 4; Lampiran III No. 14 & 34, hlm. 210–211, 217"
+      },
+      {
+        "target": "phenoxyethanol; benzyl alcohol; benzoic acid/sodium benzoate; chlorphenesin; sorbic acid; dehydroacetic acid; piroctone olamine; climbazole; IPBC",
+        "productScope": [
+          "FACEWASH",
+          "MOISTURIZER",
+          "SUNSCREEN"
+        ],
+        "ruleType": "MAX_LIMIT",
+        "threshold": "Phenoxyethanol 1,0%; Benzyl alcohol 1,0%; Benzoic 2,5% bilas/0,5% non-bilas; Chlorphenesin 0,3%; Sorbic/Dehydroacetic 0,6%; Piroctone 1%/0,5%; Climbazole 0,2% krim wajah; IPBC 0,02% bilas/0,01% non-bilas",
+        "condition": "Batas kadar maksimum pengawet skincare umum; Dehydroacetic dilarang aerosol dan IPBC dilarang body lotion/cream.",
+        "sourceLocation": "Lampiran III No. 1, 5, 7, 20–21, 36, 38, 41, 49; hlm. 205, 207, 209, 213–214, 218–221, 224"
+      },
+      {
+        "target": "phenoxyisopropanol; zinc pyrithione; benzylhemiformal; 5-bromo-5-nitro-1,3-dioxane",
+        "productScope": [
+          "FACEWASH",
+          "MOISTURIZER",
+          "SUNSCREEN"
+        ],
+        "ruleType": "RINSE_OFF_ONLY",
+        "threshold": "Phenoxyisopropanol 1,0% pengawet (2% lain); Zinc Pyrithione 0,5% lain (1,0% rambut); Benzylhemiformal 0,15%; 5-Bromo-5-nitro-1,3-dioxane 0,1%",
+        "condition": "Hanya diizinkan untuk sediaan bilas dan dilarang digunakan pada sediaan non-bilas (leave-on).",
+        "sourceLocation": "Lampiran I No. 108 hlm. 99; Lampiran III No. 8, 12, 42, 53 hlm. 209–210, 221, 226"
+      },
+      {
+        "target": "seluruh kosmetik tabir surya (Lampiran IV)",
+        "productScope": [
+          "SUNSCREEN"
+        ],
+        "ruleType": "LABEL_WARNING",
+        "threshold": "Wajib pada seluruh sediaan tabir surya",
+        "condition": "Wajib cantumkan peringatan: 'Jangan terlalu lama terpapar sinar matahari, meskipun menggunakan Kosmetik tabir surya'.",
+        "sourceLocation": "Lampiran IV angka 3, hlm. 229"
+      },
+      {
+        "target": "titanium dioxide; titanium dioxide (nano); zinc oxide; zinc oxide (nano)",
+        "productScope": [
+          "SUNSCREEN"
+        ],
+        "ruleType": "UV_FILTER_PROFILE",
+        "threshold": "<=25% (kombinasi non-nano & nano per bahan); TiO2 nano D50 >=30 nm; ZnO nano D50 >30 nm",
+        "condition": "Filter mineral resmi BPOM; ZnO/nano dilarang inhalasi paru; serbuk TiO2 <=10 um ikuti Lamp. I No.219.",
+        "sourceLocation": "Lampiran I No. 219 hlm. 193–194; Lampiran IV No. 24–25, 30–31 & catatan kaki (5),(7) hlm. 235–239, 241"
+      },
+      {
+        "target": "benzophenone-3 (oxybenzone, CAS 131-57-7)",
+        "productScope": [
+          "SUNSCREEN",
+          "MOISTURIZER"
+        ],
+        "ruleType": "UV_FILTER_PROFILE",
+        "threshold": "<=6% wajah/tangan/bibir non-spray; <=2,2% badan/spray; <=0,5% lain",
+        "condition": "Filter Kimia Lama resmi BPOM; wajib label 'Mengandung Benzophenone-3' bila kadar >0,5%.",
+        "sourceLocation": "Lampiran IV No. 18 & catatan kaki (4), hlm. 233, 241"
+      },
+      {
+        "target": "octocrylene (9% propellant spray/10%); homosalate (10% wajah non-propellant); ethylhexyl methoxycinnamate (10%); butyl methoxydibenzoylmethane/avobenzone (5%); ethylhexyl salicylate (5%); benzophenone-4/5 (5%); 4-methylbenzylidene camphor (4%); phenylbenzimidazole sulfonic acid (8%); ethylhexyl dimethyl PABA (8%); PEG-25 PABA (10%); isoamyl p-methoxycinnamate (10%); menthyl anthranilate (5%); benzylidene camphor sulfonic acid (6%); polyacrylamidomethyl benzylidene camphor (6%); camphor benzalkonium methosulfate (6%)",
+        "productScope": [
+          "SUNSCREEN"
+        ],
+        "ruleType": "UV_FILTER_PROFILE",
+        "threshold": "4%–10% sesuai entri Lampiran IV",
+        "condition": "15 Filter Kimia Lama resmi BPOM; cemaran benzophenone pada octocrylene ditekan seminimal mungkin; homosalate khusus wajah non-propellant.",
+        "sourceLocation": "Lampiran IV No. 1, 4, 6–12, 15, 17, 20, 22–23, 29 & catatan kaki (2); hlm. 229–237, 241"
+      },
+      {
+        "target": "diethylamino hydroxybenzoyl hexyl benzoate (10%); diethylhexyl butamido triazone (10%); bis-ethylhexyloxyphenol methoxyphenyl triazine (10%); ethylhexyl triazone (5%); drometrizole trisiloxane (15%); terephthalylidene dicamphor sulfonic acid (10%); disodium phenyl dibenzimidazole tetrasulfonate (10%); polysilicone-15 (10%)",
+        "productScope": [
+          "SUNSCREEN"
+        ],
+        "ruleType": "UV_FILTER_PROFILE",
+        "threshold": "5%–15% sesuai entri Lampiran IV",
+        "condition": "8 Filter Kimia Modern resmi BPOM tanpa pembatasan khusus inhalasi paru pada Lampiran IV.",
+        "sourceLocation": "Lampiran IV No. 2–3, 5, 16, 19, 21, 26–27; hlm. 229–237"
+      },
+      {
+        "target": "methylene bis-benzotriazolyl tetramethylbutylphenol/MBBT & nano (10% kombinasi); tris-biphenyl triazine & nano (10%); phenylene bis-diphenyltriazine (5%); methoxypropylamino cyclohexenylidene ethoxyethylcyanoacetate (3%); bis-(diethylaminohydroxybenzoyl benzoyl) piperazine & nano (10% kombinasi)",
+        "productScope": [
+          "SUNSCREEN"
+        ],
+        "ruleType": "UV_FILTER_PROFILE",
+        "threshold": "3%–10% (nano/spesifik dilarang inhalasi/spray; No. 33 nitrosamin <=50 ug/kg)",
+        "condition": "7 entri Filter Kimia Modern resmi BPOM dengan larangan paparan inhalasi paru/spray dan syarat partikel nano.",
+        "sourceLocation": "Lampiran IV No. 13–14, 28, 32–35 & catatan kaki (3),(8); hlm. 231–232, 237, 239–241"
+      }
+    ]
+  }
+]

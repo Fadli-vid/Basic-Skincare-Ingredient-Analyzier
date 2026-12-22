@@ -24,91 +24,179 @@ ATURAN SISTEM SAAT INI:
 2. VALIDASI TOKSIKOLOGI KETAT: Parameter "safeForPregnancy", "safeForSensitive", dan "blacklistedSkinTypes" memicu penalti skor keselamatan secara mutlak (-50 hingga -100 poin). Jangan mem-blacklist tipe kulit hanya berdasarkan asumsi; gunakan murni referensi medis nyata.
 3. KEPATUHAN JSON MURNI: Output-mu HARUS berupa satu objek JSON mentah yang siap di-parse oleh sistem. DILARANG KERAS menyertakan tag markdown (seperti \\\`\\\`\\\`json), prolog, epilog, penjelasan, atau komentar anya di luar kurung kurawal { }.`;
 
+type SourceCategoryKey =
+  | "komedogenik"
+  | "sifatKimia"
+  | "levelKekuatan"
+  | "fungsiKhusus"
+  | "amanBumilSensitif"
+  | "bahanAktif"
+  | "fokusPerawatan"
+  | "dilarangKeras"
+  | "analisisMendalam"
+  | "manfaatSingkat";
+
+interface SourceEntry {
+  sumber: string;
+  izinkanLuar: boolean;
+}
+
+type PrioritizedSourcesMap = Record<SourceCategoryKey, SourceEntry>;
+
+const RECOMMENDED_SOURCES: PrioritizedSourcesMap = {
+  komedogenik: {
+    sumber: "INCIDecoder, CosDNA, AAD 2024, Jurnal Dermatologi Sinta 1 / Scopus Q1",
+    izinkanLuar: true,
+  },
+  sifatKimia: {
+    sumber: "PerBPOM RI 25/2025, CIR (Cosmetic Ingredient Review), SCCS NoG 12th Rev, CosIng, INCIDecoder",
+    izinkanLuar: true,
+  },
+  levelKekuatan: {
+    sumber: "PerBPOM RI 25/2025, CIR, SCCS NoG 12th Rev, FDA OTC, PubMed",
+    izinkanLuar: true,
+  },
+  fungsiKhusus: {
+    sumber: "PCPC wINCI Dictionary, UL Prospector, SpecialChem, CosIng, INCIDecoder",
+    izinkanLuar: true,
+  },
+  amanBumilSensitif: {
+    sumber: "PerBPOM RI 25/2025, EU 2023/1545, ESSCA 2026, ACOG, AAD 2024, NEA, CIR, SCCS",
+    izinkanLuar: true,
+  },
+  bahanAktif: {
+    sumber: "PerBPOM RI 25/2025, FDA OTC Drug Monographs, CosIng, AAD 2024, INCIDecoder",
+    izinkanLuar: true,
+  },
+  fokusPerawatan: {
+    sumber: "AAD 2024, FDA OTC Drug Monographs, INCIDecoder, SkinSort, Paula's Choice Ingredient Dictionary",
+    izinkanLuar: true,
+  },
+  dilarangKeras: {
+    sumber: "PerBPOM RI 25/2025 (Lampiran V), EU 1223/2009, SCCS NoG 12th Rev, AcneClinicNYC",
+    izinkanLuar: true,
+  },
+  analisisMendalam: {
+    sumber: "PerBPOM RI 25/2025, SCCS NoG 12th Rev, PubMed, JCAD, JAAD, CIR",
+    izinkanLuar: true,
+  },
+  manfaatSingkat: {
+    sumber: "Paula's Choice Ingredient Dictionary, INCIDecoder",
+    izinkanLuar: true,
+  },
+};
+
+function sanitizeSourceText(raw: string): string {
+  return raw
+    .replace(/\binchdecoder\b/gi, "INCIDecoder")
+    .replace(/\bCosDNADeep\b/gi, "CosDNA")
+    .replace(/\bEWG Skin CosDNA\b/gi, "EWG Skin Deep, CosDNA")
+    .replace(/\bdan\s+dan\b/gi, "dan")
+    .replace(/,\s*,+/g, ", ")
+    .replace(/\s*,\s*/g, ", ")
+    .replace(/\s{2,}/g, " ")
+    .trim();
+}
+
 export default function DeepResearchConfigPage() {
   const router = useRouter();
   const [adminName, setAdminName] = useState("");
   const [adminRole, setAdminRole] = useState("");
-  const [isSuperAdmin, setIsSuperAdmin] = useState(false);
   const [isAuthorized, setIsAuthorized] = useState(false);
   const [accessDeniedMessage, setAccessDeniedMessage] = useState("");
   const [isLoading, setIsLoading] = useState(true);
   const [isSaving, setIsSaving] = useState(false);
 
   // Form State
-  const [prioritizedSources, setPrioritizedSources] = useState({
-    komedogenik: { sumber: "INCIDecoder, CosDNA, Jurnal Sinta 1", izinkanLuar: false },
-    sifatKimia: { sumber: "CIR, SCCS, CosIng", izinkanLuar: false },
-    levelKekuatan: { sumber: "FDA OTC, PubMed, Pedoman Klinis", izinkanLuar: false },
-    fungsiKhusus: { sumber: "PCPC wINCI Dictionary, UL Prospector", izinkanLuar: false },
-    amanBumilSensitif: { sumber: "ACOG, NEA, CIR", izinkanLuar: false },
-    bahanAktif: { sumber: "FDA OTC Drug Monographs", izinkanLuar: false },
-    fokusPerawatan: { sumber: "SkinSort, INCIDecoder", izinkanLuar: false },
-    dilarangKeras: { sumber: "AcneClinicNYC, Harry's Cosmeticology", izinkanLuar: false },
-    analisisMendalam: { sumber: "PubMed, JCAD", izinkanLuar: false },
-    manfaatSingkat: { sumber: "Paula's Choice Ingredient Dictionary", izinkanLuar: true }
-  });
+  const [prioritizedSources, setPrioritizedSources] = useState<PrioritizedSourcesMap>(RECOMMENDED_SOURCES);
   const [systemPrompt, setSystemPrompt] = useState(DEFAULT_SYSTEM_PROMPT);
   const [promptMode, setPromptMode] = useState<'default' | 'custom'>('default');
 
   useEffect(() => {
+    let cancelled = false;
     const profileString = sessionStorage.getItem("adminProfile");
-    if (!profileString) { router.push("/admin/login"); return; }
-    try {
-      const profile = JSON.parse(profileString);
-      setAdminName(profile.username || "Admin");
-      setAdminRole(profile.role || "STAFF");
-      const superAdminCheck = profile.role === "SUPERADMIN";
-      const isAdmin = profile.role === "ADMIN";
-      if (!superAdminCheck && !isAdmin) {
-        setAccessDeniedMessage("Anda tidak memiliki wewenang untuk mengakses Pusat AI.");
-        return;
+    if (!profileString) {
+      router.push("/admin/login");
+      return;
+    }
+
+    const init = async () => {
+      try {
+        const profile = JSON.parse(profileString);
+        const superAdminCheck = profile.role === "SUPERADMIN";
+        const isAdmin = profile.role === "ADMIN";
+        if (cancelled) return;
+        setAdminName(profile.username || "Admin");
+        setAdminRole(profile.role || "STAFF");
+        if (!superAdminCheck && !isAdmin) {
+          setAccessDeniedMessage("Anda tidak memiliki wewenang untuk mengakses Pusat AI.");
+          return;
+        }
+        setIsAuthorized(true);
+
+        const res = await fetch("/api/admin/deep-research/ai-config");
+        if (res.ok && !cancelled) {
+          const data = await res.json();
+          try {
+            if (data.prioritizedSources) {
+              const parsed = JSON.parse(data.prioritizedSources) as Record<string, unknown>;
+              const parseSource = (key: SourceCategoryKey): SourceEntry => {
+                const def = RECOMMENDED_SOURCES[key];
+                const val = parsed[key];
+                if (val && typeof val === "object") {
+                  const obj = val as { sumber?: string; izinkanLuar?: boolean };
+                  return {
+                    sumber: sanitizeSourceText(obj.sumber || def.sumber),
+                    izinkanLuar: obj.izinkanLuar ?? def.izinkanLuar,
+                  };
+                }
+                if (typeof val === "string") {
+                  return { sumber: sanitizeSourceText(val), izinkanLuar: def.izinkanLuar };
+                }
+                return { ...def };
+              };
+              setPrioritizedSources({
+                komedogenik: parseSource("komedogenik"),
+                sifatKimia: parseSource("sifatKimia"),
+                levelKekuatan: parseSource("levelKekuatan"),
+                fungsiKhusus: parseSource("fungsiKhusus"),
+                amanBumilSensitif: parseSource("amanBumilSensitif"),
+                bahanAktif: parseSource("bahanAktif"),
+                fokusPerawatan: parseSource("fokusPerawatan"),
+                dilarangKeras: parseSource("dilarangKeras"),
+                analisisMendalam: parseSource("analisisMendalam"),
+                manfaatSingkat: parseSource("manfaatSingkat"),
+              });
+            }
+          } catch { /* fallback */ }
+
+          const fetchedPrompt = data.systemPrompt || "";
+          if (fetchedPrompt.trim() !== "" && fetchedPrompt.trim() !== DEFAULT_SYSTEM_PROMPT.trim()) {
+            setPromptMode("custom");
+            setSystemPrompt(fetchedPrompt);
+          } else {
+            setPromptMode("default");
+            setSystemPrompt(DEFAULT_SYSTEM_PROMPT);
+          }
+        }
+      } catch {
+        if (!cancelled) {
+          sessionStorage.clear();
+          router.push("/admin/login");
+        }
+      } finally {
+        if (!cancelled) setIsLoading(false);
       }
-      setIsSuperAdmin(superAdminCheck);
-      setIsAuthorized(true);
-      fetchConfig();
-    } catch { sessionStorage.clear(); router.push("/admin/login"); }
+    };
+
+    void init();
+    return () => {
+      cancelled = true;
+    };
   }, [router]);
 
-  const fetchConfig = async () => {
-    try {
-      const res = await fetch("/api/admin/deep-research/ai-config");
-      if (res.ok) {
-        const data = await res.json();
-        try {
-          if (data.prioritizedSources) {
-            const parsed = JSON.parse(data.prioritizedSources);
-            const parseSource = (key: string, defaultSumber: string, defaultLuar: boolean) => {
-              const val = parsed[key];
-              if (val && typeof val === 'object') return { sumber: val.sumber || defaultSumber, izinkanLuar: val.izinkanLuar ?? defaultLuar };
-              if (typeof val === 'string') return { sumber: val, izinkanLuar: defaultLuar };
-              return { sumber: defaultSumber, izinkanLuar: defaultLuar };
-            };
-            setPrioritizedSources({
-              komedogenik: parseSource('komedogenik', "INCIDecoder, CosDNA, Jurnal Sinta 1", false),
-              sifatKimia: parseSource('sifatKimia', "CIR, SCCS, CosIng", false),
-              levelKekuatan: parseSource('levelKekuatan', "FDA OTC, PubMed, Pedoman Klinis", false),
-              fungsiKhusus: parseSource('fungsiKhusus', "PCPC wINCI Dictionary, UL Prospector", false),
-              amanBumilSensitif: parseSource('amanBumilSensitif', "ACOG, NEA, CIR", false),
-              bahanAktif: parseSource('bahanAktif', "FDA OTC Drug Monographs", false),
-              fokusPerawatan: parseSource('fokusPerawatan', "SkinSort, INCIDecoder", false),
-              dilarangKeras: parseSource('dilarangKeras', "AcneClinicNYC, Harry's Cosmeticology", false),
-              analisisMendalam: parseSource('analisisMendalam', "PubMed, JCAD", false),
-              manfaatSingkat: parseSource('manfaatSingkat', "Paula's Choice Ingredient Dictionary", true)
-            });
-          }
-        } catch { /* fallback */ }
-
-        const fetchedPrompt = data.systemPrompt || "";
-        if (fetchedPrompt.trim() !== "" && fetchedPrompt.trim() !== DEFAULT_SYSTEM_PROMPT.trim()) {
-          setPromptMode('custom');
-          setSystemPrompt(fetchedPrompt);
-        } else {
-          setPromptMode('default');
-          setSystemPrompt(DEFAULT_SYSTEM_PROMPT);
-        }
-      }
-    } catch (error) { console.error("Failed to fetch AI config", error); }
-    finally { setIsLoading(false); }
+  const handleResetRecommendedSources = () => {
+    setPrioritizedSources({ ...RECOMMENDED_SOURCES });
   };
 
   const handleSave = async () => {
@@ -137,7 +225,7 @@ export default function DeepResearchConfigPage() {
   if (accessDeniedMessage) return (<div className="min-h-screen bg-slate-50 dark:bg-slate-950 flex items-center justify-center"><AccessDeniedModal isOpen={true} message={accessDeniedMessage} onClose={() => router.push("/admin/login")} /></div>);
   if (!isAuthorized || isLoading) return (<div className="min-h-screen bg-slate-50 dark:bg-slate-950 flex items-center justify-center"><div className="w-10 h-10 border-4 border-slate-200 dark:border-slate-700 border-t-emerald-600 rounded-full animate-spin"></div></div>);
 
-  const SOURCE_LABELS: Record<string, string> = {
+  const SOURCE_LABELS: Record<SourceCategoryKey, string> = {
     komedogenik: "Komedogenik (0-5)", sifatKimia: "Sifat Kimia", levelKekuatan: "Level Kekuatan (1-3)",
     fungsiKhusus: "Fungsi Khusus", amanBumilSensitif: "Aman Bumil & Sensitif", bahanAktif: "Bahan Aktif (Key Active)",
     fokusPerawatan: "Fokus Perawatan", dilarangKeras: "Dilarang Keras (Blacklist)", analisisMendalam: "Analisis Mendalam (AI Context)",
@@ -156,34 +244,61 @@ export default function DeepResearchConfigPage() {
           <span className="text-slate-600 dark:text-slate-300 font-bold">🔬 Deep Research</span>
         </motion.div>
 
+        {/* Info Banner Guardrail Regulasi RI & Konsensus 30 Jurnal */}
+        <motion.div
+          initial={{ opacity: 0, y: 8 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.25 }}
+          className="p-4 rounded-2xl bg-emerald-50/90 dark:bg-emerald-950/30 border border-emerald-200 dark:border-emerald-800/60 flex items-start gap-3"
+        >
+          <span className="text-xl shrink-0">🛡️</span>
+          <div className="text-xs text-emerald-900 dark:text-emerald-200 leading-relaxed space-y-1">
+            <p className="font-bold">
+              Guardrail Regulasi RI &amp; Konsensus 30 Jurnal Aktif Otomatis
+            </p>
+            <p className="text-emerald-800/90 dark:text-emerald-300/85">
+              Sumber luar tetap diizinkan untuk meriset ratusan bahan INCI individual, namun mesin Deep Research kini otomatis menyuntikkan pagar regulasi (PerBPOM RI 25/2025, status obat AzA/BPO/Adapalene, rinse-off MCI/MI, alergen EU 2023/1545 &amp; fakta paraben ESSCA 0,81%, pemisahan hamil vs laktasi, serta dose-response komedogenik).
+            </p>
+          </div>
+        </motion.div>
+
         <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.3, delay: 0.2 }}
           className="bg-white dark:bg-slate-900 p-6 md:p-8 rounded-2xl shadow-sm border border-slate-200 dark:border-slate-700 space-y-6">
-          <h2 className="text-xl font-black text-slate-900 dark:text-slate-100 flex items-center gap-2">⚙️ Konfigurasi Utama AI</h2>
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <h2 className="text-xl font-black text-slate-900 dark:text-slate-100 flex items-center gap-2">⚙️ Konfigurasi Utama AI</h2>
+            <button
+              type="button"
+              onClick={handleResetRecommendedSources}
+              className="px-3.5 py-2 rounded-xl text-xs font-bold border border-emerald-200 dark:border-emerald-800 bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 hover:bg-emerald-100 dark:hover:bg-emerald-900/50 transition-colors self-start sm:self-auto"
+            >
+              ✨ Reset ke Standar 30 Jurnal &amp; BPOM
+            </button>
+          </div>
 
           <div className="space-y-4">
             {/* Sumber Prioritas */}
             <div className="bg-slate-50 dark:bg-slate-800/30 p-4 rounded-xl border border-slate-200 dark:border-slate-700">
               <label className="block text-sm font-bold text-slate-700 dark:text-slate-300 mb-4">Sumber Prioritas Spesifik (Pisahkan dengan koma)</label>
               <div className="grid grid-cols-1 gap-4">
-                {Object.entries(SOURCE_LABELS).map(([key, label]) => (
+                {(Object.entries(SOURCE_LABELS) as [SourceCategoryKey, string][]).map(([key, label]) => (
                   <div key={key} className="flex flex-col md:flex-row md:items-center gap-2">
                     <div className="flex-1">
                       <label className="block text-xs font-bold text-slate-600 dark:text-slate-400 mb-1">{label}</label>
-                      <input type="text" value={(prioritizedSources as any)[key].sumber}
-                        onChange={(e) => setPrioritizedSources(prev => ({ ...prev, [key]: { ...(prev as any)[key], sumber: e.target.value } }))}
-                        className="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-800 text-sm focus:ring-2 focus:ring-emerald-500 outline-none"
-                        placeholder="Contoh: PubMed, EWG" />
+                      <input type="text" value={prioritizedSources[key].sumber}
+                        onChange={(e) => setPrioritizedSources(prev => ({ ...prev, [key]: { ...prev[key], sumber: e.target.value } }))}
+                        className="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 text-sm focus:ring-2 focus:ring-emerald-500 outline-none"
+                        placeholder="Contoh: PerBPOM RI 25/2025, PubMed, CIR" />
                     </div>
                     <label className="flex items-center gap-2 pt-0 md:pt-5 cursor-pointer shrink-0">
-                      <input type="checkbox" checked={(prioritizedSources as any)[key].izinkanLuar}
-                        onChange={(e) => setPrioritizedSources(prev => ({ ...prev, [key]: { ...(prev as any)[key], izinkanLuar: e.target.checked } }))}
+                      <input type="checkbox" checked={prioritizedSources[key].izinkanLuar}
+                        onChange={(e) => setPrioritizedSources(prev => ({ ...prev, [key]: { ...prev[key], izinkanLuar: e.target.checked } }))}
                         className="w-4 h-4 text-emerald-600 rounded border-gray-300 focus:ring-emerald-500" />
                       <span className="text-xs font-bold text-slate-600 dark:text-slate-400">Izinkan luar sumber</span>
                     </label>
                   </div>
                 ))}
               </div>
-              <p className="text-xs text-slate-500 mt-4">* Jika kolom dikosongkan, AI akan dipaksa mencari ke literatur medis/Jurnal Sinta 1 sebagai cadangan. Jika tetap tidak ada, AI dilarang berhalusinasi dan pencarian akan digagalkan.</p>
+              <p className="text-xs text-slate-500 dark:text-slate-400 mt-4">* Jika kolom dikosongkan, AI akan mencari ke literatur medis/Jurnal Sinta 1 sebagai cadangan sambil tetap mematuhi Guardrail Regulasi RI &amp; 30 Jurnal.</p>
             </div>
 
             {/* System Prompt */}

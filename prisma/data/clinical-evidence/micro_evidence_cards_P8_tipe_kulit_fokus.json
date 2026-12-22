@@ -1,0 +1,258 @@
+[
+  {
+    "code": "DELAVAR-2026-BSTQ",
+    "documentType": "PRIMARY_STUDY",
+    "jurisdiction": "GLOBAL",
+    "pillars": [
+      "P8_SKIN_TYPE_FOCUS",
+      "P2_SENSITIVE_BARRIER"
+    ],
+    "profileParamsAffected": [
+      "SKIN_TYPE",
+      "SENSITIVE_GENERAL",
+      "PRIMARY_FOCUS"
+    ],
+    "evidenceTier": "SUPPORTING",
+    "title": "Biometric Evaluation of Baumann Skin Typing",
+    "authors": "Shohreh Delavar et al.",
+    "year": 2026,
+    "journalName": "Skin Research and Technology",
+    "indexing": "Lainnya",
+    "doiOrUrl": "https://doi.org/10.1111/srt.70338",
+    "clinicalTakeaway": "Kuesioner tipe kulit mandiri Baumann (BSTQ) hanya berkorelasi buruk hingga cukup terhadap pengukuran alat biometrik objektif—cukup konsisten untuk sensitivitas kulit (pH/TEWL) dan elastisitas (R0/R2), namun buruk untuk sebum dan melanin serta tidak signifikan untuk hidrasi kulit kering maupun kerutan nasolabial. Hasil self-report tipe kulit sebaiknya dipakai sebagai skrining awal dan bukan ukuran biologis mutlak.",
+    "aiPromptSnippet": "Validasi BSTQ (n=71 wanita): korelasi cukup pada S/R (pH r=0,445; TEWL r=0,388) dan W/T (R0 r=0,495; R2 r=-0,318), buruk pada O/D sebum (r=0,299; hidrasi/TEWL nonsignifikan) dan P/NP melanin (r=0,280); kuesioner perlu revisi.",
+    "typeSpecificNotes": {
+      "studyDesignOrLegalScope": "Studi klinis analitik pusat tunggal (Maret 2021–April 2024), n=71, uji korelasi Pearson (IBM SPSS 24) antara skor 4 domain BSTQ 64-item dan pengukuran biometrik noninvasif: MPA 580 (Sebumeter SM 815, Corneometer CM 825, Tewameter TM 300, Skin-pH-Meter PH 905, Mexameter MX 18, Cutometer 580), HFU (TPM DUB SkinScanner 22 MHz), dan VisioFace 1000 D/CSI pada 4 titik wajah (dahi tengah, hidung, dagu, pipi) setelah washout sejak malam sebelumnya dan aklimatisasi 20 menit (20–22°C; kelembapan 30–40%); bersifat validasi diagnostik eksploratori, bukan larangan bahan klinis.",
+      "populationOrContext": "71 wanita keturunan Iran Asia (100% perempuan), usia rata-rata 41,35 ± 11,01 tahun (rentang 18–62 tahun), Fitzpatrick tipe II–IV, di Center for Research and Training in Skin Disease and Leprosy, Tehran University of Medical Sciences, Iran (kode etik IR.TUMS.MEDICINE.REC.1399.1170). Eksklusi: prosedur wajah dermatologis/kosmetik (botulinum toxin, filler, dll.) atau steroid sistemik/topikal atau retinoid dalam 6 bulan terakhir, hamil, atau menyusui. Distribusi BSTQ: Oily 28 (39,4%) vs Dry 43 (60,6%); Sensitive 44 (62%) vs Resistant 27 (38,0%); Pigmented 34 (47,9%) vs Nonpigmented 37 (52,1%); Wrinkled 27 (38,0%) vs Tight 44 (62%).",
+      "coiAndFunding": "Tidak disebutkan",
+      "internalCaveatsOrErrors": "1) Pernyataan pendanaan dan konflik kepentingan (COI) tidak tercantum di seluruh naskah (hlm. 1–6). 2) BSTQ bersifat dikotomis O/D (tanpa kategori kulit kombinasi), sedangkan pengukuran biometrik dari 4 lokasi wajah (dahi tengah, hidung, dagu, pipi) dirata-ratakan menjadi 1 nilai tunggal (hlm. 2–3). 3) Analisis TEWL dan hidrasi SC untuk domain O/D tidak dibatasi pada rentang skor kulit kering (diakui penulis, hlm. 4) serta hanya memakai korelasi Pearson tanpa pelaporan uji normalitas atau koreksi uji ganda (14 korelasi). 4) Inkonsistensi/salah ketik editorial: Abstrak menyebut 'healthy volunteers' sedangkan Metode/Hasil 'patients'; Tabel 1 menulis p=0.000 (teks: p<0.001); typo 'nasty fold' untuk nasolabial fold (hlm. 5), 'pigmented va. non-pigmented' (hlm. 5), sitasi '[1819]' (hlm. 4), nama penulis 'Aireza Firooz' (hlm. 1), studi Cho et al. disebut '2022' di teks (hlm. 5) namun 2023 di Ref. 24 (hlm. 6), serta pergeseran nomor sitasi Ref. 17–18 pada Diskusi (hlm. 4)."
+    },
+    "limitationNote": "Studi pusat tunggal bersampel kecil (n=71), hanya mencakup wanita Iran dengan Fitzpatrick tipe II–IV tanpa peserta pria, tanpa deklarasi pendanaan/COI, serta menunjukkan korelasi BSTQ–biometrik yang umumnya buruk hingga cukup sehingga kuesioner memerlukan revisi menyeluruh.",
+    "deterministicRules": [
+      {
+        "target": "skin_type_oily_dry (BSTQ O/D)",
+        "productScope": [
+          "FACEWASH",
+          "MOISTURIZER",
+          "SUNSCREEN"
+        ],
+        "ruleType": "CLINICAL_INFO",
+        "threshold": "Sebum r=0,299 (p=0,011); TEWL r=-0,065 (p=0,591); hidrasi SC r=0,080 (p=0,507)",
+        "condition": "Self-report O/D berkorelasi buruk dengan sebum (Sebumeter) dan nonsignifikan dengan hidrasi/TEWL; hindari asumsi kaku kulit kering/berminyak.",
+        "sourceLocation": "Abstract (hlm. 1); Section 4 (hlm. 3); Table 1 & 2 (hlm. 4); Section 5 (hlm. 3–4)"
+      },
+      {
+        "target": "sensitive_skin (BSTQ S/R)",
+        "productScope": [
+          "FACEWASH",
+          "MOISTURIZER",
+          "SUNSCREEN"
+        ],
+        "ruleType": "CLINICAL_INFO",
+        "threshold": "pH r=0,445 (p<0,001); TEWL r=0,388 (p=0,001)",
+        "condition": "Skor S/R berkorelasi cukup dan signifikan dengan peningkatan pH serta TEWL sebagai indikator gangguan sawar kulit.",
+        "sourceLocation": "Abstract (hlm. 1); Section 2.2.2 (hlm. 2); Section 4 (hlm. 3); Table 1 & 2 (hlm. 4); Section 5 (hlm. 4)"
+      },
+      {
+        "target": "hyperpigmentation_focus (BSTQ P/NP)",
+        "productScope": [
+          "FACEWASH",
+          "MOISTURIZER",
+          "SUNSCREEN"
+        ],
+        "ruleType": "CLINICAL_INFO",
+        "threshold": "Melanin index r=0,280 (p=0,018)",
+        "condition": "Skor P/NP berkorelasi buruk namun signifikan dengan indeks melanin (Mexameter); konsistensi self-report pigmentasi masih rendah.",
+        "sourceLocation": "Abstract (hlm. 1); Section 4 (hlm. 3); Table 1 & 2 (hlm. 4); Section 5 (hlm. 4)"
+      },
+      {
+        "target": "anti_aging_wrinkle_focus (BSTQ W/T)",
+        "productScope": [
+          "FACEWASH",
+          "MOISTURIZER",
+          "SUNSCREEN"
+        ],
+        "ruleType": "CLINICAL_INFO",
+        "threshold": "R0 r=0,495 (p<0,001); R2 r=-0,318 (p=0,007); tebal dermis r=-0,242 (p=0,042); lainnya p>0,05",
+        "condition": "Skor W/T berkorelasi cukup dengan R0/R2 (Cutometer), buruk pada tebal dermis, nonsignifikan pada densitas dermis, epidermis, nasolabial.",
+        "sourceLocation": "Abstract (hlm. 1); Section 4 (hlm. 3); Table 1 & 2 (hlm. 4); Section 5 (hlm. 4–5)"
+      },
+      {
+        "target": "self_report_skin_typing (BSTQ 64-item)",
+        "productScope": [
+          "FACEWASH",
+          "MOISTURIZER",
+          "SUNSCREEN"
+        ],
+        "ruleType": "CLINICAL_INFO",
+        "threshold": "Korelasi buruk–cukup (|r|=0,048–0,495; kriteria poor <0,3, fair 0,3–<0,6)",
+        "condition": "Semua domain BSTQ memerlukan revisi komprehensif agar selaras dengan biometrik kulit; gunakan self-report sebagai skrining awal saja.",
+        "sourceLocation": "Section 3 (hlm. 3); Section 5 (hlm. 5); Section 6 (hlm. 5); Section 7 (hlm. 5)"
+      }
+    ]
+  },
+  {
+    "code": "BATUBARA-2026",
+    "documentType": "PRIMARY_STUDY",
+    "jurisdiction": "ID",
+    "pillars": [
+      "P8_SKIN_TYPE_FOCUS",
+      "P2_SENSITIVE_BARRIER",
+      "P6_AGE"
+    ],
+    "profileParamsAffected": [
+      "SKIN_TYPE",
+      "SENSITIVE_GENERAL",
+      "PRIMARY_FOCUS",
+      "AGE"
+    ],
+    "evidenceTier": "SUPPORTING",
+    "title": "Validity, reliability, and comparison of the Indonesian version of two baumann skin type indicator (BSTI) questionnaires",
+    "authors": "Irwan Saputra Batubara et al.",
+    "year": 2026,
+    "journalName": "PLOS One",
+    "indexing": "Lainnya",
+    "doiOrUrl": "https://doi.org/10.1371/journal.pone.0343028",
+    "clinicalTakeaway": "Kuesioner tipe kulit multidimensi Baumann versi Indonesia (BSTI-Ina 2006 dan versi ringkas 7 butir 2022) tervalidasi pada dewasa Indonesia (Fitzpatrick III–V) untuk memetakan 4 dimensi kulit (kering/berminyak, sensitif/resisten, berpigmen/tidak, kencang/keriput). Karena tipe kulit bersifat dinamis dan versi 2022 otomatis mengklasifikasikan usia >=30 tahun sebagai keriput (W) tanpa validasi biometrik objektif, penilaian ulang berkala tetap diperlukan.",
+    "aiPromptSnippet": "Validasi BSTI-Ina (n=150 Jakarta, Fitzpatrick III–V): versi 2006 (64 butir, α=0,613–0,718) dan 2022 (7 butir, α=0,704; 5 subtipe sensitif; usia >=30 otomatis Wrinkled); ICC=0,435 (0,245–0,604); tanpa tipe kombinasi/normal atau uji biometrik.",
+    "typeSpecificNotes": {
+      "studyDesignOrLegalScope": "Studi potong lintang (cross-sectional, STROBE) validasi & reliabilitas kuesioner daring (Google Forms) BSTI-Ina 2006 (64 butir) vs 2022 (7 butir), n=150 (termasuk n=30 uji prafinal karena tanpa revisi + n=120 tambahan), Juli–Oktober 2023 (pengumpulan data 8–22 September 2023) di FKUI/RSCM Jakarta; etik KET-174/UN2.F1/ETIK/PPM.00.02/2023; validitas konstruk (Pearson item-total >0,2), reliabilitas (Cronbach's α; SPSS v25), kesesuaian antar-versi (ICC, ambang >0,25); tanpa uji formulasi skincare maupun baku emas biometrik.",
+      "populationOrContext": "Dewasa Indonesia (n=150) di Jakarta dan sekitarnya, usia 18–59 tahun (median 35, IQR 29–44), Fitzpatrick III–V, fasih berbahasa Indonesia, pendidikan minimal SMA (50,0% sarjana), perempuan 109 (tercetak 72,9%) & laki-laki 41 (27,3%); eksklusi dermatosis wajah >25% atau prosedur kosmetik dermatologis dalam 2 minggu terakhir.",
+      "coiAndFunding": "Hibah penelitian dari Paragon Technology and Innovation Ltd, Jakarta (Grant No. 0271/SPK/RND/E/X/2023) kepada IBSS; Competing interests menyatakan tidak ada COI dan Funding menyatakan sponsor (SC) tidak berperan dalam desain/pengumpulan data/publikasi/penulisan naskah, namun Sari Chairunnisa berafiliasi dengan Paragon Technology and Innovation, Ltd. serta tercatat sebagai perwakilan sponsor yang menyediakan alat analisis dan ikut analisis formal data.",
+      "internalCaveatsOrErrors": "1) Kontradiksi COI/pendanaan: Competing interests (hlm. 2) menyatakan bebas COI & Funding menyebut sponsor (SC) tidak berperan dalam desain/pengumpulan data/publikasi/naskah, tetapi SC berafiliasi dengan Paragon (hlm. 1) dan di Acknowledgments & Author contributions (hlm. 8) tercatat sebagai sponsor yang menyediakan alat analisis dan ikut Formal analysis. 2) Galat aritmetika Tabel 1 (hlm. 4): total baris Pendidikan hanya 144 dari n=150 (0+0+0+38+31+75), SMP tertulis '0 (2.0)' (padahal inklusi minimal SMA), SMA tertulis '38 (29.3)' (seharusnya 25,3%), jumlah % Pendidikan 102,0%; Gender perempuan tertulis '109 (72.9)' (seharusnya 72,7%, total 100,2%). 3) Galat pelaporan lain: Diskusi (hlm. 7) menulis rentang sensitive/resistant 0,145–0,647 padahal maksimum Tabel 2 (hlm. 5) adalah 0,597 (Q12); Tabel 5 (hlm. 6) Women DSPT 2022 tertulis '3 (2.2)' (3/150=2,0%); Diskusi/Kesimpulan menyebut α=0,613–0,718 & 0,704 sebagai 'good' padahal kriteria Metode (hlm. 4) menggolongkan 0,6–0,8 sebagai 'acceptable' (good >0,8); batas bawah IK95% ICC (0,245) sedikit di bawah ambang >0,25. 4) Tanpa baku emas biometrik objektif, tanpa kategori kulit Normal/Kombinasi, 9/64 butir BSTI-Ina 2006 berkorelasi <0,2, dan klasifikasi otomatis usia >=30 sebagai Wrinkled di versi 2022 menurunkan kesesuaian antar-versi."
+    },
+    "limitationNote": "Sampel terbatas pada penduduk Jakarta (n=150, minimal SMA) tanpa uji validitas kultural lintas etnis Indonesia, tanpa pembanding pengukuran biometrik objektif, serta mengandung kontradiksi COI terkait sponsor industri kosmetik dan beberapa galat aritmetika tabel.",
+    "deterministicRules": [
+      {
+        "target": "SKIN_TYPE (BSTI 4-axis framework)",
+        "productScope": [
+          "FACEWASH",
+          "MOISTURIZER",
+          "SUNSCREEN"
+        ],
+        "ruleType": "CLINICAL_INFO",
+        "threshold": "4 parameter dikotomis (16 tipe kulit); tanpa kategori kombinasi/normal",
+        "condition": "Klasifikasi D/O, S/R, P/N, T/W bersifat dinamis mengikuti lingkungan, gaya hidup, hormon, obat, musim; perlu evaluasi berkala.",
+        "sourceLocation": "Introduction, hlm. 2; Table 5, hlm. 6"
+      },
+      {
+        "target": "SENSITIVE_GENERAL (BSTI-Ina 2022 subtypes)",
+        "productScope": [
+          "FACEWASH",
+          "MOISTURIZER",
+          "SUNSCREEN"
+        ],
+        "ruleType": "CLINICAL_INFO",
+        "threshold": "5 subtipe sensitif (Q5 BSTI-Ina 2022); r=0,614",
+        "condition": "Kulit sensitif dipilah menjadi 5 subtipe: jerawat, kemerahan/flushing, sensasi terbakar/menyengat, reaksi alergi, dan iritasi.",
+        "sourceLocation": "Introduction, hlm. 2; Table 4, hlm. 6; Discussion, hlm. 7"
+      },
+      {
+        "target": "AGE >= 30 (BSTI-Ina 2022 Wrinkled threshold)",
+        "productScope": [
+          "FACEWASH",
+          "MOISTURIZER",
+          "SUNSCREEN"
+        ],
+        "ruleType": "CLINICAL_INFO",
+        "threshold": "Usia >=30 tahun atau >=3 pilihan Q7 (kecuali 'not all')",
+        "condition": "BSTI-Ina 2022 otomatis mengelompokkan individu usia >=30 tahun sebagai Wrinkled (W), berbeda dari versi 2006.",
+        "sourceLocation": "Discussion, hlm. 7; Table 5, hlm. 6"
+      },
+      {
+        "target": "SKIN_TYPE (BSTI-Ina 2006 vs 2022 validity/agreement)",
+        "productScope": [
+          "FACEWASH",
+          "MOISTURIZER",
+          "SUNSCREEN"
+        ],
+        "ruleType": "CLINICAL_INFO",
+        "threshold": "α 2006=0,613–0,718; α 2022=0,704; ICC=0,435 (IK95% 0,245–0,604; p=0,0001)",
+        "condition": "Kesesuaian versi 2006 (64 butir) dan 2022 (7 butir) hanya moderat; 2022 lebih praktis untuk asesmen rutin.",
+        "sourceLocation": "Abstract, hlm. 2; Results, hlm. 5; Table 2–4, hlm. 5–6; Discussion, hlm. 7"
+      },
+      {
+        "target": "SKIN_TYPE (Fitzpatrick phototype III-V)",
+        "productScope": [
+          "SUNSCREEN"
+        ],
+        "ruleType": "CLINICAL_INFO",
+        "threshold": "Fitzpatrick III–V (dominan Asia Tenggara); risiko kerusakan UV hingga tipe V–VI",
+        "condition": "Fototipe Fitzpatrick hanya mencerminkan respons UV/pigmentasi; kerentanan kerusakan kulit akibat UV tetap terjadi pada semua fototipe.",
+        "sourceLocation": "Introduction, hlm. 3; Discussion, hlm. 7"
+      }
+    ]
+  },
+  {
+    "code": "GHASEMIYEH-2025",
+    "documentType": "PRIMARY_STUDY",
+    "jurisdiction": "GLOBAL",
+    "pillars": [
+      "P8_SKIN_TYPE_FOCUS",
+      "P2_SENSITIVE_BARRIER"
+    ],
+    "profileParamsAffected": [
+      "PRIMARY_FOCUS",
+      "SENSITIVE_GENERAL",
+      "PRESCRIPTION_MED"
+    ],
+    "evidenceTier": "SUPPORTING",
+    "title": "Safety and efficacy of niosomal and conventional tranexamic acid/niacinamide vs. hydroquinone creams in melasma: A randomized, double-blind, case-controlled clinical trial",
+    "authors": "Parisa Ghasemiyeh et al.",
+    "year": 2025,
+    "journalName": "Scientific Reports",
+    "indexing": "Lainnya",
+    "doiOrUrl": "https://doi.org/10.1038/s41598-025-26693-8",
+    "clinicalTakeaway": "Pada uji klinis acak tersamar ganda selama 3 bulan (n=99, selesai 77), krim kombinasi asam traneksamat + niacinamide (niosomal 2%/2% maupun konvensional 5%/4%, 2x sehari) sama efektifnya dengan hidrokuinon 4% (1x malam) dalam menurunkan skor keparahan melasma dan indeks melanin serta memperbaiki kualitas hidup, dengan angka efek samping jauh lebih rendah (3,03% vs 18,18%). Tabir surya SPF >=30 tiap 2–3 jam tetap wajib mendampingi terapi melasma, sedangkan hidrokuinon 4% berisiko iritasi berat hingga okronosis sehingga memerlukan pengawasan dokter.",
+    "aiPromptSnippet": "RCT 3 bulan (n=99; PP 77): TXA 2%/NCA 2% niosomal & TXA 5%/NCA 4% setara HQ 4% turunkan mMASI (64,04%/61,07%/61,04%, p=0,865) & MI (p=0,122); ADR lebih rendah (3,03% vs 18,18%, p=0,033); +SPF>=30.",
+    "typeSpecificNotes": {
+      "studyDesignOrLegalScope": "RCT paralel 3 lengan, tersamar ganda, kontrol aktif (disebut 'case-controlled' di naskah), 3 bulan terapi + 1 bulan tindak lanjut pascahenti (IRCT20220609055116N1); n=129 disaring, target n=102, n=99 diacak (33/lengan), n=77 selesai 3 bulan (A=23, B=29, C=25; analisis PP), n=69 selesai tindak lanjut 1 bulan (A=21, B=23, C=25). Formulasi: Grup A krim niosomal TXA 2%/NCA 2% (2x/hari), Grup B krim konvensional TXA 5%/NCA 4% (2x/hari), Grup C krim HQ 4% (1x malam + cold cream pagi); semua disarankan tabir surya SPF>=30 tiap 2–3 jam siang hari. Temuan eksploratori perbandingan efikasi/tolerabilitas klinis, bukan batas regulasi kosmetik.",
+      "populationOrContext": "Pasien melasma >=6 bulan usia 18–60 tahun (98% perempuan, 2% laki-laki) di Klinik Dermatologi RS Shahid Faghihi, Shiraz, Iran (Agustus 2023–September 2024); durasi melasma rerata ~8 tahun, riwayat keluarga 52,6% (~53%), mayoritas pola sentrofasial tipe campuran derajat sedang, >50% pernah terapi sebelumnya (~42% tidak respons, 30% relaps, 16% respons inkomplit); baseline rerata mMASI 6,02, MI 849,31, MelasQoL 44,51. Eksklusi: hamil, menyusui, gangguan tiroid, kontrasepsi oral, kortikosteroid, terapi melasma 1 bulan terakhir, alergi HQ/TXA/NCA. Rincian usia rerata dan fototipe Fitzpatrick tidak tertulis di naskah utama (dirujuk ke Supplementary Table S1).",
+      "coiAndFunding": "Didanai oleh Vice Chancellor for Research of Shiraz University of Medical Sciences (Grant No. 27787) dan Iran's National Elites Foundation; penulis menyatakan tidak ada konflik kepentingan (competing interests).",
+      "internalCaveatsOrErrors": "1) Tanpa lengan kontrol vehikulum/plasebo; indeks eritema tidak diukur; formulasi in-house (Grup A & B) tanpa rincian eksipien/pH/karakterisasi niosom dan wajib disimpan di lemari es. 2) Dropout 22/99 (22,2%) tidak seimbang antar-lengan (A 30,3%, B 12,1%, C 24,2%); analisis utama memakai Per-Protocol (N=77) dan Table 1 tetap melabeli kolom 1 bulan pascahenti N=77 meski hanya 69 pasien hadir (angka ITT/Multiple Imputation 20 imputasi tidak ditampilkan). 3) Diskrepansi angka di Diskusi (hlm. 7) yang menyebut penurunan mMASI bulan ke-3 sebesar 66,72% (Grup A) & 62,40% (Grup B), padahal menurut Table 1 (hlm. 5) angka tersebut adalah 1 bulan pascahenti (bulan ke-3: 64,04% & 61,07%). 4) Abstrak menyebut relaps pada grup HQ, padahal kenaikan mMASI 1 bulan pascahenti HQ tidak signifikan (p=0,343); Diskusi (hlm. 8) mengklaim TXA/NCA dapat dipakai seumur hidup meski uji hanya 3 bulan + 1 bulan tindak lanjut. 5) Salah istilah desain ('case-controlled' untuk RCT kontrol aktif), ketidakkonsistenan narasi IGA dokter vs opini pasien (hlm. 4 vs Table 2 hlm. 6), typo ('UVAB', 'mAMSI'), serta penulis pertama & korespondensi menyusun urutan randomisasi sekaligus memformulasikan krim in-house."
+    },
+    "limitationNote": "Uji pusat tunggal berukuran sampel sedang dengan dropout 22,2% (analisis utama Per-Protocol), tanpa kontrol vehikulum/plasebo, tanpa rincian komposisi/pH formulasi dan fototipe Fitzpatrick di naskah utama, serta tindak lanjut pascahenti hanya 1 bulan.",
+    "deterministicRules": [
+      {
+        "target": "tranexamic acid + niacinamide (niosomal)",
+        "productScope": [
+          "MOISTURIZER"
+        ],
+        "ruleType": "CLINICAL_INFO",
+        "threshold": "TXA 2% + NCA 2% (2x/hari, 3 bulan); ADR 3,03%",
+        "condition": "Fokus hiperpigmentasi/melasma; penurunan mMASI 64,04% & MI 18,60% setara HQ 4%, efek samping jauh lebih ringan.",
+        "sourceLocation": "Abstract hlm. 1; Results hlm. 4; Table 1 hlm. 5; Table 3 hlm. 7; Methods hlm. 9"
+      },
+      {
+        "target": "tranexamic acid + niacinamide (conventional)",
+        "productScope": [
+          "MOISTURIZER"
+        ],
+        "ruleType": "CLINICAL_INFO",
+        "threshold": "TXA 5% + NCA 4% (2x/hari, 3 bulan); ADR 3,03%",
+        "condition": "Fokus hiperpigmentasi/melasma; penurunan mMASI 61,07% & MI 14,62% setara HQ 4%, ADR ringan-sedang jauh lebih rendah.",
+        "sourceLocation": "Abstract hlm. 1; Results hlm. 4; Table 1 hlm. 5; Table 3 hlm. 7; Methods hlm. 9"
+      },
+      {
+        "target": "hydroquinone",
+        "productScope": [
+          "MOISTURIZER"
+        ],
+        "ruleType": "MEDICAL_REFERRAL_RED_FLAG",
+        "threshold": "4% (1x malam, 3 bulan); ADR 18,18% (p=0,033)",
+        "condition": "Terapi lini pertama berisiko tinggi iritasi berat, hipersensitivitas, dermatitis kontak, dan okronosis; butuh pengawasan dokter.",
+        "sourceLocation": "Introduction hlm. 2; Fig. 1 hlm. 3; Table 3 hlm. 7; Discussion hlm. 8"
+      },
+      {
+        "target": "broad-spectrum sunscreen",
+        "productScope": [
+          "SUNSCREEN"
+        ],
+        "ruleType": "CLINICAL_INFO",
+        "threshold": "SPF >= 30 tiap 2-3 jam siang hari",
+        "condition": "Pendamping wajib terapi melasma selama dan setelah perawatan karena paparan UV pemicu utama melanogenesis.",
+        "sourceLocation": "Introduction hlm. 2; Discussion hlm. 8; Methods hlm. 9"
+      }
+    ]
+  }
+]

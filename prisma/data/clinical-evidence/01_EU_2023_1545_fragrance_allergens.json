@@ -1,0 +1,205 @@
+[
+  {
+    "code": "EU-2023-1545",
+    "documentType": "REGULATION",
+    "jurisdiction": "EU",
+    "pillars": [
+      "P1_WASHOFF_SURFACTANT",
+      "P2_SENSITIVE_BARRIER",
+      "P6_AGE",
+      "P7_UV_INCI"
+    ],
+    "profileParamsAffected": [
+      "SENSITIVE_GENERAL",
+      "BARRIER_CONDITION_ECZEMA_ROSACEA",
+      "ALLERGIES",
+      "AGE"
+    ],
+    "evidenceTier": "PRIMARY",
+    "title": "Commission Regulation (EU) 2023/1545 of 26 July 2023 amending Regulation (EC) No 1223/2009 of the European Parliament and of the Council as regards labelling of fragrance allergens in cosmetic products",
+    "authors": "The European Commission",
+    "year": 2023,
+    "journalName": "Official Journal of the European Union, L 188/1–L 188/23",
+    "indexing": "Regulasi Resmi",
+    "doiOrUrl": "OJ L 188, 27.7.2023, p. 1–23",
+    "clinicalTakeaway": "Regulasi Uni Eropa 2023/1545 memperluas kewajiban pelabelan alergen pewangi individual pada daftar INCI dengan menambahkan 56 alergen baru (termasuk minyak esensial botani serta prehapten/prohapten) saat kadar melebihi 0,001% pada produk leave-on atau 0,01% pada produk rinse-off. Regulasi ini juga menetapkan batas nilai peroksida (<10 atau <20 mmoles/L) untuk terpena mudah teroksidasi serta batas kadar ketat dan larangan Methyl Salicylate pada skincare anak di bawah 6 tahun.",
+    "aiPromptSnippet": "EU 2023/1545 menambah 56 alergen pewangi Annex III: wajib label INCI >0,001% leave-on, >0,01% rinse-off; peroksida <20 (Limonene) atau <10 mmoles/L (terpena); Methyl Salicylate <=0,06% kulit, dilarang <6 tahun; transisi 2026–2028.",
+    "typeSpecificNotes": {
+      "studyDesignOrLegalScope": "Peraturan Komisi (non-legislatif) yang mengamendemen Annex III Regulation (EC) No 1223/2009; terdiri atas 12 Recitals, 2 Pasal, dan 1 Annex (mengganti 17 entri: 45, 46, 70, 73, 86, 88, 109, 114, 122, 124, 131, 133, 154, 157, 175, 196, 324; menghapus 10 entri: 125, 126, 158, 160–163, 165, 167, 168; menambah 45 entri baru: 327–371). Diadopsi 26 Juli 2023, diterbitkan 27 Juli 2023, mulai berlaku 20 hari setelah publikasi (16 Agustus 2023), dengan masa transisi 3 tahun penempatan pasar (hingga 31 Juli 2026) dan 5 tahun ketersediaan pasar (hingga 31 Juli 2028).",
+      "populationOrContext": "Yurisdiksi Uni Eropa (EU) dan EEA; berlaku bagi seluruh produk kosmetik leave-on dan rinse-off (termasuk skincare wajah OTC) sebagai pencegahan sekunder dermatitis kontak alergi (estimasi 1–9% populasi EU alergi terhadap alergen pewangi).",
+      "coiAndFunding": "Dokumen regulasi resmi Komisi Eropa (bebas COI komersial); merujuk opini ilmiah independen SCCS/1459/11 (26–27 Juni 2012).",
+      "internalCaveatsOrErrors": "Anomali redaksional terverifikasi dalam naskah OJ L 188: (1) Entri 175 (3-Propylidenephthalide, hlm. L 188/8) kolom (h) hanya menulis '(a)' dan luput mencantumkan '(b)' sebelum klausul pelabelan alergen (berbeda dari Entri 73 & 157 yang menulis '(a) (b)'), serta kolom (g) menulis 'b) 0,01 %' tanpa tanda kurung buka; (2) Entri 347 (Cananga odorata, hlm. L 188/17) salah urutan kata 'when the concentration exceeds of the substance or substances:'; (3) Duplikasi CAS/EC pada Entri 352 (CAS 8007-75-8 dan EC 616-915-9 ditulis dua kali, hlm. L 188/18), Entri 354 (EC 295-161-9/ 295-161-9 ganda pada Cymbopogon Citratus Leaf Oil, hlm. L 188/18), dan Entri 357 (CAS 90045-94-6/EC 289-960-1 berulang, hlm. L 188/19), plus typo tanda hubung ganda CAS '103694-68--4' pada Entri 345 (hlm. L 188/16) dan garis miring gantung pada Entri 344 (hlm. L 188/16); (4) Entri 360 (Lavandula, hlm. L 188/20) menghilangkan kata 'as' ('shall be indicated \\'Lavandula Oil/ Extract\\'') serta inkonsistensi spasi penamaan grup 'Oil/ Extract' (Entri 122, 154, 360) vs 'Oil/Extract' tanpa spasi (Entri 347, 357, 366); (5) Sebagai amendemen, dokumen ini tidak mencetak ulang entri alergen lama 67–92 yang tidak diubah maupun teks catatan kaki regulasi induk Regulation (EC) No 1223/2009—yakni footnote (6), (15), (16), Entri 130 (peroksida monoterpena), serta Annex II No 359 dan No 450."
+    },
+    "limitationNote": "Hanya mengamendemen pelabelan dan pembatasan alergen pewangi pada Annex III Regulation (EC) No 1223/2009 di EU/EEA, tanpa mencetak ulang daftar alergen lama 67–92 yang tidak diubah ataupun mengatur bahan aktif/UV filter/pengawet lainnya.",
+    "deterministicRules": [
+      {
+        "target": "Aturan Umum Pelabelan Alergen Pewangi (termasuk Prehapten & Prohapten)",
+        "productScope": [
+          "FACEWASH",
+          "MOISTURIZER",
+          "SUNSCREEN"
+        ],
+        "ruleType": "LABEL_WARNING",
+        "threshold": ">0.001% leave-on / >0.01% rinse-off",
+        "condition": "Wajib cantumkan nama INCI alergen di luar 'parfum'/'aroma' bila melebihi ambang; prehapten dan prohapten disetarakan.",
+        "sourceLocation": "Recitals (5)–(7), hlm. L 188/1–L 188/2"
+      },
+      {
+        "target": "Masa Transisi Alergen Pewangi Baru & Diperbarui (Footnote * dan **)",
+        "productScope": [
+          "FACEWASH",
+          "MOISTURIZER",
+          "SUNSCREEN"
+        ],
+        "ruleType": "CLINICAL_INFO",
+        "threshold": "31 Juli 2026 (edar baru) / 31 Juli 2028 (ketersediaan pasar)",
+        "condition": "Produk non-patuh (patuhi aturan 15 Agustus 2023 untuk **) boleh edar hingga 31/7/2026 dan jual hingga 31/7/2028.",
+        "sourceLocation": "Recital (11), Art. 2, Annex (1) & (3) footnotes (*)/(**), hlm. L 188/2–L 188/3, L 188/11, L 188/23"
+      },
+      {
+        "target": "Benzyl Alcohol (Entri 45)",
+        "productScope": [
+          "FACEWASH",
+          "MOISTURIZER",
+          "SUNSCREEN"
+        ],
+        "ruleType": "ALLERGEN_GROUP",
+        "threshold": ">0.001% leave-on / >0.01% rinse-off",
+        "condition": "Berlaku untuk fungsi non-pengawet yang tampak dari presentasi produk; wajib dilabeli bila melebihi ambang konsentrasi.",
+        "sourceLocation": "Annex (1) Entri 45, hlm. L 188/4"
+      },
+      {
+        "target": "Citral (incl. Geranial, Neral), Citronellol, 6-Methyl Coumarin (Entri 46, 70, 86)",
+        "productScope": [
+          "FACEWASH",
+          "MOISTURIZER",
+          "SUNSCREEN"
+        ],
+        "ruleType": "ALLERGEN_GROUP",
+        "threshold": ">0.001% leave-on / >0.01% rinse-off",
+        "condition": "Wajib dilabeli individual di daftar INCI bila melewati ambang; Geranial dan Neral digabung sebagai 'Citral'.",
+        "sourceLocation": "Annex (1) Entri 46, 70, 86, hlm. L 188/4–L 188/5"
+      },
+      {
+        "target": "Limonene (d-, l-, dl-limonene / Dipentene — Entri 88)",
+        "productScope": [
+          "FACEWASH",
+          "MOISTURIZER",
+          "SUNSCREEN"
+        ],
+        "ruleType": "MAX_LIMIT",
+        "threshold": "Peroxide value <20 mmoles/L; label >0.001% leave-on / >0.01% rinse-off",
+        "condition": "Nilai peroksida tiap isomer wajib <20 mmoles/L untuk cegah oksidasi alergenik; wajib dilabeli di atas ambang.",
+        "sourceLocation": "Annex (1) Entri 88, hlm. L 188/5"
+      },
+      {
+        "target": "Pinus Mugo, Pinus Pumila, Cedrus Atlantica Oil/ Extract, Turpentine, Alpha-Terpinene, Terpinolene, Pinene (alpha-/beta-)",
+        "productScope": [
+          "FACEWASH",
+          "MOISTURIZER",
+          "SUNSCREEN"
+        ],
+        "ruleType": "MAX_LIMIT",
+        "threshold": "Peroxide value <10 mmoles/L; label >0.001% leave-on / >0.01% rinse-off",
+        "condition": "Nilai peroksida wajib <10 mmoles/L dan wajib dilabeli sesuai nama grup INCI standar bila melewati ambang.",
+        "sourceLocation": "Annex (1) Entri 109, 114, 122, 124, 131, 133; Annex (3) Entri 371, hlm. L 188/6–L 188/7, L 188/23"
+      },
+      {
+        "target": "Isoeugenol (cis-/trans-) & Rose Ketones (Alpha-/Beta-/Delta-Damascone, Rose ketone 1–4)",
+        "productScope": [
+          "FACEWASH",
+          "MOISTURIZER",
+          "SUNSCREEN"
+        ],
+        "ruleType": "MAX_LIMIT",
+        "threshold": "<=0.02% (produk non-oral); label >0.001% leave-on / >0.01% rinse-off",
+        "condition": "Batas maksimum 0,02% pada skincare non-oral; wajib dicantumkan sebagai 'Isoeugenol' atau 'Rose Ketones' di atas ambang.",
+        "sourceLocation": "Annex (1) Entri 73, 157, hlm. L 188/5, L 188/8"
+      },
+      {
+        "target": "3-Propylidenephthalide (Entri 175)",
+        "productScope": [
+          "FACEWASH",
+          "MOISTURIZER",
+          "SUNSCREEN"
+        ],
+        "ruleType": "MAX_LIMIT",
+        "threshold": "<=0.01% (produk non-oral)",
+        "condition": "Maksimum 0,01% pada produk kulit non-oral; catatan: kolom (h) OJ luput mencantumkan (b) pada klausul pelabelan.",
+        "sourceLocation": "Annex (1) Entri 175, hlm. L 188/8"
+      },
+      {
+        "target": "Myroxylon Pereirae Oil/ Extract (Balsam Peru — Entri 154) & Lippia citriodora absolute (Verbena — Entri 196)",
+        "productScope": [
+          "FACEWASH",
+          "MOISTURIZER",
+          "SUNSCREEN"
+        ],
+        "ruleType": "MAX_LIMIT",
+        "threshold": "<=0.4% (Myroxylon Pereirae) / <=0.2% (Lippia citriodora); label >0.001% / >0.01%",
+        "condition": "Dibatasi kadar maksimum dan wajib dilabeli; minyak esensial Verbena merujuk larangan Annex II No 450.",
+        "sourceLocation": "Annex (1) Entri 154, 196 & footnote (***), hlm. L 188/7–L 188/8, L 188/11"
+      },
+      {
+        "target": "Methyl Salicylate (Entri 324)",
+        "productScope": [
+          "FACEWASH",
+          "MOISTURIZER",
+          "SUNSCREEN"
+        ],
+        "ruleType": "MAX_LIMIT",
+        "threshold": "<=0.06% (leave-on & rinse-off kulit), <=0.05% (face makeup), <=0.002% (eye/makeup remover)",
+        "condition": "Batas konsentrasi ketat per kategori skincare dan wajib dilabeli bila >0,001% leave-on atau >0,01% rinse-off.",
+        "sourceLocation": "Annex (1) Entri 324 (a)–(c), (g), hlm. L 188/9–L 188/10"
+      },
+      {
+        "target": "Methyl Salicylate (Entri 324)",
+        "productScope": [
+          "FACEWASH",
+          "MOISTURIZER",
+          "SUNSCREEN"
+        ],
+        "ruleType": "AGE_RESTRICTION",
+        "threshold": "<6 tahun dilarang",
+        "condition": "Dilarang dalam sediaan kosmetik untuk anak di bawah 6 tahun, kecuali kategori (k) pasta gigi.",
+        "sourceLocation": "Annex (1) Entri 324 kolom (h), hlm. L 188/9"
+      },
+      {
+        "target": "Acetyl Cedrene, Amyl Salicylate, Anethole, Benzaldehyde, Camphor, Beta-Caryophyllene, Carvone, Dimethyl Phenethyl Acetate, Hexadecanolactone, Hexamethylindanopyran, Linalyl Acetate, Menthol, Trimethylcyclopentenyl Methylisopentenol, Salicylaldehyde, Santalol, Sclareol, Terpineol, Tetramethyl acetyloctahydronaphthalenes, Trimethylbenzenepropanol, Vanillin, Eugenyl Acetate, Geranyl Acetate, Isoeugenyl Acetate",
+        "productScope": [
+          "FACEWASH",
+          "MOISTURIZER",
+          "SUNSCREEN"
+        ],
+        "ruleType": "ALLERGEN_GROUP",
+        "threshold": ">0.001% leave-on / >0.01% rinse-off",
+        "condition": "23 molekul alergen pewangi baru wajib dicantumkan individual di daftar INCI jika melewati ambang batas.",
+        "sourceLocation": "Annex (3) Entri 327–346, 368–370, hlm. L 188/12–L 188/16, L 188/22"
+      },
+      {
+        "target": "Cinnamomum Cassia Leaf Oil, Cinnamomum Zeylanicum Bark Oil, Citrus Aurantium Bergamia Peel Oil, Citrus Limon Peel Oil, Laurus Nobilis Leaf Oil, Mentha Piperita Oil, Mentha Viridis Leaf Oil, Pelargonium Graveolens Flower Oil, Pogostemon Cablin Oil, Santalum Album Oil",
+        "productScope": [
+          "FACEWASH",
+          "MOISTURIZER",
+          "SUNSCREEN"
+        ],
+        "ruleType": "ALLERGEN_GROUP",
+        "threshold": ">0.001% leave-on / >0.01% rinse-off",
+        "condition": "10 minyak esensial baru wajib dilabeli; minyak biji Laurus nobilis merujuk larangan Annex II No 359.",
+        "sourceLocation": "Annex (3) Entri 348–349, 352–353, 359, 361–362, 364–365, 367 & footnote (***), hlm. L 188/17–L 188/23"
+      },
+      {
+        "target": "Cananga Odorata Oil/Extract, Citrus Aurantium Flower Oil, Citrus Aurantium Peel Oil, Lemongrass Oil, Eucalyptus Globulus Oil, Eugenia Caryophyllus Oil, Jasmine Oil/Extract, Juniperus Virginiana Oil, Lavandula Oil/ Extract, Narcissus Extract, Rose Flower Oil/Extract",
+        "productScope": [
+          "FACEWASH",
+          "MOISTURIZER",
+          "SUNSCREEN"
+        ],
+        "ruleType": "ALLERGEN_GROUP",
+        "threshold": ">0.001% leave-on / >0.01% rinse-off",
+        "condition": "11 grup minyak atau ekstrak botani baru wajib dilabeli memakai nama grup INCI standar di atas ambang.",
+        "sourceLocation": "Annex (3) Entri 347, 350–351, 354–358, 360, 363, 366, hlm. L 188/17–L 188/22"
+      }
+    ]
+  }
+]

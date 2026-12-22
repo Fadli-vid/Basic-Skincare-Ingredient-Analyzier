@@ -1,5 +1,5 @@
 // src/app/api/analyze/single/route.ts
-// SISTEM CEPAT (FAST MODE ONLY) — Tanpa AI, murni Engine V5
+// SISTEM CEPAT (FAST MODE ONLY) — Tanpa AI, murni Engine V6 (61 Master Rules + 30 Sumber Klinis)
 import { NextResponse } from "next/server";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/app/api/auth/[...nextauth]/route";
@@ -7,6 +7,8 @@ import { prisma } from "@/lib/prisma";
 import { runScoringEngine, UserProfile, ProductInput } from "../perhitunganlogic/scoringEngine";
 import { getSubscriptionConfig } from "@/lib/config";
 import { recordUnknownProductIfNeeded } from "@/lib/unknownProductRecorder";
+import { getClinicalEvidenceBundle } from "@/lib/clinicalEvidence/evidenceLoader";
+import { getIngredientDictionaryLite } from "@/lib/ingredientDictionaryCache";
 
 export async function POST(req: Request) {
   try {
@@ -15,7 +17,7 @@ export async function POST(req: Request) {
       return NextResponse.json({ message: "Harap login terlebih dahulu." }, { status: 401 });
     }
 
-    const userId = (session.user as any).id;
+    const userId = (session.user as { id: string }).id;
     const { productName, productType, ingredients, productId } = await req.json();
 
     if (!ingredients) {
@@ -52,12 +54,18 @@ export async function POST(req: Request) {
       data: { points: (user.points ?? initialPoints) - costFast }
     });
 
-    const dictionary = await prisma.ingredientDictionary.findMany();
+    const [dictionary, evidenceBundle] = await Promise.all([
+      getIngredientDictionaryLite(),
+      getClinicalEvidenceBundle(),
+    ]);
 
     const userProfileInput: UserProfile = {
       skinType: profile.skinType,
       age: profile.age,
       isPregnantOrNursing: profile.isPregnantOrNursing,
+      pregnancyStatus: profile.pregnancyStatus,
+      hasBarrierCondition: profile.hasBarrierCondition,
+      usingPrescriptionAcneMed: profile.usingPrescriptionAcneMed,
       severity: profile.severity,
       primaryFocus: profile.primaryFocus,
       allergies: profile.allergies || "",
@@ -69,7 +77,24 @@ export async function POST(req: Request) {
       ingredientsRaw: ingredients,
     };
 
-    const engineResult = runScoringEngine(userProfileInput, productInput, dictionary);
+    const engineResult = runScoringEngine(
+      userProfileInput,
+      productInput,
+      dictionary,
+      evidenceBundle
+    );
+
+    const staticRecommendations = [
+      "Mode Sistem Cepat V6 aktif: 100% deterministik berbasis 61 aturan klinis & regulasi (PerBPOM 25/2025, EU 2023/1545, SCCS, AAD 2024, ESSCA 2026).",
+      "Lakukan patch test (uji tempel) di area rahang/belakang telinga 24–48 jam jika ini adalah produk baru bagi Anda.",
+      ...(engineResult.redFlagReferral?.triggered
+        ? [
+            "Terdapat indikator rujukan medis (Red-Flag): sangat disarankan berkonsultasi langsung dengan dokter spesialis kulit (SpKK).",
+          ]
+        : [
+            "Catatan label INCI: daftar komposisi tidak mencantumkan persentase kadar maupun pH akhir produk jadi.",
+          ]),
+    ];
 
     // Fallback statis (tanpa AI)
     const analysisData = {
@@ -85,11 +110,7 @@ export async function POST(req: Request) {
         ? "⚠️ Sistem mendeteksi bahan asing yang belum diverifikasi oleh database kami. Pada Mode Sistem Cepat, AI dinonaktifkan sehingga evaluasi mendalam untuk bahan asing dilewati. Harap waspada jika Anda memiliki riwayat alergi."
         : "✅ Seluruh bahan dalam formulasi ini telah terdaftar resmi dan terverifikasi di database medis kami.",
 
-      recommendations: [
-        "Mode Sistem Cepat sedang aktif. Analisis naratif AI dimatikan untuk mempercepat hasil.",
-        "Skor persentase yang Anda lihat dijamin 100% akurat karena dihitung langsung oleh algoritma medis pusat kami.",
-        "Lakukan patch test (uji tempel) di area rahang jika ini adalah produk baru bagi Anda."
-      ]
+      recommendations: staticRecommendations,
     };
 
     // Catat produk baru ke antrean Pusat Tinjauan Produk (non-blocking) & tautkan productId bila ada di katalog
@@ -120,7 +141,7 @@ export async function POST(req: Request) {
       historyId: savedHistory.id
     }, { status: 200 });
 
-  } catch (error: any) {
+  } catch (error: unknown) {
     console.error("Endpoint Error:", error);
     return NextResponse.json(
       { message: "Terjadi kesalahan sistem fatal saat memproses data." },

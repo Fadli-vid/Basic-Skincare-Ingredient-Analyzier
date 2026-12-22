@@ -4,6 +4,11 @@ import { prisma } from "@/lib/prisma";
 import { GoogleGenerativeAI } from "@google/generative-ai";
 import { splitAliases } from "@/lib/splitAliases";
 import { linkIngredientToExistingProducts } from "@/lib/ingredientMatcher";
+import { invalidateIngredientDictionaryCache } from "@/lib/ingredientDictionaryCache";
+import {
+  isPotentAtLowDose,
+  isStrictOnePercentMarker,
+} from "@/lib/clinicalEvidence/inciPositionModel";
 import OpenAI from "openai";
 
 export const dynamic = "force-dynamic";
@@ -295,6 +300,15 @@ Tuliskan interaksi bahan ini dengan bahan skincare lain dalam format terstruktur
 - ANTAGONIS: Bahan apa yang menghambat atau merusak efektivitas bahan ini? (misal: "ANTAGONIS dengan Benzoyl Peroxide — saling mengoksidasi pada pH yang sama, efektivitas kedua bahan turun >50%")
 - PENETRAL: Bahan apa yang mampu menetralisir efek negatif bahan ini? (misal: "PENETRAL untuk iritasi: Ceramide NP dan Panthenol terbukti mengurangi TEWL akibat SLS sebesar 40% (Rosso 2016)")
 Tujuan section ini: Memberi AI Hybrid data interaksi TERVERIFIKASI sehingga saat mengevaluasi penalti netralisasi, AI tidak menebak — melainkan berdasarkan data dari Deep Research.
+
+[GUARDRAIL REGULASI RI & KONSENSUS 30 JURNAL — WAJIB DIPATUHI]
+Sumber luar tetap aktif untuk meriset bahan INCI individual, NAMUN klasifikasi akhir WAJIB selaras dengan konsensus regulasi berikut:
+1. TERLARANG MUTLAK BPOM (Lampiran V PerBPOM 25/2025): Hydroquinone, Mercury, Lead/Arsenic/Cadmium, Tretinoin, Kortikosteroid, Antibiotik topikal, Hormon, Formaldehida bebas, Quaternium-15, Lilial (Butylphenyl Methylpropional), Lyral (HICC), Atranol, 3-Benzylidene Camphor, D4, 2-Chloroacetamide → WAJIB type="TOXIC" & jelaskan larangan RI di blacklistReason dan aiContext.
+2. STATUS OBAT / NON-KOSMETIK RI (DIPISAHKAN DARI RACUN): Azelaic Acid, Benzoyl Peroxide, dan Adapalene BUKAN racun seperti Merkuri/Hydroquinone, tetapi di Indonesia berstatus OBAT terdaftar (bukan kosmetik NA) → tetapkan type="HARSH" (BUKAN TOXIC) dan catat status obat BPOM RI secara eksplisit di warnings & aiContext.
+3. KHUSUS BILAS (RINSE-OFF ONLY): Methylchloroisothiazolinone (MCI), Methylisothiazolinone (MI), Zinc Pyrithione, dan Phenoxyisopropanol dilarang pada leave-on (BPOM 25/2025). Untuk MCI/MI wajib safeForSensitive=false (alergi ESSCA 5,52%) dan sebutkan batas bilas ≤15 ppm.
+4. ALERGEN EU 2023/1545 & ESSCA 2026 (ANTI FEAR-MONGERING): 80+ alergen pewangi & minyak atsiri EU, Formaldehyde Releasers, Propolis (5,47%), Colophonium, dan Lanolin wajib safeForSensitive=false. Sebaliknya, Paraben resmi BPOM (Methyl/Ethylparaben) memiliki alergi sangat rendah (0,81%, ESSCA 2026) → DILARANG menandai TOXIC atau fear-mongering.
+5. KEHAMILAN VS MENYUSUI (ACOG / AAD 2024 / Refsum 2026): Retinoid topikal, Hydroquinone, Kojic Acid, Arnica → safeForPregnancy=false. Pada section [RISIKO KRITIS & KEHAMILAN] aiContext, bedakan secara akurat keamanan saat Hamil vs saat Menyusui (Laktasi).
+6. BATAS KADAR RI & DOSE-RESPONSE: Sertakan batas legal BPOM jika relevan (AHA ≤10% pH ≥3,5 + sunburn alert; Salicylic Acid ≤2% wajah; Tranexamic Acid ≤3%; Filter UV Lampiran IV & label Benzophenone-3 >0,5%) serta konteks konsentrasi/vehikulum pada rating komedogenik (CR-12).
 
 [ATURAN PENCARIAN SUMBER MUTLAK (KILL SWITCH!)]
 Kau WAJIB memprioritaskan pencarian literatur sesuai pemetaan spesifik ini:
@@ -781,6 +795,7 @@ export async function POST(req: Request) {
                       where: { id: existingEntry.id },
                       data: { aliases: newAliasString },
                     });
+                    invalidateIngredientDictionaryCache();
 
                     try {
                       await linkIngredientToExistingProducts(existingEntry.id);
@@ -937,6 +952,12 @@ export async function POST(req: Request) {
                 functionalCategory: funcCategory as any,
                 strengthLevel: strengthLevel,
                 isKeyActive: isKeyActive,
+                isLowDosePotent:
+                  isPotentAtLowDose(finalName, false) ||
+                  cleanAliases.some((a: string) => isPotentAtLowDose(a, false)),
+                isOnePercentMarker:
+                  isStrictOnePercentMarker(finalName, false) ||
+                  cleanAliases.some((a: string) => isStrictOnePercentMarker(a, false)),
                 benefits: benefitsStr,
                 aiContext: aiContextStr,
                 warnings: warningsStr,
@@ -967,7 +988,8 @@ export async function POST(req: Request) {
                 savedIngredientId = created.id;
               }
 
-              // Auto-link bahan baru/diperbarui ke produk katalog eksisting
+              // Auto-link bahan baru/diperbarui ke produk katalog eksisting & reset cache kamus
+              invalidateIngredientDictionaryCache();
               try {
                 await linkIngredientToExistingProducts(savedIngredientId);
               } catch (linkErr) {

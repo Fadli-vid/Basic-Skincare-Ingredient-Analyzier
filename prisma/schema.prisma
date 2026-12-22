@@ -50,7 +50,7 @@ model User {
   sessions      Session[]
   
   // Saldo Poin & Refresh Harian
-  points           Int                @default(10)
+  points           Int                @default(20)
   lastPointRefresh DateTime           @default(now())
   transactions     PointTransaction[]
   
@@ -127,21 +127,24 @@ model AdminAccount {
 // ==========================================
 
 model Profile {
-  id                  String        @id @default(cuid())
-  userId              String        @unique
-  user                User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  id                       String        @id @default(cuid())
+  userId                   String        @unique
+  user                     User          @relation(fields: [userId], references: [id], onDelete: Cascade)
   
-  skinType            String        
-  age                 Int
-  severity            SeverityLevel
+  skinType                 String        
+  age                      Int
+  severity                 SeverityLevel
   
-  primaryFocus        String        
+  primaryFocus             String        
   
-  allergies           String?       
-  isPregnantOrNursing Boolean       @default(false) 
+  allergies                String?       
+  isPregnantOrNursing      Boolean       @default(false)
+  pregnancyStatus          String        @default("NONE") // "NONE" | "PREGNANT" | "NURSING" | "BOTH"
+  hasBarrierCondition      Boolean       @default(false)  // Riwayat eksim / dermatitis atopik / rosacea
+  usingPrescriptionAcneMed Boolean       @default(false)  // Sedang memakai obat jerawat resep (Tretinoin/BPO/Antibiotik)
 
-  createdAt           DateTime      @default(now())
-  updatedAt           DateTime      @updatedAt
+  createdAt                DateTime      @default(now())
+  updatedAt                DateTime      @updatedAt
 }
 
 model AnalysisHistory {
@@ -182,6 +185,8 @@ model IngredientDictionary {
   safeForSensitive     Boolean            @default(true) 
   
   isKeyActive          Boolean            @default(false)
+  isLowDosePotent      Boolean            @default(false) // Tetap aktif/efektif pada konsentrasi <1% (Retinoid, Peptides, Ceramide, Madecassoside, dll.)
+  isOnePercentMarker   Boolean            @default(false) // Penanda Garis Batas 1% INCI (Phenoxyethanol, Paraben, Carbomer, Xanthan Gum, EDTA, Fragrance, CI sintetik)
   strengthLevel        Int                @default(1)
   blacklistedSkinTypes String?            @db.Text
   blacklistReason      String?            @db.Text
@@ -372,8 +377,8 @@ model SubscriptionConfig {
   pointsPro     Int      @default(100)
   priceProPlus  Int      @default(30000)
   pointsProPlus Int      @default(500)
-  initialPoints Int      @default(10)
-  dailyRefresh  Int      @default(1)
+  initialPoints Int      @default(20)
+  dailyRefresh  Int      @default(5)
   costFast      Int      @default(1)
   costHybrid    Int      @default(2)
   updatedAt     DateTime @updatedAt
@@ -459,4 +464,80 @@ model UnknownProduct {
   updatedAt      DateTime    @updatedAt
 
   @@index([isReviewed, reportCount])
+}
+
+// ==========================================
+// 15. EVIDENCE-BASED CLINICAL REFERENCES & RESOLVED RULES
+// ==========================================
+
+model ClinicalReference {
+  id                        String   @id @default(cuid())
+  code                      String   @unique
+  documentType              String
+  jurisdiction              String
+  pillars                   String[]
+  profileParamsAffected     String[]
+  evidenceTier              String
+  maxAllowedEnforcementTier String   @default("CLINICAL_GUIDANCE")
+  coiRisk                   String   @default("NONE")
+  registryStatus            String   @default("ACTIVE")
+  supersededBy              String[]
+  title                     String   @db.Text
+  authors                   String
+  year                      Int?
+  journalName               String
+  indexing                  String
+  doiOrUrl                  String?  @db.Text
+  clinicalTakeaway          String   @db.Text
+  aiPromptSnippet           String   @db.Text
+  limitationNote            String   @db.Text
+  technicalNotes            String?  @db.Text
+  sourceFile                String?
+  isActive                  Boolean  @default(true)
+
+  createdAt                 DateTime @default(now())
+  updatedAt                 DateTime @updatedAt
+
+  @@index([evidenceTier, isActive])
+  @@index([documentType])
+}
+
+model ClinicalRuleRecord {
+  id                    String   @id @default(cuid())
+  ruleId                String   @unique
+  enforcementTier       String
+  jurisdictionScope     String
+  pillars               String[]
+  profileParamsAffected String[]
+  productScope          String[]
+  ruleType              String
+  target                String   @db.Text
+  matchTokens           String[]
+  threshold             String?  @db.Text
+  condition             String   @db.Text
+  aiPromptDirective     String   @db.Text
+  authoritativeSources  String[]
+  supportingSources     String[]
+  conflictIds           String[]
+  isActive              Boolean  @default(true)
+
+  createdAt             DateTime @default(now())
+  updatedAt             DateTime @updatedAt
+
+  @@index([enforcementTier, isActive])
+  @@index([ruleType])
+}
+
+model ClinicalConflictLog {
+  id                  String   @id @default(cuid())
+  conflictId          String   @unique
+  topic               String   @db.Text
+  pillars             String[]
+  conflictingSources  Json
+  resolutionDecision  String   @db.Text
+  appliedRuleIds      String[]
+  aiCommunicationNote String   @db.Text
+
+  createdAt           DateTime @default(now())
+  updatedAt           DateTime @updatedAt
 }

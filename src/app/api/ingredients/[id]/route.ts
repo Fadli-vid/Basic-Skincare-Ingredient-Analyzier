@@ -2,6 +2,7 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { linkIngredientToExistingProducts } from "@/lib/ingredientMatcher";
+import { invalidateIngredientDictionaryCache } from "@/lib/ingredientDictionaryCache";
 
 // ========================================================
 // 1. GET: Mengambil 1 bahan spesifik untuk halaman Edit
@@ -41,8 +42,14 @@ export async function PUT(req: Request, { params }: { params: Promise<{ id: stri
         safeForPregnancy: Boolean(body.safeForPregnancy),
         safeForSensitive: Boolean(body.safeForSensitive),
         
-        // --- DATA ARSITEKTUR V3 ---
+        // --- DATA ARSITEKTUR V3 & V6.1 (POSISI INCI) ---
         isKeyActive: Boolean(body.isKeyActive),
+        ...(typeof body.isLowDosePotent === "boolean"
+          ? { isLowDosePotent: body.isLowDosePotent }
+          : {}),
+        ...(typeof body.isOnePercentMarker === "boolean"
+          ? { isOnePercentMarker: body.isOnePercentMarker }
+          : {}),
         strengthLevel: Number(body.strengthLevel) || 1,
         blacklistedSkinTypes: body.blacklistedSkinTypes || null,
         blacklistReason: body.blacklistReason || null,
@@ -61,6 +68,7 @@ export async function PUT(req: Request, { params }: { params: Promise<{ id: stri
       console.error("[Auto-Link Edit Bahan] Gagal menautkan ke produk eksisting:", linkError);
     }
 
+    invalidateIngredientDictionaryCache();
     await prisma.aiHybridCache.deleteMany({});
     console.log("[Invalidasi Cache] Seluruh cache AI-Hybrid dikosongkan karena edit bahan.");
 
@@ -85,6 +93,7 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
       data: { isVerified: Boolean(isVerified) },
     });
 
+    invalidateIngredientDictionaryCache();
     await prisma.aiHybridCache.deleteMany({});
     console.log("[Invalidasi Cache] Seluruh cache AI-Hybrid dikosongkan karena verifikasi bahan.");
 
@@ -104,6 +113,7 @@ export async function DELETE(req: Request, { params }: { params: Promise<{ id: s
       where: { id: resolvedParams.id },
     });
 
+    invalidateIngredientDictionaryCache();
     await prisma.aiHybridCache.deleteMany({});
     console.log("[Invalidasi Cache] Seluruh cache AI-Hybrid dikosongkan karena hapus bahan.");
     

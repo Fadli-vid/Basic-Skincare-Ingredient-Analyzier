@@ -1,13 +1,27 @@
 // src/components/analyze/ProductRecommendation.tsx
 "use client";
 
-import { useState, useEffect, useMemo } from "react";
+import { useState, useMemo, useCallback } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import ProductDetailModal from "./viewproduk";
+import CollapsibleSection from "./CollapsibleSection";
+import type { AnalyzeAgainPayload } from "./types";
+
+interface ProductReviewItem {
+  id?: string;
+  rating: number;
+  komentar?: string;
+  createdAt?: string;
+  user?: {
+    name?: string | null;
+    image?: string | null;
+  };
+}
 
 interface RecommendationProduct {
   id: string;
   namaProduk: string;
+  tipeProduk?: string;
   gambarUrl: string;
   tautanAfiliasi: string;
   fokusProduk: string;
@@ -19,7 +33,7 @@ interface RecommendationProduct {
   safetyScore: number;
   rating: number;
   komposisiAsli: string;
-  reviews: any[];
+  reviews: ProductReviewItem[];
   targetSkinTypes?: string | null;
   tagKhusus?: string | null;
 }
@@ -29,7 +43,9 @@ interface ProductRecommendationProps {
   userPrimaryFocus: string;
   userIngredients: string;
   userSkinType?: string;
-  onAnalyzeThis: (ingredients: string) => void;
+  onAnalyzeThis: (payload: string | AnalyzeAgainPayload) => void;
+  isOpen?: boolean;
+  onToggle?: () => void;
 }
 
 type FilterTab = "LAB" | "SKIN" | "VIP" | "RATING";
@@ -41,25 +57,44 @@ const FILTER_TABS: { key: FilterTab; label: string; icon: string; desc: string }
   { key: "RATING", label: "Rating Tertinggi", icon: "⭐", desc: "Produk dengan ulasan terbaik dari komunitas" },
 ];
 
-export default function ProductRecommendation({ products, userPrimaryFocus, userIngredients, userSkinType, onAnalyzeThis }: ProductRecommendationProps) {
-  const [localProducts, setLocalProducts] = useState<RecommendationProduct[]>(products);
+export default function ProductRecommendation({
+  products,
+  userPrimaryFocus,
+  userIngredients,
+  userSkinType,
+  onAnalyzeThis,
+  isOpen,
+  onToggle,
+}: ProductRecommendationProps) {
+  const [localOpen, setLocalOpen] = useState(true);
+  const sectionOpen = isOpen !== undefined ? isOpen : localOpen;
+  const handleToggle = onToggle ?? (() => setLocalOpen((prev) => !prev));
+  const [addedReviewsByProduct, setAddedReviewsByProduct] = useState<
+    Record<string, ProductReviewItem[]>
+  >({});
   const [selectedProduct, setSelectedProduct] = useState<RecommendationProduct | null>(null);
   const [activeTab, setActiveTab] = useState<FilterTab>("VIP");
   const [currentPage, setCurrentPage] = useState(1);
   const itemsPerPage = 10;
 
-  useEffect(() => { setLocalProducts(products); }, [products]);
-  useEffect(() => { setCurrentPage(1); }, [activeTab]);
+  const localProducts = useMemo<RecommendationProduct[]>(() => {
+    return products.map((p) => {
+      const extra = addedReviewsByProduct[p.id];
+      if (!extra || extra.length === 0) return p;
+      const updatedReviews = [...extra, ...p.reviews];
+      const newAvgRating =
+        updatedReviews.reduce((acc, r) => acc + r.rating, 0) /
+        updatedReviews.length;
+      return { ...p, reviews: updatedReviews, rating: newAvgRating };
+    });
+  }, [products, addedReviewsByProduct]);
 
-  const handleReviewAdded = (newReview: any) => {
+  const handleReviewAdded = (newReview: ProductReviewItem) => {
     if (!selectedProduct) return;
-    setLocalProducts(prevProducts => prevProducts.map(p => {
-      if (p.id === selectedProduct.id) {
-        const updatedReviews = [newReview, ...p.reviews];
-        const newAvgRating = updatedReviews.reduce((acc, r) => acc + r.rating, 0) / updatedReviews.length;
-        return { ...p, reviews: updatedReviews, rating: newAvgRating };
-      }
-      return p;
+    const prodId = selectedProduct.id;
+    setAddedReviewsByProduct((prev) => ({
+      ...prev,
+      [prodId]: [newReview, ...(prev[prodId] || [])],
     }));
   };
 
@@ -76,13 +111,17 @@ export default function ProductRecommendation({ products, userPrimaryFocus, user
     return parts;
   }, [userSkinType]);
 
-  // Helper: cek apakah produk cocok untuk SEMUA komponen kulit user
-  const isProductMatchSkin = (product: RecommendationProduct): boolean => {
-    if (userSkinParts.length === 0) return true;
-    if (!product.targetSkinTypes) return false; // Produk tanpa data skin type → tidak cocok
-    const prodSkin = product.targetSkinTypes.toLowerCase();
-    return userSkinParts.every(part => prodSkin.includes(part));
-  };
+  // Helper: cek apakah produk cocok untuk SEMUA komponen kulit user & aman (kecualikan safetyScore === 0)
+  const isProductMatchSkin = useCallback(
+    (product: RecommendationProduct): boolean => {
+      if (product.safetyScore <= 0) return false;
+      if (userSkinParts.length === 0) return true;
+      if (!product.targetSkinTypes) return false; // Produk tanpa data skin type → tidak cocok
+      const prodSkin = product.targetSkinTypes.toLowerCase();
+      return userSkinParts.every((part) => prodSkin.includes(part));
+    },
+    [userSkinParts]
+  );
 
   // Filter & sort berdasarkan tab aktif
   const filteredProducts = useMemo(() => {
@@ -96,7 +135,7 @@ export default function ProductRecommendation({ products, userPrimaryFocus, user
         break;
       
       case "SKIN":
-        // Filter produk yang cocok dengan SEMUA tipe kulit user
+        // Filter produk yang cocok dengan SEMUA tipe kulit user dan aman (safetyScore > 0)
         list = list.filter(isProductMatchSkin);
         list.sort((a, b) => {
           const scoreA = a.matchScore * 0.5 + a.safetyScore * 0.5;
@@ -137,7 +176,7 @@ export default function ProductRecommendation({ products, userPrimaryFocus, user
     }
 
     return list;
-  }, [localProducts, activeTab, userSkinParts]);
+  }, [localProducts, activeTab, isProductMatchSkin, userPrimaryFocus]);
 
   const totalPages = Math.ceil(filteredProducts.length / itemsPerPage);
   const currentItems = filteredProducts.slice((currentPage - 1) * itemsPerPage, currentPage * itemsPerPage);
@@ -206,24 +245,22 @@ export default function ProductRecommendation({ products, userPrimaryFocus, user
         )}
       </AnimatePresence>
 
-      {/* === UNIFIED SECTION === */}
-      <motion.div 
-        initial={{ opacity: 0, y: 40 }}
-        whileInView={{ opacity: 1, y: 0 }}
-        viewport={{ once: true, margin: "-100px" }}
-        transition={{ duration: 0.6, ease: "easeOut" }}
-        className="bg-white dark:bg-slate-900 p-4 sm:p-6 md:p-10 rounded-[1.5rem] sm:rounded-[2.5rem] shadow-sm border border-slate-200 dark:border-slate-800"
+      {/* === UNIFIED SECTION (COLLAPSIBLE) === */}
+      <CollapsibleSection
+        id="section-recommendations"
+        title="Rekomendasi & Alternatif Produk"
+        subtitle={`${filteredProducts.length} produk ditemukan · ${FILTER_TABS.find((t) => t.key === activeTab)?.desc}`}
+        icon="🛍️"
+        isOpen={sectionOpen}
+        onToggle={handleToggle}
+        tone="neutral"
+        badges={
+          <span className="text-[10px] font-bold px-2 py-0.5 rounded-md bg-teal-50 dark:bg-teal-950/50 text-teal-700 dark:text-teal-300 border border-teal-200 dark:border-teal-800">
+            {localProducts.length} Produk Katalog Tersedia
+          </span>
+        }
+        contentClassName="p-4 sm:p-6 lg:p-7"
       >
-        {/* Header */}
-        <div className="mb-6 sm:mb-8 border-b border-slate-100 dark:border-slate-800 pb-4 sm:pb-5">
-          <h2 className="text-lg sm:text-xl font-black text-slate-900 dark:text-slate-100 flex items-center gap-2">
-            <span>🔬</span> Rekomendasi & Alternatif Produk
-          </h2>
-          <p className="text-xs font-medium text-slate-500 dark:text-slate-400 mt-1">
-            {filteredProducts.length} produk ditemukan · {FILTER_TABS.find(t => t.key === activeTab)?.desc}
-          </p>
-        </div>
-
         {/* Filter Tabs - horizontally scrollable on mobile */}
         <div className="flex gap-2 mb-8 overflow-x-auto pb-2 -mx-2 px-2 scrollbar-hide" style={{ scrollbarWidth: 'none', msOverflowStyle: 'none' }}>
           {FILTER_TABS.map(tab => {
@@ -249,11 +286,14 @@ export default function ProductRecommendation({ products, userPrimaryFocus, user
             return (
               <button
                 key={tab.key}
-                onClick={() => setActiveTab(tab.key)}
+                onClick={() => {
+                  setActiveTab(tab.key);
+                  setCurrentPage(1);
+                }}
                 className={`px-4 py-2.5 rounded-xl text-xs font-bold border transition-all duration-300 flex items-center gap-2 ${
                   isActive
                     ? "bg-slate-900 dark:bg-white text-white dark:text-slate-900 border-slate-900 dark:border-white shadow-lg scale-105"
-                    : "bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-750 hover:border-slate-300"
+                    : "bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-700 hover:border-slate-300"
                 }`}
               >
                 <span>{tab.icon}</span>
@@ -326,7 +366,7 @@ export default function ProductRecommendation({ products, userPrimaryFocus, user
 
                   {/* Image */}
                   <div className={`w-full aspect-square relative flex items-center justify-center p-2 sm:p-4 border-b ${
-                    isVipMode ? "bg-amber-50/30 dark:bg-amber-950/10 border-amber-100 dark:border-amber-800/30" : "bg-slate-50 dark:bg-slate-850 border-slate-100 dark:border-slate-800"
+                    isVipMode ? "bg-amber-50/30 dark:bg-amber-950/10 border-amber-100 dark:border-amber-800/30" : "bg-slate-50 dark:bg-slate-800 border-slate-100 dark:border-slate-800"
                   }`}>
                     <img 
                       src={product.gambarUrl?.split(",")[0] || ""} 
@@ -390,7 +430,7 @@ export default function ProductRecommendation({ products, userPrimaryFocus, user
             <button 
               disabled={currentPage === 1} 
               onClick={() => setCurrentPage(p => p - 1)} 
-              className="w-10 h-10 flex items-center justify-center rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 disabled:opacity-40 text-sm font-black hover:bg-slate-50 dark:hover:bg-slate-750 transition-colors shadow-sm"
+              className="w-10 h-10 flex items-center justify-center rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 disabled:opacity-40 text-sm font-black hover:bg-slate-50 dark:hover:bg-slate-700 transition-colors shadow-sm"
             >←</button>
             <div className="flex items-center gap-1 bg-slate-50 dark:bg-slate-800 p-1 rounded-xl border border-slate-200 dark:border-slate-700 shadow-inner">
               {[...Array(totalPages)].map((_, i) => (
@@ -410,11 +450,11 @@ export default function ProductRecommendation({ products, userPrimaryFocus, user
             <button 
               disabled={currentPage === totalPages} 
               onClick={() => setCurrentPage(p => p + 1)} 
-              className="w-10 h-10 flex items-center justify-center rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 disabled:opacity-40 text-sm font-black hover:bg-slate-50 dark:hover:bg-slate-750 transition-colors shadow-sm"
+              className="w-10 h-10 flex items-center justify-center rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 disabled:opacity-40 text-sm font-black hover:bg-slate-50 dark:hover:bg-slate-700 transition-colors shadow-sm"
             >→</button>
           </div>
         )}
-      </motion.div>
+      </CollapsibleSection>
     </div>
   );
 }

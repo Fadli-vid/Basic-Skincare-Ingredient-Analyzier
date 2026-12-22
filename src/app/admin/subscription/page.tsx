@@ -47,8 +47,8 @@ export default function AdminSubscriptionPage() {
     pointsPro: 100,
     priceProPlus: 30000,
     pointsProPlus: 500,
-    initialPoints: 10,
-    dailyRefresh: 1,
+    initialPoints: 20,
+    dailyRefresh: 5,
     costFast: 1,
     costHybrid: 2,
   });

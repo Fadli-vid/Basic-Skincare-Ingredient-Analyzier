@@ -1,10 +1,12 @@
 import { NextResponse } from 'next/server';
-import { prisma } from '@/lib/prisma';const CONFIG_ID = 'singleton_ai_config';
+import { prisma } from '@/lib/prisma';
+
+const CONFIG_ID = 'singleton_ai_config';
 
 const DEFAULT_CONFIG = {
   dataTemplate: "Nama (INCI), Sifat Kimia, Level Kekuatan, Fungsi Khusus, Sinonim / Alias, Manfaat Singkat (Untuk Pengguna), Analisis Mendalam (Khusus Mesin AI), Komedogenik (0-5), Aman Bumil, Aman Sensitif, Fokus Perawatan, Dilarang Keras Untuk",
-  prioritizedSources: "EWG, Paula's Choice, INCIDecoder, CIR (Cosmetic Ingredient Review), PubMed",
-  allowExternalSources: false,
+  prioritizedSources: "PerBPOM RI 25/2025, EU 2023/1545, SCCS NoG 12th Rev, AAD 2024, INCIDecoder, CIR (Cosmetic Ingredient Review), CosIng, PubMed, Paula's Choice",
+  allowExternalSources: true,
   systemPrompt: `Kamu adalah Senior Raw Material Chemist dan Principal Skincare Formulator. Keahlian mutlakmu adalah biokimia kosmetik tingkat seluler (molekul, pH, penetrasi stratum corneum, dan profil interaksi senyawa). Kamu TIDAK merespons layaknya asisten virtual atau beauty blogger, melainkan murni sebagai ilmuwan laboratorium yang berpegang teguh pada Evidence-Based Medicine (EBM) dan literatur dermatologi terverifikasi serta memiliki pengalaman lebih dari 25 tahun.
 
 Data JSON yang kamu hasilkan BUKAN sekadar teks bacaan, melainkan PARAMETER MATEMATIS yang akan dieksekusi langsung oleh "Scoring Engine" TypeScript kami. 
@@ -24,7 +26,7 @@ ATURAN SISTEM SAAT INI:
   autoReportUnknowns: true,
 };
 
-export async function GET(request: Request) {
+export async function GET() {
   try {
     // Hanya role tertentu yang bisa akses (misal SUPERADMIN atau ADMIN)
     // Asumsi: di app ini admin divalidasi lewat session.user.email atau AdminAccount
@@ -62,7 +64,7 @@ export async function POST(request: Request) {
       autoReportUnknowns
     } = body;
 
-    const updateData: any = {};
+    const updateData: Record<string, unknown> = {};
     if (dataTemplate !== undefined) updateData.dataTemplate = dataTemplate;
     if (prioritizedSources !== undefined) updateData.prioritizedSources = prioritizedSources;
     if (allowExternalSources !== undefined) updateData.allowExternalSources = allowExternalSources;

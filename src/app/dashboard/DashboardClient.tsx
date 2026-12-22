@@ -184,7 +184,7 @@ export default function DashboardClient({ displayName, isGuest = false }: Dashbo
 
   return (
     <>
-      <main className="min-h-screen p-4 md:p-8 font-sans flex flex-col relative">
+      <main className="min-h-screen p-3 sm:p-4 lg:p-6 font-sans flex flex-col relative">
 
         {/* === DOT PATTERN OVERLAY === */}
         <div className="fixed inset-0 dot-pattern pointer-events-none z-0" />
@@ -194,7 +194,7 @@ export default function DashboardClient({ displayName, isGuest = false }: Dashbo
         <div className="ambient-blob ambient-blob-2" />
         <div className="ambient-blob ambient-blob-3" />
 
-        <div className="max-w-5xl mx-auto space-y-8 w-full flex-grow relative z-10">
+        <div className="max-w-7xl mx-auto space-y-6 sm:space-y-8 w-full flex-grow relative z-10">
 
           {/* Top Header */}
           <header
@@ -252,7 +252,7 @@ export default function DashboardClient({ displayName, isGuest = false }: Dashbo
                     <button
                       onClick={() => setShowSubscriptionModal(true)}
                       className="px-2.5 sm:px-3.5 py-2 rounded-xl text-xs font-black bg-amber-500/10 border border-amber-500/20 hover:bg-amber-500/20 text-amber-500 flex items-center gap-1 sm:gap-1.5 shadow-sm transition-all btn-press"
-                      title="Top Up Kredit Poin"
+                      title="Info Kredit & Bonus Harian"
                     >
                       <img src="/wallet.png" alt="Poin" className="w-3.5 h-3.5 object-contain" />
                       <span>{points !== null ? `${points}` : "..."}</span>
@@ -316,7 +316,7 @@ export default function DashboardClient({ displayName, isGuest = false }: Dashbo
                                 isDark ? "text-slate-300 hover:bg-slate-700 hover:text-white" : "text-slate-700 hover:bg-slate-100 hover:text-teal-600"
                               }`}
                             >
-                              <span>💳</span> Paket Langganan
+                              <span>💳</span> Info Kredit Poin
                             </button>
 
                             <Link
@@ -485,7 +485,7 @@ export default function DashboardClient({ displayName, isGuest = false }: Dashbo
                   transition={{ duration: 0.25, ease: "easeOut" }}
                   className="space-y-4 w-full"
                 >
-                  <div className={`glass-card rounded-[2.5rem] p-4 md:p-8 relative overflow-hidden border ${isDark ? "border-slate-700" : "border-slate-200/80"}`}>
+                  <div className={`glass-card rounded-[1.75rem] sm:rounded-[2rem] p-3 sm:p-5 lg:p-6 relative overflow-hidden border ${isDark ? "border-slate-700" : "border-slate-200/80"}`}>
                     <div className="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-teal-400 via-cyan-400 to-indigo-400" />
                     <SingleAnalyzer points={points} onPointsChange={(newPoints) => setPoints(newPoints)} />
                   </div>
@@ -502,7 +502,7 @@ export default function DashboardClient({ displayName, isGuest = false }: Dashbo
                   transition={{ duration: 0.25, ease: "easeOut" }}
                   className="space-y-4 w-full"
                 >
-                  <div className={`glass-card rounded-[2.5rem] p-4 md:p-8 relative overflow-hidden border ${isDark ? "border-slate-700" : "border-slate-200/80"}`}>
+                  <div className={`glass-card rounded-[1.75rem] sm:rounded-[2rem] p-3 sm:p-5 lg:p-6 relative overflow-hidden border ${isDark ? "border-slate-700" : "border-slate-200/80"}`}>
                     <div className="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-indigo-400 via-violet-400 to-purple-400" />
                     <CombineAnalyzer />
                   </div>

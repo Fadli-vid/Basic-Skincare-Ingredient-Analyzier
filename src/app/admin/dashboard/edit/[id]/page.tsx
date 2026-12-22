@@ -57,6 +57,8 @@ export default function EditIngredientPage({ params }: { params: Promise<{ id: s
     safeForPregnancy: true,
     safeForSensitive: true,
     isKeyActive: false,
+    isLowDosePotent: false,
+    isOnePercentMarker: false,
     strengthLevel: 1,
     blacklistReason: "",
     blacklistPenalty: "",
@@ -115,6 +117,8 @@ export default function EditIngredientPage({ params }: { params: Promise<{ id: s
               safeForPregnancy: data.safeForPregnancy ?? true,
               safeForSensitive: data.safeForSensitive ?? true,
               isKeyActive: data.isKeyActive || false,
+              isLowDosePotent: data.isLowDosePotent || false,
+              isOnePercentMarker: data.isOnePercentMarker || false,
               strengthLevel: data.strengthLevel || 1,
               blacklistReason: data.blacklistReason || "",
               blacklistPenalty: data.blacklistPenalty?.toString() || "",
@@ -329,6 +333,8 @@ export default function EditIngredientPage({ params }: { params: Promise<{ id: s
               if (formData.safeForPregnancy !== (initialData.safeForPregnancy ?? true)) changedFields.push("Aman Bumil 🤰");
               if (formData.safeForSensitive !== (initialData.safeForSensitive ?? true)) changedFields.push("Aman Sensitif 🌡️");
               if (formData.isKeyActive !== (initialData.isKeyActive || false)) changedFields.push("Bahan Aktif Utama ⭐");
+              if (formData.isLowDosePotent !== (initialData.isLowDosePotent || false)) changedFields.push("Aktif Dosis Rendah ⚡");
+              if (formData.isOnePercentMarker !== (initialData.isOnePercentMarker || false)) changedFields.push("Penanda Garis 1% 📏");
               if (finalStrengthLevel !== (initialData.strengthLevel || 1)) changedFields.push("Level Kekuatan");
               if (formData.blacklistReason !== (initialData.blacklistReason || "")) changedFields.push("Alasan Blacklist");
               if (formData.blacklistPenalty !== (initialData.blacklistPenalty?.toString() || "")) changedFields.push("Penalti Blacklist");
@@ -536,6 +542,40 @@ export default function EditIngredientPage({ params }: { params: Promise<{ id: s
                 <input type="checkbox" id="sens" checked={formData.safeForSensitive} disabled={isToxic || isViewer} onChange={(e) => setFormData({...formData, safeForSensitive: e.target.checked})} className="w-5 h-5 accent-blue-600 disabled:cursor-not-allowed" />
                 <label htmlFor="sens" className="text-sm font-bold text-slate-700">Aman Sensitif 🌡️</label>
               </div>
+            </div>
+
+            {/* Parameter Posisi INCI & Garis Batas 1% (V6.1) */}
+            <div className={`grid grid-cols-1 md:grid-cols-2 gap-4 pb-6 border-b border-slate-100 ${isToxic || isViewer ? 'opacity-60 pointer-events-none' : ''}`}>
+              <label className="flex items-start gap-3 p-3.5 rounded-xl border border-indigo-200 bg-indigo-50/60 cursor-pointer hover:bg-indigo-50 transition-colors">
+                <input
+                  type="checkbox"
+                  checked={formData.isLowDosePotent}
+                  disabled={isToxic || isViewer}
+                  onChange={(e) => setFormData({ ...formData, isLowDosePotent: e.target.checked })}
+                  className="w-5 h-5 mt-0.5 accent-indigo-600 shrink-0"
+                />
+                <div>
+                  <span className="text-sm font-bold text-indigo-900 block">⚡ Aktif Dosis Rendah (&lt;1%)</span>
+                  <span className="text-[11px] font-medium text-indigo-700/80 leading-snug block mt-0.5">
+                    Tetap efektif/berpengaruh meski di bawah Garis Batas 1% (mis. Retinol, Peptides, Ceramide, Madecassoside, Allantoin).
+                  </span>
+                </div>
+              </label>
+              <label className="flex items-start gap-3 p-3.5 rounded-xl border border-teal-200 bg-teal-50/60 cursor-pointer hover:bg-teal-50 transition-colors">
+                <input
+                  type="checkbox"
+                  checked={formData.isOnePercentMarker}
+                  disabled={isToxic || isViewer}
+                  onChange={(e) => setFormData({ ...formData, isOnePercentMarker: e.target.checked })}
+                  className="w-5 h-5 mt-0.5 accent-teal-600 shrink-0"
+                />
+                <div>
+                  <span className="text-sm font-bold text-teal-900 block">📏 Penanda Garis Batas 1% INCI</span>
+                  <span className="text-[11px] font-medium text-teal-700/80 leading-snug block mt-0.5">
+                    Bahan yang secara regulasi/formulasi hampir pasti ≤1% (mis. Phenoxyethanol, Paraben, Carbomer, Xanthan Gum, EDTA, Fragrance).
+                  </span>
+                </div>
+              </label>
             </div>
 
             <div className={`space-y-3 ${isToxic ? 'opacity-50 pointer-events-none' : ''}`}>

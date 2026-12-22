@@ -1,0 +1,356 @@
+[
+  {
+    "code": "GOFF-2025-PED-COSM-P1",
+    "documentType": "NARRATIVE_REVIEW_OR_OTHER",
+    "jurisdiction": "US",
+    "pillars": [
+      "P1_WASHOFF_SURFACTANT",
+      "P2_SENSITIVE_BARRIER",
+      "P3_COMEDO_ACNE",
+      "P4_EXFOLIATION",
+      "P6_AGE",
+      "P7_UV_INCI",
+      "P8_SKIN_TYPE_FOCUS"
+    ],
+    "profileParamsAffected": [
+      "AGE",
+      "ACNE_SEVERITY",
+      "SENSITIVE_GENERAL",
+      "BARRIER_CONDITION_ECZEMA_ROSACEA",
+      "ALLERGIES",
+      "SKIN_TYPE",
+      "PRIMARY_FOCUS",
+      "PRESCRIPTION_MED"
+    ],
+    "evidenceTier": "SUPPORTING",
+    "title": "Cosmeceuticals in the Pediatric Population Part I: A Review of Risks and Available Evidence",
+    "authors": "Gabrielle Keller Goff, Sarah L. Stein",
+    "year": 2025,
+    "journalName": "Pediatric Dermatology",
+    "indexing": "Lainnya",
+    "doiOrUrl": "https://doi.org/10.1111/pde.15866",
+    "clinicalTakeaway": "Untuk anak dan remaja, rutinitas skincare sebaiknya tetap sederhana dan berbasis bukti: pembersih lembut ber-pH 4–6, pelembap nonkomedogenik (misalnya berbahan ceramide), dan tabir surya spektrum luas. Banyak bahan aktif dewasa—terutama klaim anti-aging—minim bukti pada kulit muda dan berisiko memicu iritasi, dermatitis kontak, fotosensitivitas, atau memperburuk jerawat.",
+    "aiPromptSnippet": "Pediatrik: utamakan sunscreen spektrum luas, pembersih lembut pH 4–6, pelembap nonkomedogenik. Jerawat OTC: SA <=2%, BPO <=10%, azelaic <=10% (Rx >=12th), adapalene. Sensitif/eksim: Vit C <10%, niacinamide <5%; hydroquinone perlu dokter.",
+    "typeSpecificNotes": {
+      "studyDesignOrLegalScope": "Tinjauan naratif (Review Article) berbasis literatur dewasa/pediatrik dan survei informal dermatolog pediatrik terkait kosmeseutikal OTC di AS.",
+      "populationOrContext": "Populasi pediatrik (anak, pra-remaja, dan remaja) pengguna kosmeseutikal OTC di AS; data efektivitas/keamanan mayoritas diekstrapolasi dari studi dewasa.",
+      "coiAndFunding": "Penulis menyatakan tidak menerima pendanaan khusus (no specific funding) dan tidak memiliki konflik kepentingan (no conflicts of interest).",
+      "internalCaveatsOrErrors": "Klaim hydroquinone <=2% tersedia di produk OTC (Sec. 1.5.1, hlm. 223) mengutip pustaka lama (2012–2017) tanpa pembaruan status regulasi FDA terkini sehingga wajib diverifikasi lewat dokumen regulasi primer; keamanan OTC retinoid dan azelaic acid remaja disimpulkan dari persetujuan resep FDA; isu pembentukan benzena BPO pada suhu hangat masih memiliki temuan beragam (investigasi aktif); efek epigenetik/metabolik niacinamide berasal dari dosis tinggi sistemik pada tikus; banyak data studi dewasa berasal dari industri kosmetik."
+    },
+    "limitationNote": "Ini merupakan bukti sekunder/tinjauan naratif (bukan sumber tunggal ambang batas deterministik), dengan pemilihan bahan berbasis survei informal serta minimnya uji klinis langsung pada populasi pediatrik.",
+    "deterministicRules": [
+      {
+        "target": "amphoteric / nonionic surfactant cleanser",
+        "productScope": [
+          "FACEWASH"
+        ],
+        "ruleType": "MIN_REQUIREMENT",
+        "threshold": "pH 4–6",
+        "condition": "Anak dan remaja atau kulit sensitif; pilih surfaktan lembut amfoterik/nonionik sesuai keasaman alami kulit.",
+        "sourceLocation": "Section 1.4, hlm. 223 (PDF p. 3)"
+      },
+      {
+        "target": "anionic surfactants (soap / traditional cleansers)",
+        "productScope": [
+          "FACEWASH"
+        ],
+        "ruleType": "CLINICAL_INFO",
+        "threshold": null,
+        "condition": "Kulit sensitif atau berjerawat; surfaktan anionik dapat merusak barrier, menyumbat folikel, menaikkan pH, dan memicu iritasi.",
+        "sourceLocation": "Section 1.4, hlm. 223 & Table 3, hlm. 225 (PDF p. 3, 5)"
+      },
+      {
+        "target": "scrubbing cleanser particulates",
+        "productScope": [
+          "FACEWASH"
+        ],
+        "ruleType": "CLINICAL_INFO",
+        "threshold": null,
+        "condition": "Eksfoliasi mekanis berlebihan dapat memicu inflamasi dan iritasi kulit anak/remaja; partikel dilarang di beberapa negara bagian.",
+        "sourceLocation": "Table 3, hlm. 225 (PDF p. 5)"
+      },
+      {
+        "target": "over-cleansing / alcohol toners",
+        "productScope": [
+          "FACEWASH"
+        ],
+        "ruleType": "CLINICAL_INFO",
+        "threshold": null,
+        "condition": "Pembersihan berlebihan merusak barrier dan mikrobioma memperburuk jerawat; toner astringen beralkohol tidak perlu dan terlalu mengeringkan.",
+        "sourceLocation": "Section 1.4, hlm. 223 & Table 3, hlm. 225 (PDF p. 3, 5)"
+      },
+      {
+        "target": "oleic acid, petrolatum, isopropyl esters, comedogenic emulsifiers",
+        "productScope": [
+          "MOISTURIZER"
+        ],
+        "ruleType": "INTERACTION_CLASH",
+        "threshold": null,
+        "condition": "Remaja rentan jerawat atau teknik slugging; memerangkap minyak/kotoran memperburuk jerawat dan memerangkap bahan aktif memicu iritasi.",
+        "sourceLocation": "Section 1.1, hlm. 222 (PDF p. 2)"
+      },
+      {
+        "target": "ceramides",
+        "productScope": [
+          "MOISTURIZER"
+        ],
+        "ruleType": "CLINICAL_INFO",
+        "threshold": "usia 7–11 tahun (studi jerawat ringan)",
+        "condition": "Barrier rusak atau anak 7–11 tahun jerawat ringan; pelembap nonkomedogenik ber-ceramide aman dan ditoleransi baik.",
+        "sourceLocation": "Table 1, hlm. 222 (PDF p. 2)"
+      },
+      {
+        "target": "fragrances, lanolin, propylene glycol, formaldehyde, methylisothiazolinone",
+        "productScope": [
+          "FACEWASH",
+          "MOISTURIZER",
+          "SUNSCREEN"
+        ],
+        "ruleType": "ALLERGEN_GROUP",
+        "threshold": null,
+        "condition": "Grup pewangi, emolien, pengawet; alergen kontak umum terdokumentasi baik pemicu dermatitis kontak alergi/iritan pada anak.",
+        "sourceLocation": "Section 1.1, hlm. 222 & Section 1.4, hlm. 223 (PDF p. 2–3)"
+      },
+      {
+        "target": "broad-spectrum sunscreen (chemical, mineral, tinted)",
+        "productScope": [
+          "SUNSCREEN"
+        ],
+        "ruleType": "UV_FILTER_PROFILE",
+        "threshold": "UVA + UVB (spektrum luas)",
+        "condition": "Mineral/Chemical/Tinted UVA+UVB; direkomendasikan untuk semua anak/remaja, lini pertama PIH (terutama tinted), cegah sunburn dan kanker kulit.",
+        "sourceLocation": "Section 1.3, hlm. 223 & Section 1.5.4, hlm. 225 (PDF p. 3, 5)"
+      },
+      {
+        "target": "salicylic acid",
+        "productScope": [
+          "FACEWASH",
+          "MOISTURIZER"
+        ],
+        "ruleType": "MAX_LIMIT",
+        "threshold": "<=2% (OTC FDA)",
+        "condition": "Efektif untuk acne vulgaris pada konsentrasi OTC hingga 2%, tetapi tetap berpotensi mengiritasi kulit sensitif.",
+        "sourceLocation": "Table 2, hlm. 224 & Table 3, hlm. 225 (PDF p. 4–5)"
+      },
+      {
+        "target": "glycolic acid",
+        "productScope": [
+          "FACEWASH",
+          "MOISTURIZER"
+        ],
+        "ruleType": "CLINICAL_INFO",
+        "threshold": null,
+        "condition": "AHA eksfolian dapat memicu iritasi pada konsentrasi tinggi serta meningkatkan fotosensitivitas dan risiko kerusakan UV.",
+        "sourceLocation": "Section 1.4, hlm. 223 & Table 2, hlm. 224 (PDF p. 3–4)"
+      },
+      {
+        "target": "benzoyl peroxide",
+        "productScope": [
+          "FACEWASH",
+          "MOISTURIZER"
+        ],
+        "ruleType": "MAX_LIMIT",
+        "threshold": "<=10% (OTC FDA)",
+        "condition": "Lini pertama jerawat; sering memicu skuama, eritema, dermatitis iritan; simpan suhu ruang terkait isu benzena suhu hangat.",
+        "sourceLocation": "Table 2, hlm. 224 & Table 3, hlm. 225 (PDF p. 4–5)"
+      },
+      {
+        "target": "topical retinoids (adapalene, retinol, retinyl esters)",
+        "productScope": [
+          "MOISTURIZER"
+        ],
+        "ruleType": "AGE_RESTRICTION",
+        "threshold": "remaja (FDA acne approval)",
+        "condition": "Adapalene OTC efektif pada remaja; retinol/retinyl esters minim bukti; kulit sensitif berisiko iritasi dan fotosensitivitas.",
+        "sourceLocation": "Table 2, hlm. 224 & Section 1.6.1, hlm. 225 (PDF p. 4–5)"
+      },
+      {
+        "target": "azelaic acid",
+        "productScope": [
+          "MOISTURIZER"
+        ],
+        "ruleType": "AGE_RESTRICTION",
+        "threshold": "<=10% OTC; 20% Rx disetujui FDA >=12 tahun",
+        "condition": "Antibakteri dan komedolitik untuk kulit lebih sensitif; keamanan OTC remaja disimpulkan dari persetujuan resep >=12 tahun.",
+        "sourceLocation": "Table 2, hlm. 224 & Section 1.5.3, hlm. 223 (PDF p. 3–4)"
+      },
+      {
+        "target": "hydroquinone",
+        "productScope": [
+          "MOISTURIZER"
+        ],
+        "ruleType": "MEDICAL_REFERRAL_RED_FLAG",
+        "threshold": "<=2% (klaim OTC di naskah); Rx disetujui >=12 tahun",
+        "condition": "Tidak direkomendasikan untuk anak/remaja tanpa pengawasan dermatolog; pemakaian lama 2% berisiko okronosis eksogen (hiperpigmentasi tambahan).",
+        "sourceLocation": "Section 1.5.1, hlm. 223 (PDF p. 3)"
+      },
+      {
+        "target": "kojic acid",
+        "productScope": [
+          "MOISTURIZER"
+        ],
+        "ruleType": "ALLERGEN_GROUP",
+        "threshold": null,
+        "condition": "Agen pencerah berisiko memicu dermatitis kontak; gunakan hati-hati pada kulit sensitif; studi pediatrik belum tersedia.",
+        "sourceLocation": "Section 1.5.2, hlm. 223 (PDF p. 3)"
+      },
+      {
+        "target": "vitamin C (L-ascorbic acid)",
+        "productScope": [
+          "MOISTURIZER"
+        ],
+        "ruleType": "MAX_LIMIT",
+        "threshold": "<10% (kulit sensitif/eksim)",
+        "condition": "Kulit sensitif atau eksim gunakan <10% karena kadar tinggi memicu iritasi; studi pediatrik sangat minim.",
+        "sourceLocation": "Section 1.6.2, hlm. 225 (PDF p. 5)"
+      },
+      {
+        "target": "vitamin E",
+        "productScope": [
+          "MOISTURIZER",
+          "SUNSCREEN"
+        ],
+        "ruleType": "ALLERGEN_GROUP",
+        "threshold": "1/3 pasien (studi kecil bekas luka)",
+        "condition": "Berisiko dermatitis kontak, urtikaria, erupsi; bukti in vivo lemah meski diduga sinergis antioksidan dengan vitamin C.",
+        "sourceLocation": "Section 1.6.3, hlm. 225 (PDF p. 5)"
+      },
+      {
+        "target": "niacinamide",
+        "productScope": [
+          "MOISTURIZER"
+        ],
+        "ruleType": "MAX_LIMIT",
+        "threshold": "<5%",
+        "condition": "Umumnya ditoleransi baik pada kadar <5%, tetapi kulit sangat sensitif dapat iritasi; data pediatrik sangat minim.",
+        "sourceLocation": "Section 1.6.4, hlm. 225–226 (PDF p. 5–6)"
+      },
+      {
+        "target": "hyaluronic acid, acetyl hexapeptide-8, palmitoyl pentapeptide",
+        "productScope": [
+          "MOISTURIZER"
+        ],
+        "ruleType": "CLINICAL_INFO",
+        "threshold": null,
+        "condition": "Pada kulit muda, manfaat HA terbatas pada hidrasi; peptida penyerapannya buruk tanpa bukti klinis in vivo memadai.",
+        "sourceLocation": "Table 1, hlm. 222 & Section 1.6.5, hlm. 226 (PDF p. 2, 6)"
+      },
+      {
+        "target": "snail mucin",
+        "productScope": [
+          "MOISTURIZER"
+        ],
+        "ruleType": "ALLERGEN_GROUP",
+        "threshold": null,
+        "condition": "Alergen reaksi silang tungau debu (dust mites) dan alergi kerang/shellfish; klaim selain hidrasi baru in vitro.",
+        "sourceLocation": "Table 1, hlm. 222 & Section 1.6.6, hlm. 226 (PDF p. 2, 6)"
+      }
+    ]
+  },
+  {
+    "code": "HALES-2025",
+    "documentType": "NARRATIVE_REVIEW_OR_OTHER",
+    "jurisdiction": "US",
+    "pillars": [
+      "P6_AGE",
+      "P2_SENSITIVE_BARRIER",
+      "P4_EXFOLIATION",
+      "P7_UV_INCI",
+      "P1_WASHOFF_SURFACTANT"
+    ],
+    "profileParamsAffected": [
+      "AGE",
+      "ALLERGIES",
+      "SENSITIVE_GENERAL",
+      "ACNE_SEVERITY"
+    ],
+    "evidenceTier": "SUPPORTING",
+    "title": "Pediatric Skin Care Regimens on TikTok",
+    "authors": "Hales M et al.",
+    "year": 2025,
+    "journalName": "Pediatrics",
+    "indexing": "Lainnya",
+    "doiOrUrl": "https://doi.org/10.1542/peds.2024-070309",
+    "clinicalTakeaway": "Rutinitas skincare anak dan remaja (7-18 tahun) di TikTok umumnya mahal, rumit (rata-rata 6 produk), jarang memakai sunscreen (26,2% rutinitas siang), dan banyak mengandung asam eksfolian (AHA/BHA) serta alergen kontak seperti pewangi dan surfaktan. Bagi anak tanpa jerawat, pembersih lembut dan sunscreen mineral jauh lebih aman dibandingkan rutinitas berlapis dengan banyak bahan aktif.",
+    "aiPromptSnippet": "TikTok usia 7-18 thn (n=100 video): rerata 6 produk ($168), 26,2% rutinitas siang bersunscreen; top 25 video rerata 11 aktif iritatif (3 AHA); 50,61% produk berpewangi, 18,37% decyl glucoside, 13,06% cocamidopropyl betaine.",
+    "typeSpecificNotes": {
+      "studyDesignOrLegalScope": "Analisis konten observasional potong-lintang 100 video TikTok (82 kreator unik, 260 produk; subanalisis top 25 video terbanyak ditonton dan skrining alergen Pediatric Baseline Series pada n=245 produk), dikumpulkan April-Mei 2024.",
+      "populationOrContext": "Kreator TikTok AS usia 7-18 tahun (81 perempuan, 1 laki-laki; 26 kreator <=13 tahun, 56 kreator >=14 tahun; 60 kulit terang, 15 sedang, 7 gelap; hanya 8/82 memiliki blemish/jerawat tampak).",
+      "coiAndFunding": "Didanai NIH/NIAMS (award number 5T32AR060710-11); seluruh penulis menyatakan tidak memiliki konflik kepentingan (no conflicts of interest to disclose).",
+      "internalCaveatsOrErrors": "Catatan inkonsistensi internal: (1) total produk 260 (hlm. 3) tetapi Tabel 5 menggunakan n=245 tanpa penjelasan, dan Keterbatasan (hlm. 7) menyebut daftar bahan lengkap hanya diperiksa untuk 'top 25 products'; (2) '76%' di kotak ringkasan (hlm. 1) ambigu seolah merujuk ke video, padahal Hasil (hlm. 3) menyebut 19/25 produk tersering; (3) 26,2% sunscreen berasal dari 84 video rutinitas siang (hlm. 3), bukan 100 video (Abstrak hlm. 1); (4) 61/82 usia kreator diperkirakan secara visual (Tabel 1); (5) salah ketik tanggal publikasi 'April 31, 2024' (hlm. 2) dan narasi '>20 products' pada 1 video laki-laki (hlm. 7) vs rentang 2-14 produk skincare (hlm. 3); (6) definisi 'active ingredients' Tabel 4 mencakup bahan lembut (hyaluronic acid, niacinamide, panthenol, tocopherol) serta konsentrasi/pH tidak diukur."
+    },
+    "limitationNote": "Studi observasional potong-lintang ini merupakan bukti sekunder/deskriptif (bukan sumber tunggal ambang batas deterministik) pada 100 video algoritma TikTok tanpa pengukuran luaran klinis kulit, uji tempel langsung, atau konsentrasi/pH produk, dengan sebagian besar usia kreator (61/82) hanya diperkirakan secara visual.",
+    "deterministicRules": [
+      {
+        "target": "age <= 18 (active skincare layering)",
+        "productScope": [
+          "FACEWASH",
+          "MOISTURIZER",
+          "SUNSCREEN"
+        ],
+        "ruleType": "CLINICAL_INFO",
+        "threshold": "rerata 6 produk (5,78; rentang 2-14), biaya rerata $168 ($20-$621); top 25 video rerata 11 (maks 21) aktif iritatif",
+        "condition": "Anak/remaja tanpa jerawat: risiko dermatitis kontak iritan melebihi manfaat; hanya 8/82 kreator berjerawat tampak",
+        "sourceLocation": "Abstract hlm. 1; Results hlm. 3; Discussion hlm. 4"
+      },
+      {
+        "target": "alpha-hydroxy acids (citric acid, lactic acid, glycolic acid) & BHAs (salicylic acid, betaine salicylate)",
+        "productScope": [
+          "FACEWASH",
+          "MOISTURIZER",
+          "SUNSCREEN"
+        ],
+        "ruleType": "CLINICAL_INFO",
+        "threshold": "citric acid 29% semua produk; top 25 video rerata 3 AHA (maks 7/regimen)",
+        "condition": "Penggunaan berlapis AHA/BHA meningkatkan iritasi dan fotosensitivitas; FDA anjurkan proteksi UV saat memakai AHA/BHA",
+        "sourceLocation": "Results hlm. 3; Discussion hlm. 4, 6; Table 4 hlm. 5"
+      },
+      {
+        "target": "sunscreen (age > 6 months)",
+        "productScope": [
+          "SUNSCREEN"
+        ],
+        "ruleType": "CLINICAL_INFO",
+        "threshold": "hanya 26,2% dari 84 video rutinitas siang (1/3 video top toner BHA+PHA)",
+        "condition": "AAD & AAP rekomendasikan sunscreen untuk anak >6 bulan; pembersih lembut + sunscreen mineral cukup (~$20)",
+        "sourceLocation": "Results hlm. 3; Discussion hlm. 3, 6"
+      },
+      {
+        "target": "fragrance allergen group (any fragrance molecule, geraniol, citral, citronellol, coumarin, eugenol, hydroxycitronellal)",
+        "productScope": [
+          "FACEWASH",
+          "MOISTURIZER",
+          "SUNSCREEN"
+        ],
+        "ruleType": "ALLERGEN_GROUP",
+        "threshold": "50,61% (124/245); geraniol 2,04% (5), citral & citronellol 1,63% (4), coumarin 1,22% (3), eugenol & hydroxycitronellal 0,82% (2)",
+        "condition": "Grup alergen pewangi (FM I/II, Pediatric Baseline Series); risiko tinggi dermatitis kontak alergi anak",
+        "sourceLocation": "Results hlm. 3; Table 5 hlm. 6; Discussion hlm. 6"
+      },
+      {
+        "target": "decyl glucoside; cocamidopropyl betaine",
+        "productScope": [
+          "FACEWASH",
+          "MOISTURIZER",
+          "SUNSCREEN"
+        ],
+        "ruleType": "ALLERGEN_GROUP",
+        "threshold": "decyl glucoside 18,37% (45/245); cocamidopropyl betaine 13,06% (32/245)",
+        "condition": "Grup alergen surfaktan Pediatric Baseline Series tersering kedua dan ketiga setelah pewangi; risiko alergi kontak anak",
+        "sourceLocation": "Results hlm. 3; Table 5 hlm. 6"
+      },
+      {
+        "target": "propylene glycol; composite mix (chamomile, arnica); propolis; paraben mix; Amerchol L101 (lanolin); DMDM hydantoin; imidazolidinyl urea; tea tree oil; sesquiterpene lactones; carmine",
+        "productScope": [
+          "FACEWASH",
+          "MOISTURIZER",
+          "SUNSCREEN"
+        ],
+        "ruleType": "ALLERGEN_GROUP",
+        "threshold": "propylene glycol 9,80% (24/245); chamomile 3,67% (9); propolis 2,04% (5); paraben mix 1,63% (4); lanolin 1,22% (3); arnica/carmine/DMDM hydantoin/imidazolidinyl urea/sesquiterpene lactones/tea tree oil masing-masing 0,41% (1/245)",
+        "condition": "Grup alergen pelarut/botani/pengawet Pediatric Baseline Series (20 dari 38 alergen panel); 19/25 produk top beralergen",
+        "sourceLocation": "Results hlm. 3; Table 4 hlm. 5; Table 5 hlm. 6"
+      }
+    ]
+  }
+]

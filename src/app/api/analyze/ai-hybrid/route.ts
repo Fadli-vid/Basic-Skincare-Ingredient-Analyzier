@@ -7,9 +7,23 @@ import { authOptions } from "@/app/api/auth/[...nextauth]/route";
 import { prisma } from "@/lib/prisma";
 import { GoogleGenerativeAI } from "@google/generative-ai";
 import OpenAI from "openai";
-import { runScoringEngine, UserProfile, ProductInput, EngineResult, FlagDetail } from "../perhitunganlogic/scoringEngine";
+import { runScoringEngine, UserProfile, ProductInput } from "../perhitunganlogic/scoringEngine";
 import { getSubscriptionConfig } from "@/lib/config";
 import { recordUnknownProductIfNeeded } from "@/lib/unknownProductRecorder";
+import { getClinicalEvidenceBundle } from "@/lib/clinicalEvidence/evidenceLoader";
+import { getIngredientDictionaryFull } from "@/lib/ingredientDictionaryCache";
+import {
+  AI_HYBRID_PROMPT_VERSION,
+  buildProfileAndFindingsPromptSection,
+  buildSelectiveEvidencePromptSection,
+  buildTieredIngredientContext,
+  estimateTokenCount,
+  hasImmutableZeroLock,
+  replaceNeutralizedFlags,
+  syncFormulationFocusOverride,
+  validateAdjustments,
+  type PenaltyAdjustment,
+} from "@/lib/clinicalEvidence/aiHybridHelpers";
 
 const genAI = new GoogleGenerativeAI(process.env.GEMINI_API_KEY || "");
 
@@ -26,18 +40,7 @@ export interface ModelConfig {
   provider: ModelProvider;
   model: string;
   label?: string;
-}
-
-interface PenaltyAdjustment {
-  targetScore: "MATCH" | "SAFETY";
-  originalPenalty: number;
-  adjustedPenalty: number;
-  pointsRestored: number;
-  triggerIngredient: string;
-  neutralizerIngredients: string[];
-  reasoning: string;
-  scientificBasis: string;
-  adjustmentType: string;
+  useReasoning?: boolean;
 }
 
 interface AiHybridResult {
@@ -87,203 +90,31 @@ const DEFAULT_MODELS: ModelConfig[] = [
 
 const DEFAULT_REFERENCE_SOURCES = "CIR (Cosmetic Ingredient Review), PubChem, JCAD (Journal of Cosmetic & Aesthetic Dermatology), Paula's Choice Ingredient Dictionary, SkinSort, SCCS (Scientific Committee on Consumer Safety)";
 
-// 6 Kategori Fokus Profil
-const FOCUS_CATEGORIES = [
-  "Mencerahkan & Bekas Jerawat",
-  "Mengatasi Jerawat & Mengontrol Sebum",
-  "Mengencangkan & Menyamarkan Garis Halus",
-  "Memperbaiki Skin Barrier & Hidrasi",
-  "Menenangkan Kemerahan (Soothing)",
-  "Eksfoliasi & Mengurangi Tampilan Pori-pori",
-];
-
-// Flag IDs yang MUTLAK tidak boleh disesuaikan AI
-const IMMUTABLE_PENALTY_KEYWORDS = [
-  "terlarang/toksik", "toksik",
-  "ibu hamil/menyusui", "Risiko Janin",
-  "Alergi Mutlak", "alergi",
-  "Tanpa Filter UV"
-];
-
-// ========================
-// VALIDATION FUNCTIONS
-// ========================
-
 // Helper untuk mengekstrak JSON secara aman (tahan terhadap tag <think> model reasoning)
-const extractJson = (text: string) => {
+const extractJson = (text: string): AiHybridResult => {
   const match = text.match(/```(?:json)?\s*([\s\S]*?)\s*```/);
   if (match) {
     try {
-      return JSON.parse(match[1]);
-    } catch (e) { }
+      return JSON.parse(match[1]) as AiHybridResult;
+    } catch {
+      // fallback ke pencarian kurung kurawal
+    }
   }
 
-  const firstBrace = text.indexOf('{');
-  const lastBrace = text.lastIndexOf('}');
+  const firstBrace = text.indexOf("{");
+  const lastBrace = text.lastIndexOf("}");
 
   if (firstBrace !== -1 && lastBrace !== -1 && lastBrace > firstBrace) {
     const jsonStr = text.substring(firstBrace, lastBrace + 1);
     try {
-      return JSON.parse(jsonStr);
-    } catch (e) { }
+      return JSON.parse(jsonStr) as AiHybridResult;
+    } catch {
+      // fallback ke parse langsung
+    }
   }
 
-  return JSON.parse(text);
+  return JSON.parse(text) as AiHybridResult;
 };
-
-const INVALID_NEUTRALIZERS = ['aqua', 'water', 'air', 'polyacrylamide', 'carbomer', 'xanthan gum', 'phenoxyethanol', 'glycerin', 'butylene glycol'];
-
-function cleanString(str: string): string {
-  if (!str) return "";
-  return str
-    .replace(/[\u200b\u200c\u200d\ufeff]/g, "") // remove zero-width spaces
-    .replace(/\u00a0/g, " ")                  // normalize non-breaking spaces
-    .replace(/\s+/g, " ")                     // normalize spaces
-    .trim()
-    .toLowerCase();
-}
-
-function validateAdjustments(
-  adjustments: PenaltyAdjustment[],
-  engineResult: EngineResult,
-  detectedNamesLower: string[],
-  detectedDbMap: Map<string, any>
-): PenaltyAdjustment[] {
-  const seen = new Set<string>();
-
-  return adjustments.filter(adj => {
-    const triggerClean = cleanString(adj.triggerIngredient);
-
-    // 1. Cek triggerIngredient ADA di detectedIngredients
-    if (!detectedNamesLower.some(n => cleanString(n).includes(triggerClean) || triggerClean.includes(cleanString(n)))) {
-      console.warn(`[AI-Hybrid] ❌ BUANG adjustment: triggerIngredient "${adj.triggerIngredient}" tidak ditemukan di formulasi`);
-      return false;
-    }
-
-    // 2. Filter neutralizerIngredients dari bahan dasar yang dilarang (BUG-2)
-    adj.neutralizerIngredients = adj.neutralizerIngredients || [];
-    adj.neutralizerIngredients = adj.neutralizerIngredients.filter(n =>
-      !INVALID_NEUTRALIZERS.includes(cleanString(n))
-    );
-
-    // 3. Cek neutralizerIngredients ADA di formulasi
-    for (const neutralizer of adj.neutralizerIngredients) {
-      const nClean = cleanString(neutralizer);
-      if (!detectedNamesLower.some(n => cleanString(n).includes(nClean) || nClean.includes(cleanString(n)))) {
-        console.warn(`[AI-Hybrid] ❌ BUANG neutralizer "${neutralizer}" tidak ditemukan di formulasi`);
-        adj.neutralizerIngredients = adj.neutralizerIngredients.filter(n => n !== neutralizer);
-      }
-    }
-
-    // 4. [PENUTUPAN CELAH / LOOPHOLE FIX]
-    if (adj.neutralizerIngredients.length === 0) {
-      console.warn(`[AI-Hybrid] ❌ BUANG adjustment: Tidak ada neutralizer valid tersisa untuk trigger "${adj.triggerIngredient}"`);
-      return false;
-    }
-
-    // 5. VALIDASI SILANG TERHADAP GROUND TRUTH PENALTY FLAG (BUG-3)
-    const targetFlags = adj.targetScore === "MATCH" ? engineResult.matchFlags : engineResult.safetyFlags;
-    const matchingFlag = targetFlags.find(flag => {
-      if (flag.pointsDeducted <= 0) return false;
-      if (flag.culprits && flag.culprits.length > 0) {
-        return flag.culprits.some(c => {
-          const cClean = cleanString(c);
-          return cClean.includes(triggerClean) || triggerClean.includes(cClean);
-        });
-      }
-      return false;
-    });
-
-    if (!matchingFlag) {
-      console.warn(`[AI-Hybrid] ❌ BUANG adjustment: Trigger "${adj.triggerIngredient}" tidak memicu penalti klinis aktif di engine`);
-      return false;
-    }
-
-    // Koreksi originalPenalty agar sesuai dengan ground truth flag
-    adj.originalPenalty = -matchingFlag.pointsDeducted;
-
-    // Clamp adjustedPenalty agar tidak melebihi penalti asli
-    if (adj.adjustedPenalty > 0) adj.adjustedPenalty = 0;
-    if (Math.abs(adj.adjustedPenalty) > matchingFlag.pointsDeducted) {
-      adj.adjustedPenalty = -matchingFlag.pointsDeducted;
-    }
-
-    // Recalculate pointsRestored berdasarkan adjustedPenalty riil
-    adj.pointsRestored = matchingFlag.pointsDeducted - Math.abs(adj.adjustedPenalty);
-    adj.pointsRestored = Math.min(50, Math.max(0, adj.pointsRestored));
-
-    // 6. Tidak duplikat (1 trigger = 1 adjustment)
-    const key = `${triggerClean}_${adj.targetScore}`;
-    if (seen.has(key)) {
-      console.warn(`[AI-Hybrid] ❌ BUANG adjustment duplikat: ${key}`);
-      return false;
-    }
-    seen.add(key);
-
-    return true;
-  });
-}
-
-function sanitizeReasoning(text: string): string {
-  if (!text) return '';
-  return text
-    // 1. Hapus angka negatif mandiri atau dengan unit (misal: -15, -10%, -5 poin)
-    .replace(/-\d{1,3}\s*(?:%|poin|point|skor|score)?\b/gi, '')
-    // 2. Hapus angka positif yang didahului keyword penalti (misal: minus 15, pengurangan 10, penalti 5)
-    .replace(/\b(?:minus|pengurangan|penalti|skor|score)\s*\d{1,3}\s*(?:%|poin|point|skor|score)?\b/gi, '')
-    // 3. Hapus angka positif yang diikuti unit penalti (misal: 15 poin, 10 %, 5 score)
-    .replace(/\b\d{1,3}\s*(?:poin|point|skor|score)\b/gi, '')
-    // Hapus sisa-sisa kata kunci penalti mandiri
-    .replace(/\b(?:deduct\w*|penal\w*|pengurangan|penalti|skor|score)\b/gi, '')
-    .replace(/\s{2,}/g, ' ')
-    .trim();
-}
-
-function replaceNeutralizedFlags(
-  originalFlags: FlagDetail[],
-  adjustments: PenaltyAdjustment[],
-  targetScore: "MATCH" | "SAFETY"
-): FlagDetail[] {
-  return originalFlags.map(flag => {
-    // Cek apakah flag ini termasuk IMMUTABLE
-    const isImmutable = IMMUTABLE_PENALTY_KEYWORDS.some(kw =>
-      flag.message.toLowerCase().includes(kw.toLowerCase())
-    );
-    if (isImmutable) return flag;
-
-    // Cari adjustment yang cocok menggunakan cleanString
-    const adj = adjustments.find(a => {
-      if (a.targetScore !== targetScore) return false;
-      if (flag.culprits && flag.culprits.length > 0) {
-        return flag.culprits.some(c => {
-          const cClean = cleanString(c);
-          const aClean = cleanString(a.triggerIngredient);
-          return cClean.includes(aClean) || aClean.includes(cClean);
-        });
-      }
-      return false;
-    });
-
-    if (adj && adj.pointsRestored > 0) {
-      const newType: FlagDetail["type"] = adj.adjustedPenalty === 0 ? "SUCCESS" : "WARNING";
-
-      // BUG-1 Fix: Ekstrak prefix dari flag asli (sebelum titik dua pertama)
-      const colonIndex = flag.message.indexOf(':');
-      const originalPrefix = colonIndex > 0 ? flag.message.substring(0, colonIndex + 1) : '';
-
-      // Keep culprits (triggers) and neutralizers separate
-      return {
-        type: newType,
-        message: `${originalPrefix} ${sanitizeReasoning(adj.reasoning)}`.trim(),
-        pointsDeducted: Math.abs(adj.adjustedPenalty),
-        culprits: flag.culprits || [],
-        neutralizers: adj.neutralizerIngredients || []
-      };
-    }
-
-    return flag;
-  });
-}
 
 // ========================
 // MAIN HANDLER
@@ -295,7 +126,7 @@ export async function POST(req: Request) {
       return NextResponse.json({ message: "Harap login terlebih dahulu." }, { status: 401 });
     }
 
-    const userId = (session.user as any).id;
+    const userId = (session.user as { id: string }).id;
     const { productName, productType, ingredients, productId } = await req.json();
 
     if (!ingredients) {
@@ -332,14 +163,23 @@ export async function POST(req: Request) {
       data: { points: (user.points ?? initialPoints) - costHybrid }
     });
 
-    // 2. Ambil dictionary (termasuk aiContext untuk grounding)
-    const dictionary = await prisma.ingredientDictionary.findMany();
+    // 2. Ambil dictionary (cache 5 mnt), bukti klinis (cache 5 mnt), dan konfigurasi AI secara paralel
+    const [dictionary, evidenceBundle, aiConfig] = await Promise.all([
+      getIngredientDictionaryFull(),
+      getClinicalEvidenceBundle(),
+      prisma.aIPromptConfig.findUnique({
+        where: { id: "singleton_ai_config" },
+      }),
+    ]);
 
-    // 3. Jalankan Engine V5 (SUMBER KEBENARAN AWAL)
+    // 3. Jalankan Engine V6 (SUMBER KEBENARAN AWAL — 10 PARAMETER + 61 MASTER RULES)
     const userProfileInput: UserProfile = {
       skinType: profile.skinType,
       age: profile.age,
       isPregnantOrNursing: profile.isPregnantOrNursing,
+      pregnancyStatus: profile.pregnancyStatus,
+      hasBarrierCondition: profile.hasBarrierCondition,
+      usingPrescriptionAcneMed: profile.usingPrescriptionAcneMed,
       severity: profile.severity,
       primaryFocus: profile.primaryFocus,
       allergies: profile.allergies || "",
@@ -351,12 +191,12 @@ export async function POST(req: Request) {
       ingredientsRaw: ingredients,
     };
 
-    const engineResult = runScoringEngine(userProfileInput, productInput, dictionary);
-
-    // 4. Ambil konfigurasi AI Hybrid dari database
-    const aiConfig = await prisma.aIPromptConfig.findUnique({
-      where: { id: "singleton_ai_config" }
-    });
+    const engineResult = runScoringEngine(
+      userProfileInput,
+      productInput,
+      dictionary,
+      evidenceBundle
+    );
 
     const customPrompt = aiConfig?.aihybridPromptingredient || "";
     const useExternal = aiConfig?.aihybridUseExternalSources ?? false;
@@ -377,51 +217,43 @@ export async function POST(req: Request) {
       } catch { /* use default */ }
     }
 
-    // 5. Build Context Grounding
-    const detectedNamesLower = engineResult.detectedIngredients.map(i => i.name.toLowerCase());
-    const detectedDbMap = new Map(dictionary.map(d => [d.name.toLowerCase(), d]));
+    // 5. Build Context Grounding (Tiered Context + Selective Evidence Injection)
+    const detectedNamesLower = Array.from(
+      new Set(
+        engineResult.detectedIngredients.flatMap((i) => [
+          i.name.toLowerCase(),
+          (i.canonicalName || i.name).toLowerCase(),
+        ])
+      )
+    );
 
-    // Build rich context per ingredient (termasuk aiContext)
-    const ingredientContextLines = engineResult.detectedIngredients.map((ing, idx) => {
-      const dbEntry = dictionary.find(d => d.name.toLowerCase() === ing.name.toLowerCase());
-      const aiCtx = (dbEntry as any)?.aiContext || "";
-      const positionInfo = `Posisi urutan: #${idx + 1}`;
+    const {
+      contextText: ingredientContextLines,
+      priorityCount,
+      compactBasicCount,
+    } = buildTieredIngredientContext(engineResult, dictionary, 150);
 
-      let line = `- [${positionInfo}] ${ing.name}:\n`;
-      line += `  * Tipe: ${ing.type}\n`;
-      line += `  * Fungsi: ${ing.functionalCategory}\n`;
-      line += `  * Komedogenik: ${ing.comedogenicRating}/5\n`;
-      line += `  * Bintang Utama: ${ing.isKeyActive ? 'Ya' : 'Tidak'}\n`;
-      line += `  * Aman Bumil: ${dbEntry?.safeForPregnancy ? 'Ya' : 'Tidak'}\n`;
-      line += `  * Aman Sensitif: ${dbEntry?.safeForSensitive ? 'Ya' : 'Tidak'}\n`;
-      line += `  * Blacklist Tipe Kulit: ${dbEntry?.blacklistedSkinTypes || 'Tidak ada'}${dbEntry?.blacklistReason ? ` (Alasan: ${dbEntry.blacklistReason})` : ''}\n`;
-      line += `  * Manfaat: ${ing.benefits}`;
-      if (aiCtx) {
-        // Kirim ringkasan aiContext (maks 2000 kata per bahan agar tidak overload prompt)
-        const aiCtxWords = aiCtx.split(/\s+/);
-        const truncated = aiCtxWords.length > 2000 ? aiCtxWords.slice(0, 2000).join(' ') + '...' : aiCtx;
-        line += `\n  * Analisis Mendalam: ${truncated}`;
-      }
-      return line;
-    }).join("\n\n");
+    const {
+      promptSection: selectiveEvidenceSection,
+      injectedRuleIds,
+      allowedReferenceCodes,
+    } = buildSelectiveEvidencePromptSection(engineResult, evidenceBundle);
+
+    const profileAndFindingsSection = buildProfileAndFindingsPromptSection(
+      userProfileInput,
+      engineResult
+    );
 
     // Build penalty context
     const matchPenaltyCtx = engineResult.matchFlags
       .filter(f => f.pointsDeducted > 0)
-      .map(f => `[${f.type}] ${f.message} (Penalti: -${f.pointsDeducted}) Bahan: ${f.culprits?.join(', ') || 'N/A'}`)
+      .map(f => `[${f.type}${f.enforcementTier ? `|${f.enforcementTier}` : ""}] ${f.message} (Penalti: -${f.pointsDeducted}) Bahan: ${f.culprits?.join(', ') || 'N/A'}`)
       .join("\n") || "Tidak ada penalti.";
 
     const safetyPenaltyCtx = engineResult.safetyFlags
       .filter(f => f.pointsDeducted > 0)
-      .map(f => `[${f.type}] ${f.message} (Penalti: -${f.pointsDeducted}) Bahan: ${f.culprits?.join(', ') || 'N/A'}`)
+      .map(f => `[${f.type}${f.enforcementTier ? `|${f.enforcementTier}` : ""}] ${f.message} (Penalti: -${f.pointsDeducted}) Bahan: ${f.culprits?.join(', ') || 'N/A'}`)
       .join("\n") || "Tidak ada penalti.";
-
-    // Build product type context for AI advice
-    const productTypeContext: Record<string, string> = {
-      FACEWASH: "Produk bilas — waktu kontak singkat (~60 detik). Efek negatif bahan keras BERKURANG karena tidak menempel lama. Surfaktan keras tetap bisa merusak barrier. Saran: batasi pemakaian 1x sehari jika mengandung harsh, gunakan sebagai sabun kedua.",
-      MOISTURIZER: "Produk menempel — bahan meresap ke kulit berjam-jam. Efek komedogenik dan iritasi PENUH. Saran: gunakan tipis-tipis di area berminyak, hindari area T-zone jika berminyak.",
-      SUNSCREEN: "Produk menempel + terpapar sinar UV. Saran: reapply tiap 2-3 jam, lakukan patch test, perhatikan stabilitas filter UV."
-    };
 
     const focusTallyCtx = engineResult.primaryProductFocus
       ? `Engine mendeteksi fokus utama: "${engineResult.primaryProductFocus}". Fokus sekunder: ${engineResult.secondaryProductFocuses?.join(', ') || 'Tidak ada'}.`
@@ -447,7 +279,7 @@ ATURAN 2 — BATASAN PENYESUAIAN PENALTI & KONTEKS KOSONG:
 - Anda HANYA bisa MENGURANGI/MENETRALISIR penalti (maks 50 poin per item).
 - Anda TIDAK BISA menambah skor melebihi batas atau memberikan bonus positif.
 - adjustedPenalty HARUS ≤ 0 (negatif atau nol). Nol artinya penalti dinetralisir sepenuhnya.
-- PENALTI MUTLAK yang TIDAK BOLEH disentuh: Bahan Toksik, Risiko Janin/Hamil, Alergi Mutlak, Tanpa Filter UV.
+- PENALTI MUTLAK (HARD_GATE) yang 0% BOLEH disentuh/dipulihkan: Bahan Toksik/Terlarang BPOM, Status Obat Non-Kosmetik BPOM, Larangan Leave-On (MCI/MI), Larangan Usia (<3/<6 tahun), Risiko Kehamilan (Retinoid/HQ saat Hamil), Alergi Mutlak, dan Tanpa Filter UV.
 - Untuk bahan dengan aiContext KOSONG: Anda boleh menganalisis berdasarkan pengetahuan umum Anda (khususnya untuk mencari neutralizer/buffering), tetapi Anda WAJIB menyebutkan bahwa bahan ini 'belum dianalisis mendalam secara internal' dalam reasoning.
 
 ATURAN 3 — PERTIMBANGAN URUTAN BAHAN (BERDASARKAN REGULASI):
@@ -457,8 +289,13 @@ PANDUAN POSISI ADAPTIF (berdasarkan total ${totalIngredientsCount} bahan):
 - ZONA DOMINAN (Posisi #1 – #${topThird}): Konsentrasi tinggi (>5%). Bahan-bahan dasar/utama. Efek komedogenik, iritan, dan terapeutik PENUH.
 - ZONA MENENGAH (Posisi #${topThird + 1} – #${midThird}): Konsentrasi menengah (1-5%). Efek bahan signifikan tapi tidak dominan.
 - ZONA RENDAH (Posisi #${midThird + 1} – #${totalIngredientsCount}): Kemungkinan konsentrasi <1%. Efek negatif bahan (komedogenik, iritan) SANGAT BERKURANG di zona ini.
-GARIS BATAS 1% MUTLAK (THE 1% LINE):
-Pewarna (CI...), Pengawet (Phenoxyethanol, Parabens), Pengental (Carbomer, Xanthan Gum), dan Pewangi (Fragrance/Parfum) HAMPIR PASTI berada di konsentrasi ≤1% secara global. Posisi mereka (dan SEMUA BAHAN setelahnya) adalah penanda mutlak konsentrasi rendah, meskipun daftarnya sangat pendek (misal hanya 5 bahan).
+GARIS BATAS 1% MUTLAK (THE 1% LINE — SINKRON ENGINE V6.1):
+${
+  engineResult.inciPositionSummary?.onePercentLineIndex
+    ? `Engine mendeteksi Garis Batas 1% dimulai pada posisi #${engineResult.inciPositionSummary.onePercentLineIndex} (${engineResult.inciPositionSummary.onePercentMarkerName}). Semua bahan berlabel [BELOW_1_PERCENT] berada di estimasi ≤1%.`
+    : `Pewarna sintetik (CI...), Pengawet ≤1% (Phenoxyethanol, Parabens), Pengental (Carbomer, Xanthan Gum), Chelator (EDTA), dan Pewangi (Fragrance/Parfum) hampir pasti berada di konsentrasi ≤1%.`
+}
+PENGECUALIAN ILMIAH WAJIB: Bahan berlabel [Potent<1%] (Retinol/Retinoid, Peptides, Ceramide, Madecassoside, Allantoin, Bisabolol, Adenosine, Hyaluronic Acid), Alergen Kontak EU 2023/1545 (aktif sejak 0,001%), dan seluruh aturan HARD_GATE TETAP aktif/berisiko penuh meskipun berada di bawah Garis Batas 1%!
 
 ATURAN 3B — EVALUASI PENALTI BERBASIS DOSE-RESPONSE (WAJIB):
 Jika bahan memiliki section [AMBANG KONSENTRASI & DOSE-RESPONSE] di Analisis Mendalam-nya, GUNAKAN data tersebut untuk mengevaluasi apakah penalti engine masih relevan berdasarkan estimasi konsentrasi dari posisi INCI.
@@ -617,18 +454,16 @@ Anda WAJIB memilih salah satu dari 5 status berikut secara akurat berdasarkan ha
    * Mengandung bahan TOXIC (skor keselamatan otomatis drop ke tingkat kritis).
    * Mengandung bahan Blacklist tipe kulit pengguna di Zona Dominan/Menengah tanpa modifikasi/penetral nyata. Risiko tinggi merusak lapisan pelindung kulit.
 
-=== DATA PROFIL PENGGUNA ===
-- Tipe Kulit: ${profile.skinType}
-- Umur: ${profile.age} tahun
-- Tingkat Keparahan Jerawat: ${profile.severity}
-- Fokus Perawatan: ${profile.primaryFocus}
-- Alergi: ${profile.allergies || "Tidak ada"}
-- Hamil/Menyusui: ${profile.isPregnantOrNursing ? "Ya" : "Tidak"}
+=== BUKTI KLINIS & REGULASI TERPICU (SELECTIVE INJECTION — ${AI_HYBRID_PROMPT_VERSION}) ===
+${selectiveEvidenceSection}
+
+=== DATA PROFIL PENGGUNA (10 PARAMETER) & TEMUAN KLINIS ===
+${profileAndFindingsSection}
 
 === DAFTAR BAHAN MENTAH (URUTAN ASLI — DARI KONSENTRASI TERTINGGI KE TERENDAH) ===
 ${ingredients}
 
-=== DATA BAHAN TERDETEKSI DARI DATABASE ===
+=== DATA BAHAN TERDETEKSI DARI DATABASE (TIERED: ${priorityCount} PRIORITAS, ${compactBasicCount} RINGKAS) ===
 ${ingredientContextLines || "Tidak ada bahan yang terverifikasi."}
 
 === BAHAN ASING (TIDAK ADA DI DATABASE) ===
@@ -694,6 +529,11 @@ Kembalikan HANYA JSON valid tanpa markdown code block:
 }
 `;
 
+    const estimatedPromptTokens = estimateTokenCount(systemPrompt);
+    console.log(
+      `[AI-Hybrid] 📐 Prompt ${AI_HYBRID_PROMPT_VERSION}: ~${estimatedPromptTokens} est. tokens | Bahan: ${priorityCount} prioritas, ${compactBasicCount} ringkas | Rules terinjeksi: ${injectedRuleIds.length}`
+    );
+
     // ========================
     // 7. CALL AI (CASCADE PER-MODEL WITH CACHING)
     // ========================
@@ -704,8 +544,11 @@ Kembalikan HANYA JSON valid tanpa markdown code block:
       const currentModel = modelConfig.model;
       const provider = modelConfig.provider;
 
-      // Hitung SHA-256 cacheKey
-      const cacheKey = crypto.createHash("sha256").update(systemPrompt + currentModel).digest("hex");
+      // Hitung SHA-256 cacheKey berversi (otomatis melewati cache lama pra-V6)
+      const cacheKey = crypto
+        .createHash("sha256")
+        .update(`${AI_HYBRID_PROMPT_VERSION}::${systemPrompt}::${currentModel}`)
+        .digest("hex");
 
       // Cek apakah data sudah ada di cache
       try {
@@ -714,7 +557,7 @@ Kembalikan HANYA JSON valid tanpa markdown code block:
         });
         if (cached) {
           console.log(`[AI-Hybrid] ⚡ CACHE HIT: Menggunakan cache untuk model ${currentModel}`);
-          aiResult = cached.aiResponse as any;
+          aiResult = cached.aiResponse as unknown as AiHybridResult;
           usedModel = currentModel;
           break; // Keluar dari loop cascade, proses selesai!
         }
@@ -739,9 +582,9 @@ Kembalikan HANYA JSON valid tanpa markdown code block:
           responseText = result.response.text();
         } else if (provider === "openrouter") {
           // Check if reasoning is enabled for this model in the config
-          const useReasoning = (modelConfig as any).useReasoning || false;
+          const useReasoning = Boolean(modelConfig.useReasoning);
 
-          const payload: any = {
+          const payload = {
             model: currentModel,
             messages: [{ role: "user", content: systemPrompt }],
             temperature: 0.2
@@ -771,7 +614,7 @@ Kembalikan HANYA JSON valid tanpa markdown code block:
         // Ekstraksi JSON Tahan Banting (Aman dari <think> tags)
         try {
           aiResult = extractJson(responseText);
-        } catch (parseError) {
+        } catch {
           console.warn(`[AI-Hybrid] ⚠️ Gagal parse JSON dari respons.`);
           throw new Error(`Tidak dapat mengekstrak JSON valid dari respons.`);
         }
@@ -787,22 +630,24 @@ Kembalikan HANYA JSON valid tanpa markdown code block:
               ingredientsInput: ingredients,
               productType: productType || null,
               modelUsed: currentModel,
-              aiResponse: aiResult as any,
+              aiResponse: aiResult as unknown as object,
               systemPromptUsed: systemPrompt
             }
           });
           console.log(`[AI-Hybrid] 💾 Hasil analisis berhasil disimpan ke cache untuk model ${currentModel}`);
-        } catch (saveCacheErr: any) {
-          if (saveCacheErr.code === "P2002") {
+        } catch (saveCacheErr: unknown) {
+          const errObj = saveCacheErr as { code?: string; message?: string };
+          if (errObj?.code === "P2002") {
             console.log(`[AI-Hybrid] Cache key sudah disimpan oleh request paralel lain.`);
           } else {
-            console.warn(`[AI-Hybrid] Gagal menyimpan cache:`, saveCacheErr.message);
+            console.warn(`[AI-Hybrid] Gagal menyimpan cache:`, errObj?.message);
           }
         }
 
         break; // Berhasil, keluar dari cascade!
-      } catch (err: any) {
-        console.warn(`[AI-Hybrid] ⚠️ Model ${modelConfig.model} gagal: ${err.message}. Lanjut model berikutnya...`);
+      } catch (err: unknown) {
+        const errMsg = err instanceof Error ? err.message : String(err);
+        console.warn(`[AI-Hybrid] ⚠️ Model ${modelConfig.model} gagal: ${errMsg}. Lanjut model berikutnya...`);
         continue; // Pindah ke model berikutnya
       }
     }
@@ -814,15 +659,14 @@ Kembalikan HANYA JSON valid tanpa markdown code block:
     let finalSafetyScore = engineResult.safetyScore;
     let finalMatchFlags = [...engineResult.matchFlags];
     let finalSafetyFlags = [...engineResult.safetyFlags];
-    let aiHybridData: any = null;
+    let aiHybridData: Record<string, unknown> | null = null;
 
     if (aiResult) {
-      // VALIDASI ADJUSTMENTS (7 LAPIS)
+      // VALIDASI ADJUSTMENTS (8 LAPIS — ANTI-BYPASS HARD_GATE & IMMUTABLE)
       const validatedAdjustments = validateAdjustments(
-        aiResult.penaltyAdjustments || [],
+        (aiResult.penaltyAdjustments || []) as PenaltyAdjustment[],
         engineResult,
-        detectedNamesLower,
-        detectedDbMap
+        detectedNamesLower
       );
 
       console.log(`[AI-Hybrid] 📊 Adjustment valid: ${validatedAdjustments.length}/${(aiResult.penaltyAdjustments || []).length}`);
@@ -862,9 +706,26 @@ Kembalikan HANYA JSON valid tanpa markdown code block:
         }
       }
 
-      // Ganti flag yang ter-netralisir
+      // Ganti flag yang ter-netralisir (sambil mempertahankan ruleIds & referenceCodes)
       finalMatchFlags = replaceNeutralizedFlags(finalMatchFlags, validatedAdjustments, "MATCH");
       finalSafetyFlags = replaceNeutralizedFlags(finalSafetyFlags, validatedAdjustments, "SAFETY");
+
+      // Sinkronkan override formulationFocus dengan matchFlags & matchScore
+      if (aiResult.formulationFocus && !aiResult.formulationFocus.agreesWithEngine) {
+        const synced = syncFormulationFocusOverride({
+          aiPrimary: aiResult.formulationFocus.primary,
+          aiSecondary: aiResult.formulationFocus.secondary || [],
+          userPrimaryFocusRaw: profile.primaryFocus,
+          currentMatchFlags: finalMatchFlags,
+          currentMatchScore: finalMatchScore,
+        });
+        engineResult.primaryProductFocus = synced.primaryFocus;
+        engineResult.secondaryProductFocuses = synced.secondaryFocuses;
+        if (synced.wasSynced) {
+          finalMatchFlags = synced.matchFlags;
+          finalMatchScore = synced.matchScore;
+        }
+      }
 
       // Apply score capping pasca-penyesuaian AI
       let finalMatchCap = 100;
@@ -882,6 +743,11 @@ Kembalikan HANYA JSON valid tanpa markdown code block:
         finalSafetyCap = 95;
       }
       finalSafetyScore = Math.max(0, Math.min(finalSafetyCap, Math.round(finalSafetyScore)));
+
+      // Kunci mutlak 0 jika ada HARD_GATE / IMMUTABLE -100 (0% kemungkinan bypass)
+      if (hasImmutableZeroLock(engineResult)) {
+        finalSafetyScore = 0;
+      }
 
       // Rebuild match/safety labels
       const getMatchLabel = (s: number) => s === 100 ? "Sempurna" : s >= 90 ? "Sangat Cocok" : s >= 75 ? "Cocok" : s >= 50 ? "Kurang Optimal" : "Tidak Cocok";
@@ -904,6 +770,14 @@ Kembalikan HANYA JSON valid tanpa markdown code block:
           scientificBasis: a.scientificBasis || "",
         })),
         modelUsed: usedModel,
+        evidencePromptMeta: {
+          promptVersion: AI_HYBRID_PROMPT_VERSION,
+          injectedRuleIds,
+          allowedReferenceCodes,
+          estimatedPromptTokens,
+          priorityIngredientCount: priorityCount,
+          compactBasicCount,
+        },
       };
 
       // Override engineResult scores and flags
@@ -930,12 +804,6 @@ Kembalikan HANYA JSON valid tanpa markdown code block:
       engineResult.safetyScore = finalSafetyScore;
       engineResult.safetyLabel = getSafetyLabel(finalSafetyScore);
       engineResult.safetyFlags = finalSafetyFlags;
-
-      // Override focus if AI disagrees and has reasoning
-      if (aiResult.formulationFocus && !aiResult.formulationFocus.agreesWithEngine) {
-        engineResult.primaryProductFocus = aiResult.formulationFocus.primary;
-        engineResult.secondaryProductFocuses = aiResult.formulationFocus.secondary;
-      }
     }
 
     // Build analysis data (compatible with existing frontend)
@@ -974,7 +842,7 @@ Kembalikan HANYA JSON valid tanpa markdown code block:
         ingredientsInput: ingredients,
         matchScore: finalMatchScore,
         safetyScore: finalSafetyScore,
-        aiResponse: { ...analysisData, aiHybridData },
+        aiResponse: { ...analysisData, aiHybridData } as unknown as object,
       }
     });
 
@@ -1014,7 +882,7 @@ Kembalikan HANYA JSON valid tanpa markdown code block:
       historyId: savedHistory.id
     }, { status: 200 });
 
-  } catch (error: any) {
+  } catch (error: unknown) {
     console.error("[AI-Hybrid] ❌ Fatal Error:", error);
     return NextResponse.json(
       { message: "Terjadi kesalahan pada sistem AI Hybrid." },
