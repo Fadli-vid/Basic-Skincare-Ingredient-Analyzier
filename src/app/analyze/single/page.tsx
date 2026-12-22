@@ -13,8 +13,8 @@ export default async function SingleAnalyzerPage() {
   }
 
   return (
-    <main className="min-h-screen bg-[#F4F4F5] p-3 sm:p-4 md:p-8 font-sans">
-      <div className="max-w-5xl mx-auto space-y-4 sm:space-y-6">
+    <main className="min-h-screen bg-[#F4F4F5] dark:bg-slate-950 p-3 sm:p-4 lg:p-6 font-sans">
+      <div className="max-w-7xl mx-auto space-y-4 sm:space-y-6">
         
         {/* Tombol Kembali & Header */}
         <div className="flex flex-col space-y-3 sm:space-y-4 mb-4 sm:mb-8">

@@ -5,14 +5,15 @@ import { useState, useEffect } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { useSession } from "next-auth/react";
 import { ekstrakDaftarBahan } from "@/lib/pemisahBahan";
+import type { AnalyzeAgainPayload } from "./types";
 
 interface ProductDetailModalProps {
   product: any;
   userIngredients: string;
   onClose: () => void;
-  onAnalyzeThis: (ingredients: string) => void;
-  onReviewAdded?: (newReview: any) => void; // <-- TAMBAHAN: Fungsi pelapor ke kartu
-  showSimilarity?: boolean; // <-- TAMBAHAN: Kontrol visibilitas badge 100% mirip
+  onAnalyzeThis: (payload: string | AnalyzeAgainPayload) => void;
+  onReviewAdded?: (newReview: any) => void;
+  showSimilarity?: boolean;
 }
 
 export default function ProductDetailModal({ product, userIngredients, onClose, onAnalyzeThis, onReviewAdded, showSimilarity = false }: ProductDetailModalProps) {
@@ -24,6 +25,7 @@ export default function ProductDetailModal({ product, userIngredients, onClose, 
 
   const [localReviews, setLocalReviews] = useState<any[]>(product.reviews || []);
   const [filterStar, setFilterStar] = useState<number>(0);
+  const [showAllComposition, setShowAllComposition] = useState(false);
 
   const productImages = product.gambarUrl ? product.gambarUrl.split(',').map((u: string) => u.trim()).filter(Boolean) : [];
   const [currentImageIndex, setCurrentImageIndex] = useState(0);
@@ -157,15 +159,15 @@ export default function ProductDetailModal({ product, userIngredients, onClose, 
     >
       <motion.div
         initial={{ scale: 1, y: 60, opacity: 0 }} animate={{ scale: 1, y: 0, opacity: 1 }} exit={{ scale: 1, y: 60, opacity: 0 }} transition={{ type: "spring", damping: 25, stiffness: 300 }}
-        className="bg-slate-50 w-full max-w-4xl max-h-[95vh] sm:max-h-[95vh] rounded-t-[2rem] sm:rounded-[2rem] md:rounded-[3rem] shadow-2xl overflow-hidden flex flex-col relative"
+        className="bg-slate-50 dark:bg-slate-950 w-full max-w-5xl max-h-[95vh] rounded-t-[2rem] sm:rounded-[2rem] shadow-2xl overflow-hidden flex flex-col relative border border-slate-200 dark:border-slate-800"
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="px-4 sm:px-6 py-4 sm:py-5 border-b border-slate-200 flex justify-between items-center bg-white sticky top-0 z-20 shadow-sm">
+        <div className="px-4 sm:px-6 py-4 border-b border-slate-200 dark:border-slate-800 flex justify-between items-center bg-white dark:bg-slate-900 sticky top-0 z-20 shadow-sm">
           <div className="flex items-center gap-3 min-w-0 flex-1 mr-4">
-            <button onClick={onClose} className="w-8 h-8 sm:w-10 sm:h-10 flex items-center justify-center bg-slate-100 text-slate-500 hover:bg-rose-50 hover:text-rose-600 rounded-full font-black transition-all shrink-0 text-sm">✕</button>
+            <button onClick={onClose} className="w-8 h-8 sm:w-10 sm:h-10 flex items-center justify-center bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-300 hover:bg-rose-50 dark:hover:bg-rose-950/50 hover:text-rose-600 dark:hover:text-rose-400 rounded-full font-black transition-all shrink-0 text-sm">✕</button>
             <div className="min-w-0 flex-1">
-              <h2 className="font-black text-slate-900 text-sm sm:text-base leading-tight truncate" title={product.namaProduk}>{product.namaProduk}</h2>
-              <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">{product.tipeProduk}</p>
+              <h2 className="font-black text-slate-900 dark:text-slate-100 text-sm sm:text-base leading-tight truncate" title={product.namaProduk}>{product.namaProduk}</h2>
+              <p className="text-[10px] font-bold text-slate-400 dark:text-slate-500 uppercase tracking-widest">{product.tipeProduk}</p>
             </div>
           </div>
           {showSimilarity && product.similarity === 100 && (
@@ -176,11 +178,11 @@ export default function ProductDetailModal({ product, userIngredients, onClose, 
           )}
         </div>
 
-        <div className="overflow-y-auto flex-1 p-4 sm:p-5 md:p-8 space-y-6 sm:space-y-8 custom-scrollbar">
+        <div className="overflow-y-auto flex-1 p-4 sm:p-6 lg:p-7 space-y-6 custom-scrollbar">
 
-          <div className="grid grid-cols-1 md:grid-cols-12 gap-8">
+          <div className="grid grid-cols-1 md:grid-cols-12 gap-6 lg:gap-8">
             <div className="md:col-span-5 flex flex-col gap-4">
-              <div className="aspect-square bg-white rounded-[1.5rem] sm:rounded-[2rem] border border-slate-200 shadow-sm p-3 sm:p-6 flex items-center justify-center relative overflow-hidden group">
+              <div className="aspect-square bg-white dark:bg-slate-900 rounded-[1.5rem] border border-slate-200 dark:border-slate-800 shadow-sm p-3 sm:p-6 flex items-center justify-center relative overflow-hidden group">
                 {product.isPinKreator && (
                   <div className="absolute top-4 left-4 bg-gradient-to-r from-amber-400 to-orange-500 text-white text-[9px] font-black px-3 py-1.5 rounded-lg shadow-md z-20">👑 VIP KREATOR</div>
                 )}
@@ -249,65 +251,102 @@ export default function ProductDetailModal({ product, userIngredients, onClose, 
                     })}
                   </div>
                 )}
-                <button onClick={() => onAnalyzeThis(product.komposisiAsli)} className="w-full py-3 bg-slate-900 hover:bg-slate-800 text-white text-center text-xs font-black rounded-xl transition-all shadow-md">🔬 Analisis Ulang</button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    onAnalyzeThis({
+                      namaProduk: product.namaProduk,
+                      tipeProduk: product.tipeProduk,
+                      komposisiAsli: product.komposisiAsli,
+                    });
+                    onClose();
+                  }}
+                  className="w-full py-3 bg-slate-900 dark:bg-teal-600 hover:bg-slate-800 dark:hover:bg-teal-500 text-white text-center text-xs font-black rounded-xl transition-all shadow-md"
+                >
+                  🔬 Analisis Ulang
+                </button>
               </div>
             </div>
 
-            <div className="md:col-span-7 space-y-6">
+            <div className="md:col-span-7 space-y-5">
               <div>
-                <h3 className="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-3">Fokus Perawatan Produk</h3>
+                <h3 className="text-[10px] font-black text-slate-400 dark:text-slate-500 uppercase tracking-widest mb-2.5">Fokus Perawatan Produk</h3>
                 <div className="flex flex-wrap gap-2">
                   {focusList.map((fokus: string, idx: number) => (
-                    <span key={idx} className="bg-emerald-50 text-emerald-700 border border-emerald-200 text-[10px] font-black uppercase px-3 py-1.5 rounded-lg shadow-sm">✨ {fokus}</span>
+                    <span key={idx} className="bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800 text-[10px] font-black uppercase px-3 py-1.5 rounded-lg shadow-xs">✨ {fokus}</span>
                   ))}
                 </div>
                 {/* Tag Khusus & Target Kulit */}
-                <div className="flex flex-wrap gap-2 mt-3">
+                <div className="flex flex-wrap gap-2 mt-2.5">
                   {product.targetSkinTypes && product.targetSkinTypes.split(",").map((st: string) => st.trim()).filter(Boolean).map((st: string, i: number) => (
-                    <span key={`st-${i}`} className="text-[9px] font-bold text-teal-700 bg-teal-50 border border-teal-200 px-2 py-1 rounded-lg shadow-sm">🎯 {st}</span>
+                    <span key={`st-${i}`} className="text-[9px] font-bold text-teal-700 dark:text-teal-300 bg-teal-50 dark:bg-teal-950/50 border border-teal-200 dark:border-teal-800 px-2 py-1 rounded-lg shadow-xs">🎯 {st}</span>
                   ))}
                   {product.tagKhusus && product.tagKhusus.split(",").map((tag: string) => tag.trim()).filter(Boolean).map((tag: string, i: number) => (
-                    <span key={`tag-${i}`} className="text-[9px] font-bold text-violet-600 bg-violet-50 border border-violet-200 px-2 py-1 rounded-lg shadow-sm capitalize">🏷️ {tag}</span>
+                    <span key={`tag-${i}`} className="text-[9px] font-bold text-violet-600 dark:text-violet-300 bg-violet-50 dark:bg-violet-950/50 border border-violet-200 dark:border-violet-800 px-2 py-1 rounded-lg shadow-xs capitalize">🏷️ {tag}</span>
                   ))}
                 </div>
               </div>
 
               {product.isPinKreator && product.catatanKreator && (
-                <div className="bg-gradient-to-br from-amber-50 to-orange-50 p-5 rounded-2xl border border-amber-200 relative shadow-sm">
-                  <div className="flex items-center gap-2 mb-2">
-                    <span className="text-amber-500 text-lg">📌</span>
-                    <span className="text-[10px] font-black text-amber-800 uppercase tracking-widest">Catatan Ahli Kreator</span>
+                <div className="bg-gradient-to-br from-amber-50 to-orange-50 dark:from-amber-950/30 dark:to-orange-950/20 p-4 rounded-2xl border border-amber-200 dark:border-amber-800/60 relative shadow-xs">
+                  <div className="flex items-center gap-2 mb-1.5">
+                    <span className="text-amber-500 text-base">📌</span>
+                    <span className="text-[10px] font-black text-amber-800 dark:text-amber-300 uppercase tracking-widest">Catatan Ahli Kreator</span>
                   </div>
-                  <p className="text-sm italic text-amber-900 font-medium leading-relaxed">"{product.catatanKreator}"</p>
+                  <p className="text-sm italic text-amber-900 dark:text-amber-200 font-medium leading-relaxed">&ldquo;{product.catatanKreator}&rdquo;</p>
                 </div>
               )}
 
-              <div className="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm">
-                <div className="flex justify-between items-end mb-4">
-                  <h3 className="text-[10px] font-black text-slate-400 uppercase tracking-widest">Pembedahan Label Komposisi</h3>
-                  <span className="text-[9px] font-bold text-rose-500 bg-rose-50 px-2 py-1 rounded border border-rose-100">Merah Muda = Cocok dengan inputmu</span>
+              <div className="bg-white dark:bg-slate-900 p-4 sm:p-5 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-xs">
+                <div className="flex flex-wrap justify-between items-center gap-2 mb-3.5">
+                  <h3 className="text-[10px] font-black text-slate-400 dark:text-slate-500 uppercase tracking-widest">
+                    Pembedahan Label Komposisi ({catalogIngs.length} Bahan)
+                  </h3>
+                  <span className="text-[9px] font-bold text-rose-500 dark:text-rose-300 bg-rose-50 dark:bg-rose-950/50 px-2 py-1 rounded border border-rose-100 dark:border-rose-800">
+                    Merah Muda = Cocok dengan inputmu
+                  </span>
                 </div>
-                <div className="flex flex-wrap gap-2.5 max-h-[180px] overflow-y-auto custom-scrollbar p-1">
-                  {catalogIngs.map((ing: string, idx: number) => {
+                <div className="flex flex-wrap gap-2 p-0.5">
+                  {(showAllComposition ? catalogIngs : catalogIngs.slice(0, 12)).map((ing: string, idx: number) => {
                     const isMatch = userIngredientsParsed.includes(ing);
                     return (
-                      <span key={idx} className={`px-3.5 py-2 rounded-xl text-[10px] font-bold border transition-all capitalize leading-none ${isMatch ? "bg-rose-500 text-white border-rose-600 shadow-md transform scale-105" : "bg-slate-50 text-slate-500 border-slate-200"}`}>{ing}</span>
+                      <span
+                        key={idx}
+                        className={`px-3 py-1.5 rounded-xl text-[10px] font-bold border transition-all capitalize leading-none ${
+                          isMatch
+                            ? "bg-rose-500 text-white border-rose-600 shadow-xs"
+                            : "bg-slate-50 dark:bg-slate-800 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-700"
+                        }`}
+                      >
+                        {ing}
+                      </span>
                     );
                   })}
                 </div>
+                {catalogIngs.length > 12 && (
+                  <button
+                    type="button"
+                    onClick={() => setShowAllComposition((v) => !v)}
+                    className="mt-3.5 w-full py-2 rounded-xl text-[11px] font-bold bg-slate-50 hover:bg-slate-100 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-700 transition-colors"
+                  >
+                    {showAllComposition
+                      ? "Ringkas Daftar Bahan ▲"
+                      : `Tampilkan Semua (${catalogIngs.length - 12} bahan lainnya) ▼`}
+                  </button>
+                )}
               </div>
             </div>
           </div>
 
-          <hr className="border-slate-200 border-dashed" />
+          <hr className="border-slate-200 dark:border-slate-800 border-dashed" />
 
-          <div className="space-y-6">
+          <div className="space-y-5">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-              <h3 className="font-bold text-slate-900 text-lg flex items-center gap-2">
-                <svg className="w-5 h-5 text-slate-800" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+              <h3 className="font-bold text-slate-900 dark:text-slate-100 text-base sm:text-lg flex items-center gap-2">
+                <svg className="w-5 h-5 text-slate-800 dark:text-slate-200" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z" />
                 </svg>
-                Diskusi & Ulasan Komunitas
+                Diskusi &amp; Ulasan Komunitas ({localReviews.length})
               </h3>
               <div className="flex items-center gap-3">
 
@@ -315,7 +354,7 @@ export default function ProductDetailModal({ product, userIngredients, onClose, 
                 <select
                   value={filterStar}
                   onChange={(e) => setFilterStar(Number(e.target.value))}
-                  className="bg-white border border-slate-200 text-slate-600 text-[10px] font-bold px-3 py-1.5 rounded-xl shadow-sm outline-none cursor-pointer focus:border-rose-400"
+                  className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 text-[10px] font-bold px-3 py-1.5 rounded-xl shadow-xs outline-none cursor-pointer focus:border-rose-400"
                 >
                   <option value={0}>Semua Bintang</option>
                   <option value={5}>⭐⭐⭐⭐⭐ (5)</option>
@@ -325,9 +364,9 @@ export default function ProductDetailModal({ product, userIngredients, onClose, 
                   <option value={1}>⭐ (1)</option>
                 </select>
 
-                <div className="flex items-center gap-1 bg-amber-50 px-3 py-1.5 rounded-xl border border-amber-200 shadow-sm">
+                <div className="flex items-center gap-1 bg-amber-50 dark:bg-amber-950/40 px-3 py-1.5 rounded-xl border border-amber-200 dark:border-amber-800 shadow-xs">
                   <span className="text-amber-500 text-base font-black">★</span>
-                  <span className="font-black text-amber-800 text-sm">
+                  <span className="font-black text-amber-800 dark:text-amber-300 text-sm">
                     {localReviews.length > 0 ? (localReviews.reduce((acc: number, r: any) => acc + r.rating, 0) / localReviews.length).toFixed(1) : "0.0"}
                   </span>
                 </div>
@@ -335,21 +374,21 @@ export default function ProductDetailModal({ product, userIngredients, onClose, 
             </div>
 
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 items-start">
-              <form onSubmit={handleReviewSubmit} className="bg-slate-50 border border-slate-200 p-4 sm:p-6 rounded-[1.5rem] sm:rounded-[2rem] space-y-4 sm:space-y-5 relative overflow-hidden shadow-sm">
-                <div className="absolute -top-10 -right-10 w-40 h-40 bg-rose-200 rounded-full blur-[80px] opacity-40"></div>
+              <form onSubmit={handleReviewSubmit} className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-4 sm:p-5 rounded-[1.5rem] space-y-4 relative overflow-hidden shadow-xs">
+                <div className="absolute -top-10 -right-10 w-40 h-40 bg-rose-200 dark:bg-rose-900 rounded-full blur-[80px] opacity-30 pointer-events-none"></div>
                 <div className="relative z-10">
-                  <h4 className="font-bold text-sm text-slate-800 mb-1">Berikan Penilaianmu</h4>
-                  <p className="text-[10px] text-slate-500 font-medium">Bantu orang lain dengan membagikan efeknya di kulitmu.</p>
+                  <h4 className="font-bold text-sm text-slate-800 dark:text-slate-100 mb-1">Berikan Penilaianmu</h4>
+                  <p className="text-[10px] text-slate-500 dark:text-slate-400 font-medium">Bantu orang lain dengan membagikan efeknya di kulitmu.</p>
                 </div>
 
-                <div className="flex gap-2 relative z-10 bg-white p-3 rounded-xl border border-slate-200 w-fit shadow-sm">
+                <div className="flex gap-2 relative z-10 bg-slate-50 dark:bg-slate-800 p-2.5 rounded-xl border border-slate-200 dark:border-slate-700 w-fit shadow-xs">
                   {[1, 2, 3, 4, 5].map(s => (
                     <button 
                       key={s} 
                       type="button" 
                       onClick={() => setRating(s)} 
                       className={`text-2xl transition-all hover:scale-110 active:scale-95 ${
-                        s <= rating ? "text-amber-400 drop-shadow-[0_0_4px_rgba(251,191,36,0.3)]" : "text-slate-300 dark:text-slate-700"
+                        s <= rating ? "text-amber-400 drop-shadow-[0_0_4px_rgba(251,191,36,0.3)]" : "text-slate-300 dark:text-slate-600"
                       }`}
                     >
                       {s <= rating ? "★" : "☆"}
@@ -359,27 +398,27 @@ export default function ProductDetailModal({ product, userIngredients, onClose, 
 
                 <textarea
                   value={comment} onChange={(e) => setComment(e.target.value)}
-                  className="w-full p-4 rounded-xl bg-white border border-slate-200 focus:border-rose-400 focus:ring-4 focus:ring-rose-50 outline-none text-sm text-slate-700 placeholder-slate-400 resize-none transition-all relative z-10 shadow-sm"
+                  className="w-full p-3.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 focus:border-teal-400 focus:ring-2 focus:ring-teal-500/20 outline-none text-sm text-slate-700 dark:text-slate-100 placeholder-slate-400 dark:placeholder-slate-500 resize-none transition-all relative z-10 shadow-xs"
                   placeholder={session ? "Tulis pendapatmu di sini... (Maks 60 Huruf)" : "Silakan login untuk mengulas..."}
                   rows={3} disabled={!session}
                 />
 
                 <div className="flex justify-between items-center relative z-10">
-                  <span className="text-[9px] font-bold px-2 py-1 rounded bg-slate-100 text-slate-400 border border-slate-200">
+                  <span className="text-[9px] font-bold px-2 py-1 rounded bg-slate-100 dark:bg-slate-800 text-slate-400 dark:text-slate-500 border border-slate-200 dark:border-slate-700">
                     {charCount}/60 HURUF
                   </span>
                   <div className="flex gap-2">
                     {session?.user?.name && localReviews.find(r => r.user?.name === session.user?.name && !r.isDeleted) ? (
-                      <button type="button" onClick={() => handleDeleteReview(localReviews.find(r => r.user?.name === session.user?.name && !r.isDeleted).id)} className="px-4 py-2.5 bg-white hover:bg-rose-50 text-rose-600 border border-rose-200 font-black rounded-xl text-xs transition-all active:scale-95 shadow-sm">
+                      <button type="button" onClick={() => handleDeleteReview(localReviews.find(r => r.user?.name === session.user?.name && !r.isDeleted).id)} className="px-4 py-2 bg-white dark:bg-slate-800 hover:bg-rose-50 dark:hover:bg-rose-950/50 text-rose-600 dark:text-rose-400 border border-rose-200 dark:border-rose-800 font-black rounded-xl text-xs transition-all active:scale-95 shadow-xs">
                         Hapus Ulasan 🗑️
                       </button>
                     ) : null}
                     <button 
                       disabled={isSubmitting || !comment.trim() || charCount > 60 || !session} 
-                      className={`px-5 py-2.5 font-bold rounded-xl text-xs transition-all flex items-center justify-center gap-1.5 active:scale-95 ${
+                      className={`px-5 py-2 font-bold rounded-xl text-xs transition-all flex items-center justify-center gap-1.5 active:scale-95 ${
                         isSubmitting || !comment.trim() || charCount > 60 || !session
-                          ? "bg-slate-200 text-slate-400 cursor-not-allowed"
-                          : "bg-slate-900 hover:bg-slate-800 text-white shadow-md"
+                          ? "bg-slate-200 dark:bg-slate-800 text-slate-400 dark:text-slate-600 cursor-not-allowed"
+                          : "bg-slate-900 dark:bg-teal-600 hover:bg-slate-800 dark:hover:bg-teal-500 text-white shadow-md"
                       }`}
                     >
                       <span>{isSubmitting ? "Mengirim..." : "Kirim Ulasan"}</span>
@@ -389,45 +428,45 @@ export default function ProductDetailModal({ product, userIngredients, onClose, 
                 </div>
               </form>
 
-              <div className="space-y-4 max-h-[300px] overflow-y-auto custom-scrollbar pr-2">
+              <div className="space-y-3.5 max-h-[300px] overflow-y-auto custom-scrollbar pr-1">
                 {filteredReviews.length > 0 ? (
                   filteredReviews.map((rev: any, i: number) => (
-                    <motion.div initial={{ opacity: 0, x: 20 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: i * 0.1 }} key={i} className="bg-white p-5 rounded-2xl border border-rose-500 shadow-sm flex flex-col sm:flex-row gap-4 sm:gap-5 items-stretch overflow-hidden">
-                      <div className="flex-shrink-0 w-full sm:w-[140px] flex flex-col justify-start border-b sm:border-b-0 sm:border-r border-slate-200 pb-3 sm:pb-0 sm:pr-4">
-                        <span className="font-black text-rose-500 text-sm leading-snug break-words">{rev.user?.name || "Pengguna Aplikasi"}</span>
-                        <span className="text-[10px] italic text-slate-400 mt-1">
+                    <motion.div initial={{ opacity: 0, x: 16 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: i * 0.05 }} key={i} className="bg-white dark:bg-slate-900 p-4 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-xs flex flex-col sm:flex-row gap-3 sm:gap-4 items-stretch overflow-hidden">
+                      <div className="flex-shrink-0 w-full sm:w-[135px] flex flex-col justify-start border-b sm:border-b-0 sm:border-r border-slate-100 dark:border-slate-800 pb-2.5 sm:pb-0 sm:pr-3.5">
+                        <span className="font-black text-teal-700 dark:text-teal-400 text-xs sm:text-sm leading-snug break-words">{rev.user?.name || "Pengguna Aplikasi"}</span>
+                        <span className="text-[10px] italic text-slate-400 dark:text-slate-500 mt-0.5">
                           {rev.createdAt ? new Date(rev.createdAt).toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' }) : new Date().toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' })}
                         </span>
                         {rev.editCount > 1 && (
-                          <span className="text-[9px] font-bold text-slate-400 bg-slate-100 px-1.5 py-0.5 rounded mt-2 w-fit">
+                          <span className="text-[9px] font-bold text-slate-500 dark:text-slate-400 bg-slate-100 dark:bg-slate-800 px-1.5 py-0.5 rounded mt-1.5 w-fit">
                             Ditulis Ulang
                           </span>
                         )}
                       </div>
                       <div className="flex-1 flex flex-col justify-start min-w-0">
-                        <div className="flex text-sm mb-1.5 drop-shadow-sm gap-0.5">
+                        <div className="flex text-sm mb-1 drop-shadow-sm gap-0.5">
                           {[...Array(5)].map((_, star) => (
                             <span 
                               key={star} 
-                              className={star < rev.rating ? "text-amber-400" : "text-slate-350 dark:text-slate-600"}
+                              className={star < rev.rating ? "text-amber-400" : "text-slate-300 dark:text-slate-700"}
                             >
                               {star < rev.rating ? "★" : "☆"}
                             </span>
                           ))}
                         </div>
-                        <p className="text-xs text-slate-600 font-medium leading-relaxed break-words whitespace-pre-wrap">"{rev.komentar}"</p>
+                        <p className="text-xs text-slate-600 dark:text-slate-300 font-medium leading-relaxed break-words whitespace-pre-wrap">&ldquo;{rev.komentar}&rdquo;</p>
                       </div>
                     </motion.div>
                   ))
                 ) : (
-                  <div className="h-full min-h-[260px] flex flex-col items-center justify-center text-center p-8 bg-white rounded-[2rem] border border-dashed border-slate-200 shadow-sm">
-                    <svg className="w-12 h-12 text-slate-300 mb-3" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
-                      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M10 14H5.236a2 2 0 01-1.789-2.894l3.5-7A2 2 0 018.736 3h4.018a2 2 0 011.9 2.535l-.74 2.96H19a2 2 0 012 2v1.586a1 1 0 01-.293.707l-6.414 6.414a1 1 0 01-.707.293h-3.586V14z" />
+                  <div className="h-full min-h-[220px] flex flex-col items-center justify-center text-center p-6 bg-white dark:bg-slate-900 rounded-2xl border border-dashed border-slate-200 dark:border-slate-800 shadow-xs">
+                    <svg className="w-10 h-10 text-slate-300 dark:text-slate-700 mb-2.5" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="1.5" d="M10 14H5.236a2 2 0 01-1.789-2.894l3.5-7A2 2 0 018.736 3h4.018a2 2 0 011.9 2.535l-.74 2.96H19a2 2 0 012 2v1.586a1 1 0 01-.293.707l-6.414 6.414a1 1 0 01-.707.293h-3.586V14z" />
                     </svg>
-                    <p className="text-slate-800 text-sm font-bold mb-1">
+                    <p className="text-slate-800 dark:text-slate-200 text-sm font-bold mb-1">
                       {filterStar === 0 ? "Jadilah yang pertama!" : "Tidak ada ulasan"}
                     </p>
-                    <p className="text-slate-500 text-xs font-semibold max-w-[220px] leading-relaxed">
+                    <p className="text-slate-500 dark:text-slate-400 text-xs font-semibold max-w-[220px] leading-relaxed">
                       {filterStar === 0 ? "Bagikan pengalamanmu mencoba produk ini." : "Belum ada ulasan untuk filter bintang ini."}
                     </p>
                   </div>

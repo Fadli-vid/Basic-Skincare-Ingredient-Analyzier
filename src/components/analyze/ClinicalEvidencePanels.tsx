@@ -3,6 +3,7 @@
 
 import { useState, useMemo } from "react";
 import { motion, AnimatePresence } from "framer-motion";
+import CollapsibleSection from "./CollapsibleSection";
 
 export interface CitationEntry {
   code: string;
@@ -365,18 +366,35 @@ const ALERT_CATEGORY_STYLE: Record<
   },
 };
 
-export function ClinicalEvidencePanels({
+const UV_PROFILE_LABELS: Record<UvFilterSummary["profileType"], string> = {
+  NONE: "Tidak Ada Filter UV",
+  MINERAL_ONLY: "Mineral / Fisik Murni (Paling Lembut)",
+  MODERN_CHEMICAL: "Kimia Generasi Baru (Photostable)",
+  LEGACY_CHEMICAL: "Kimia Generasi Lama",
+  HYBRID: "Hybrid (Mineral + Kimia)",
+};
+
+export function isCriticalRegulatoryAlert(alert: RegulatoryAlert): boolean {
+  return (
+    alert.enforcementTier === "HARD_GATE" ||
+    alert.category === "BPOM_BANNED" ||
+    alert.category === "BPOM_DRUG_STATUS" ||
+    alert.category === "BPOM_RINSE_OFF_VIOLATION"
+  );
+}
+
+/**
+ * P0 — Banner Kritis Medis (SpKK Red-Flag) & Larangan/Status Obat BPOM (HARD_GATE).
+ * Selalu tampil terbuka di posisi paling atas demi keselamatan pengguna.
+ */
+export function CriticalClinicalBanner({
   citations = [],
   regulatoryAlerts = [],
-  uvFilterSummary,
-  allergenSummary,
   redFlagReferral,
   onSelectCitation,
 }: {
   citations?: CitationEntry[];
   regulatoryAlerts?: RegulatoryAlert[];
-  uvFilterSummary?: UvFilterSummary;
-  allergenSummary?: AllergenSummary;
   redFlagReferral?: RedFlagReferral;
   onSelectCitation?: (citation: CitationEntry) => void;
 }) {
@@ -394,29 +412,15 @@ export function ClinicalEvidencePanels({
   };
 
   const showRedFlag = Boolean(redFlagReferral?.triggered && redFlagReferral.reasons.length > 0);
-  const showRegulatory = regulatoryAlerts.length > 0;
-  const showUvCard = Boolean(uvFilterSummary && uvFilterSummary.totalDetected > 0);
-  const showAllergenCard = Boolean(
-    allergenSummary &&
-      (allergenSummary.hasHighSensitizer ||
-        allergenSummary.parabenFactNote ||
-        allergenSummary.secondaryAllergens.length > 0)
+  const criticalAlerts = useMemo(
+    () => regulatoryAlerts.filter(isCriticalRegulatoryAlert),
+    [regulatoryAlerts]
   );
 
-  if (!showRedFlag && !showRegulatory && !showUvCard && !showAllergenCard && citations.length === 0) {
-    return null;
-  }
-
-  const uvProfileLabels: Record<UvFilterSummary["profileType"], string> = {
-    NONE: "Tidak Ada Filter UV",
-    MINERAL_ONLY: "Mineral / Fisik Murni (Paling Lembut)",
-    MODERN_CHEMICAL: "Kimia Generasi Baru (Photostable)",
-    LEGACY_CHEMICAL: "Kimia Generasi Lama",
-    HYBRID: "Hybrid (Mineral + Kimia)",
-  };
+  if (!showRedFlag && criticalAlerts.length === 0) return null;
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-3.5">
       {!onSelectCitation && (
         <CitationDetailModal
           citation={internalCitation}
@@ -472,25 +476,25 @@ export function ClinicalEvidencePanels({
         </div>
       )}
 
-      {/* 2. PANEL STATUS REGULASI BPOM RI & KEAMANAN KLINIS */}
-      {showRegulatory && (
-        <div className="bg-white dark:bg-slate-900 p-4 sm:p-6 rounded-[1.5rem] shadow-sm border border-slate-200 dark:border-slate-700 space-y-4">
-          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 dark:border-slate-800 pb-3">
-            <h3 className="text-sm font-black text-slate-800 dark:text-slate-100 flex items-center gap-2">
-              <span>🇮🇩</span> Status Regulasi BPOM RI &amp; Keamanan Klinis
+      {/* 2. PERINGATAN KRITIS REGULASI BPOM RI (HARD_GATE) */}
+      {criticalAlerts.length > 0 && (
+        <div className="bg-white dark:bg-slate-900 p-4 sm:p-5 rounded-2xl shadow-sm border-2 border-rose-200 dark:border-rose-800/70 space-y-3">
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-rose-100 dark:border-rose-900/50 pb-2.5">
+            <h3 className="text-sm font-black text-rose-800 dark:text-rose-200 flex items-center gap-2">
+              <span>🇮🇩</span> Peringatan Kritis Regulasi BPOM RI
             </h3>
-            <span className="text-[10px] font-bold px-2.5 py-1 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300">
-              {regulatoryAlerts.length} Catatan Terdeteksi
+            <span className="text-[10px] font-black px-2.5 py-0.5 rounded-full bg-rose-100 dark:bg-rose-950/60 text-rose-700 dark:text-rose-300 border border-rose-200 dark:border-rose-800">
+              {criticalAlerts.length} Wajib Diperhatikan
             </span>
           </div>
 
-          <div className="space-y-3">
-            {regulatoryAlerts.map((alert, idx) => {
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+            {criticalAlerts.map((alert, idx) => {
               const st = ALERT_CATEGORY_STYLE[alert.category];
               return (
                 <div
                   key={`${alert.ruleId}-${idx}`}
-                  className={`p-3.5 sm:p-4 rounded-xl border ${st.box} space-y-2`}
+                  className={`p-3.5 rounded-xl border ${st.box} space-y-2`}
                 >
                   <div className="flex flex-wrap items-center gap-2">
                     <span>{st.icon}</span>
@@ -528,236 +532,482 @@ export function ClinicalEvidencePanels({
           </div>
         </div>
       )}
+    </div>
+  );
+}
 
-      {/* 3 & 4. GRID KARTU FILTER UV & ALERGEN KONTAK */}
-      {(showUvCard || showAllergenCard) && (
-        <div
-          className={`grid grid-cols-1 ${
-            showUvCard && showAllergenCard ? "md:grid-cols-2" : ""
-          } gap-4`}
-        >
-          {/* KARTU PROFIL FILTER UV */}
-          {showUvCard && uvFilterSummary && (
-            <div className="bg-white dark:bg-slate-900 p-4 sm:p-5 rounded-[1.5rem] shadow-sm border border-slate-200 dark:border-slate-700 space-y-3">
-              <div className="flex items-center justify-between gap-2 border-b border-slate-100 dark:border-slate-800 pb-2.5">
-                <h3 className="text-sm font-black text-slate-800 dark:text-slate-100 flex items-center gap-2">
-                  <span>☀️</span> Profil Filter UV ({uvFilterSummary.totalDetected})
-                </h3>
-                <span
-                  className={`text-[10px] font-black px-2 py-0.5 rounded-full ${
-                    uvFilterSummary.isBroadSpectrum
-                      ? "bg-emerald-100 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300"
-                      : "bg-amber-100 dark:bg-amber-950/60 text-amber-700 dark:text-amber-300"
-                  }`}
-                >
-                  {uvFilterSummary.isBroadSpectrum ? "Broad-Spectrum (UVA+UVB)" : "Spektrum Parsial"}
-                </span>
-              </div>
+/**
+ * P2b — Insight Klinis & Regulasi Pendukung (Filter UV, Alergen/Paraben, & Catatan BPOM Non-Kritis).
+ * Menggunakan CollapsibleSection dengan ringkasan badge di header.
+ */
+export function ClinicalInsightsGrid({
+  citations = [],
+  regulatoryAlerts = [],
+  uvFilterSummary,
+  allergenSummary,
+  onSelectCitation,
+  isOpen,
+  onToggle,
+}: {
+  citations?: CitationEntry[];
+  regulatoryAlerts?: RegulatoryAlert[];
+  uvFilterSummary?: UvFilterSummary;
+  allergenSummary?: AllergenSummary;
+  onSelectCitation?: (citation: CitationEntry) => void;
+  isOpen: boolean;
+  onToggle: () => void;
+}) {
+  const [internalCitation, setInternalCitation] = useState<CitationEntry | null>(null);
 
-              <p className="text-xs font-bold text-teal-700 dark:text-teal-300 bg-teal-50/70 dark:bg-teal-950/30 px-3 py-2 rounded-xl border border-teal-100 dark:border-teal-800/50">
-                Kategori: {uvProfileLabels[uvFilterSummary.profileType]}
-              </p>
+  const citationMap = useMemo(() => {
+    const map: Record<string, CitationEntry> = {};
+    for (const c of citations) map[c.code] = c;
+    return map;
+  }, [citations]);
 
-              <div className="space-y-2 text-xs">
-                {uvFilterSummary.mineralFilters.length > 0 && (
-                  <div>
-                    <span className="text-[10px] font-bold uppercase text-emerald-600 dark:text-emerald-400 block mb-1">
-                      Mineral / Anorganik
+  const handleSelectCitation = (c: CitationEntry) => {
+    if (onSelectCitation) onSelectCitation(c);
+    else setInternalCitation(c);
+  };
+
+  const nonCriticalAlerts = useMemo(
+    () => regulatoryAlerts.filter((a) => !isCriticalRegulatoryAlert(a)),
+    [regulatoryAlerts]
+  );
+  const showUvCard = Boolean(uvFilterSummary && uvFilterSummary.totalDetected > 0);
+  const showAllergenCard = Boolean(
+    allergenSummary &&
+      (allergenSummary.hasHighSensitizer ||
+        allergenSummary.parabenFactNote ||
+        allergenSummary.secondaryAllergens.length > 0)
+  );
+
+  if (!showUvCard && !showAllergenCard && nonCriticalAlerts.length === 0) {
+    return null;
+  }
+
+  return (
+    <>
+      {!onSelectCitation && (
+        <CitationDetailModal
+          citation={internalCitation}
+          onClose={() => setInternalCitation(null)}
+        />
+      )}
+
+      <CollapsibleSection
+        id="section-clinical-insights"
+        title="Insight Klinis & Regulasi Pendukung"
+        subtitle="Profil filter UV, deteksi alergen kontak EU 2023/1545, fakta pengawet, & catatan batas kadar BPOM"
+        icon="🧪"
+        isOpen={isOpen}
+        onToggle={onToggle}
+        tone="neutral"
+        badges={
+          <>
+            {showUvCard && uvFilterSummary && (
+              <span className="text-[10px] font-bold px-2 py-0.5 rounded-md bg-sky-50 dark:bg-sky-950/50 text-sky-700 dark:text-sky-300 border border-sky-200 dark:border-sky-800">
+                ☀️ {uvFilterSummary.totalDetected} Filter UV
+                {uvFilterSummary.isBroadSpectrum ? " (Broad-Spectrum)" : ""}
+              </span>
+            )}
+            {showAllergenCard && allergenSummary && (
+              <span
+                className={`text-[10px] font-bold px-2 py-0.5 rounded-md border ${
+                  allergenSummary.hasHighSensitizer
+                    ? "bg-amber-50 dark:bg-amber-950/50 text-amber-700 dark:text-amber-300 border-amber-200 dark:border-amber-800"
+                    : "bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-300 border-emerald-200 dark:border-emerald-800"
+                }`}
+              >
+                {allergenSummary.hasHighSensitizer
+                  ? `⚠️ ${allergenSummary.totalHighSensitizerCount} Sensitiser Terdeteksi`
+                  : "✅ Minim Sensitiser Tinggi"}
+              </span>
+            )}
+            {nonCriticalAlerts.length > 0 && (
+              <span className="text-[10px] font-bold px-2 py-0.5 rounded-md bg-teal-50 dark:bg-teal-950/50 text-teal-700 dark:text-teal-300 border border-teal-200 dark:border-teal-800">
+                🇮🇩 {nonCriticalAlerts.length} Catatan Regulasi
+              </span>
+            )}
+          </>
+        }
+      >
+        <div className="space-y-4">
+          {/* GRID KARTU FILTER UV & ALERGEN KONTAK */}
+          {(showUvCard || showAllergenCard) && (
+            <div
+              className={`grid grid-cols-1 ${
+                showUvCard && showAllergenCard ? "lg:grid-cols-2" : ""
+              } gap-4`}
+            >
+              {/* KARTU PROFIL FILTER UV */}
+              {showUvCard && uvFilterSummary && (
+                <div className="bg-slate-50/70 dark:bg-slate-800/40 p-4 sm:p-5 rounded-2xl border border-slate-200/80 dark:border-slate-700/80 space-y-3">
+                  <div className="flex items-center justify-between gap-2 border-b border-slate-200/70 dark:border-slate-700/70 pb-2.5">
+                    <h4 className="text-sm font-black text-slate-800 dark:text-slate-100 flex items-center gap-2">
+                      <span>☀️</span> Profil Filter UV ({uvFilterSummary.totalDetected})
+                    </h4>
+                    <span
+                      className={`text-[10px] font-black px-2 py-0.5 rounded-full ${
+                        uvFilterSummary.isBroadSpectrum
+                          ? "bg-emerald-100 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300"
+                          : "bg-amber-100 dark:bg-amber-950/60 text-amber-700 dark:text-amber-300"
+                      }`}
+                    >
+                      {uvFilterSummary.isBroadSpectrum ? "Broad-Spectrum (UVA+UVB)" : "Spektrum Parsial"}
                     </span>
-                    <div className="flex flex-wrap gap-1.5">
-                      {uvFilterSummary.mineralFilters.map((f) => (
-                        <span
-                          key={f.canonicalName}
-                          className="px-2 py-0.5 rounded-md text-[10px] font-bold bg-emerald-50 dark:bg-emerald-950/40 text-emerald-800 dark:text-emerald-200 border border-emerald-200 dark:border-emerald-800"
-                        >
-                          {f.canonicalName} ({f.spectrum})
-                        </span>
-                      ))}
-                    </div>
                   </div>
-                )}
 
-                {uvFilterSummary.modernChemicalFilters.length > 0 && (
-                  <div>
-                    <span className="text-[10px] font-bold uppercase text-sky-600 dark:text-sky-400 block mb-1">
-                      Kimia Modern (Photostable)
+                  <p className="text-xs font-bold text-teal-700 dark:text-teal-300 bg-teal-50/80 dark:bg-teal-950/30 px-3 py-2 rounded-xl border border-teal-100 dark:border-teal-800/50">
+                    Kategori: {UV_PROFILE_LABELS[uvFilterSummary.profileType]}
+                  </p>
+
+                  <div className="space-y-2 text-xs">
+                    {uvFilterSummary.mineralFilters.length > 0 && (
+                      <div>
+                        <span className="text-[10px] font-bold uppercase text-emerald-600 dark:text-emerald-400 block mb-1">
+                          Mineral / Anorganik
+                        </span>
+                        <div className="flex flex-wrap gap-1.5">
+                          {uvFilterSummary.mineralFilters.map((f) => (
+                            <span
+                              key={f.canonicalName}
+                              className="px-2 py-0.5 rounded-md text-[10px] font-bold bg-emerald-50 dark:bg-emerald-950/40 text-emerald-800 dark:text-emerald-200 border border-emerald-200 dark:border-emerald-800"
+                            >
+                              {f.canonicalName} ({f.spectrum})
+                            </span>
+                          ))}
+                        </div>
+                      </div>
+                    )}
+
+                    {uvFilterSummary.modernChemicalFilters.length > 0 && (
+                      <div>
+                        <span className="text-[10px] font-bold uppercase text-sky-600 dark:text-sky-400 block mb-1">
+                          Kimia Modern (Photostable)
+                        </span>
+                        <div className="flex flex-wrap gap-1.5">
+                          {uvFilterSummary.modernChemicalFilters.map((f) => (
+                            <span
+                              key={f.canonicalName}
+                              className="px-2 py-0.5 rounded-md text-[10px] font-bold bg-sky-50 dark:bg-sky-950/40 text-sky-800 dark:text-sky-200 border border-sky-200 dark:border-sky-800"
+                            >
+                              {f.canonicalName} ({f.spectrum})
+                            </span>
+                          ))}
+                        </div>
+                      </div>
+                    )}
+
+                    {uvFilterSummary.legacyChemicalFilters.length > 0 && (
+                      <div>
+                        <span className="text-[10px] font-bold uppercase text-amber-600 dark:text-amber-400 block mb-1">
+                          Kimia Generasi Lama
+                        </span>
+                        <div className="flex flex-wrap gap-1.5">
+                          {uvFilterSummary.legacyChemicalFilters.map((f) => (
+                            <span
+                              key={f.canonicalName}
+                              className="px-2 py-0.5 rounded-md text-[10px] font-bold bg-amber-50 dark:bg-amber-950/40 text-amber-800 dark:text-amber-200 border border-amber-200 dark:border-amber-800"
+                            >
+                              {f.canonicalName} ({f.spectrum})
+                              {f.isEasListA ? " • List A EAS" : ""}
+                            </span>
+                          ))}
+                        </div>
+                      </div>
+                    )}
+                  </div>
+
+                  <CitationBadgeList
+                    codes={["BPOM-25-2025", "MATTA-2020", "SCCS-NOG-12-2023"].filter(
+                      (c) => Boolean(citationMap[c])
+                    )}
+                    citationMap={citationMap}
+                    onSelectCitation={handleSelectCitation}
+                    size="xs"
+                  />
+                </div>
+              )}
+
+              {/* KARTU ALERGEN KONTAK & FAKTA PENGAWET */}
+              {showAllergenCard && allergenSummary && (
+                <div className="bg-slate-50/70 dark:bg-slate-800/40 p-4 sm:p-5 rounded-2xl border border-slate-200/80 dark:border-slate-700/80 space-y-3">
+                  <div className="flex items-center justify-between gap-2 border-b border-slate-200/70 dark:border-slate-700/70 pb-2.5">
+                    <h4 className="text-sm font-black text-slate-800 dark:text-slate-100 flex items-center gap-2">
+                      <span>🧪</span> Alergen Kontak &amp; Fakta Pengawet
+                    </h4>
+                    <span
+                      className={`text-[10px] font-black px-2 py-0.5 rounded-full ${
+                        allergenSummary.hasHighSensitizer
+                          ? "bg-amber-100 dark:bg-amber-950/60 text-amber-700 dark:text-amber-300"
+                          : "bg-emerald-100 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300"
+                      }`}
+                    >
+                      {allergenSummary.hasHighSensitizer
+                        ? `${allergenSummary.totalHighSensitizerCount} Sensitiser Terdeteksi`
+                        : "Minim Sensitiser Tinggi"}
                     </span>
-                    <div className="flex flex-wrap gap-1.5">
-                      {uvFilterSummary.modernChemicalFilters.map((f) => (
-                        <span
-                          key={f.canonicalName}
-                          className="px-2 py-0.5 rounded-md text-[10px] font-bold bg-sky-50 dark:bg-sky-950/40 text-sky-800 dark:text-sky-200 border border-sky-200 dark:border-sky-800"
-                        >
-                          {f.canonicalName} ({f.spectrum})
-                        </span>
-                      ))}
-                    </div>
                   </div>
-                )}
 
-                {uvFilterSummary.legacyChemicalFilters.length > 0 && (
-                  <div>
-                    <span className="text-[10px] font-bold uppercase text-amber-600 dark:text-amber-400 block mb-1">
-                      Kimia Generasi Lama
-                    </span>
-                    <div className="flex flex-wrap gap-1.5">
-                      {uvFilterSummary.legacyChemicalFilters.map((f) => (
-                        <span
-                          key={f.canonicalName}
-                          className="px-2 py-0.5 rounded-md text-[10px] font-bold bg-amber-50 dark:bg-amber-950/40 text-amber-800 dark:text-amber-200 border border-amber-200 dark:border-amber-800"
-                        >
-                          {f.canonicalName} ({f.spectrum})
-                          {f.isEasListA ? " • List A EAS" : ""}
+                  <div className="space-y-2 text-xs">
+                    {allergenSummary.fragranceAllergens.length > 0 && (
+                      <div>
+                        <span className="text-[10px] font-bold uppercase text-amber-600 dark:text-amber-400 block mb-1">
+                          Alergen Pewangi (EU 2023/1545)
                         </span>
-                      ))}
-                    </div>
-                  </div>
-                )}
-              </div>
+                        <div className="flex flex-wrap gap-1.5">
+                          {allergenSummary.fragranceAllergens.map((a) => (
+                            <span
+                              key={a}
+                              className="px-2 py-0.5 rounded-md text-[10px] font-bold capitalize bg-amber-50 dark:bg-amber-950/40 text-amber-800 dark:text-amber-200 border border-amber-200 dark:border-amber-800"
+                            >
+                              {a}
+                            </span>
+                          ))}
+                        </div>
+                      </div>
+                    )}
 
-              <CitationBadgeList
-                codes={["BPOM-25-2025", "MATTA-2020", "SCCS-NOG-12-2023"].filter(
-                  (c) => Boolean(citationMap[c])
-                )}
-                citationMap={citationMap}
-                onSelectCitation={handleSelectCitation}
-                size="xs"
-              />
+                    {allergenSummary.essentialOilAllergens.length > 0 && (
+                      <div>
+                        <span className="text-[10px] font-bold uppercase text-orange-600 dark:text-orange-400 block mb-1">
+                          Minyak Esensial Alergenik
+                        </span>
+                        <div className="flex flex-wrap gap-1.5">
+                          {allergenSummary.essentialOilAllergens.map((a) => (
+                            <span
+                              key={a}
+                              className="px-2 py-0.5 rounded-md text-[10px] font-bold capitalize bg-orange-50 dark:bg-orange-950/40 text-orange-800 dark:text-orange-200 border border-orange-200 dark:border-orange-800"
+                            >
+                              {a}
+                            </span>
+                          ))}
+                        </div>
+                      </div>
+                    )}
+
+                    {allergenSummary.highRiskPreservatives.length > 0 && (
+                      <div>
+                        <span className="text-[10px] font-bold uppercase text-rose-600 dark:text-rose-400 block mb-1">
+                          Pengawet Risiko Sensitisasi Tinggi
+                        </span>
+                        <div className="flex flex-wrap gap-1.5">
+                          {allergenSummary.highRiskPreservatives.map((a) => (
+                            <span
+                              key={a}
+                              className="px-2 py-0.5 rounded-md text-[10px] font-bold capitalize bg-rose-50 dark:bg-rose-950/40 text-rose-800 dark:text-rose-200 border border-rose-200 dark:border-rose-800"
+                            >
+                              {a}
+                            </span>
+                          ))}
+                        </div>
+                      </div>
+                    )}
+
+                    {allergenSummary.botanicalAllergens.length > 0 && (
+                      <div>
+                        <span className="text-[10px] font-bold uppercase text-amber-600 dark:text-amber-400 block mb-1">
+                          Alergen Botani / Propolis
+                        </span>
+                        <div className="flex flex-wrap gap-1.5">
+                          {allergenSummary.botanicalAllergens.map((a) => (
+                            <span
+                              key={a}
+                              className="px-2 py-0.5 rounded-md text-[10px] font-bold capitalize bg-amber-50 dark:bg-amber-950/40 text-amber-800 dark:text-amber-200 border border-amber-200 dark:border-amber-800"
+                            >
+                              {a}
+                            </span>
+                          ))}
+                        </div>
+                      </div>
+                    )}
+
+                    {allergenSummary.parabenFactNote && (
+                      <div className="p-3 rounded-xl bg-emerald-50/70 dark:bg-emerald-950/30 border border-emerald-200/70 dark:border-emerald-800/60 text-emerald-900 dark:text-emerald-200 text-[11px] font-medium leading-relaxed">
+                        ✅ {allergenSummary.parabenFactNote}
+                      </div>
+                    )}
+                  </div>
+
+                  <CitationBadgeList
+                    codes={["EU-2023-1545", "UTER-ESSCA-2026"].filter((c) =>
+                      Boolean(citationMap[c])
+                    )}
+                    citationMap={citationMap}
+                    onSelectCitation={handleSelectCitation}
+                    size="xs"
+                  />
+                </div>
+              )}
             </div>
           )}
 
-          {/* KARTU ALERGEN KONTAK & FAKTA PENGAWET */}
-          {showAllergenCard && allergenSummary && (
-            <div className="bg-white dark:bg-slate-900 p-4 sm:p-5 rounded-[1.5rem] shadow-sm border border-slate-200 dark:border-slate-700 space-y-3">
-              <div className="flex items-center justify-between gap-2 border-b border-slate-100 dark:border-slate-800 pb-2.5">
-                <h3 className="text-sm font-black text-slate-800 dark:text-slate-100 flex items-center gap-2">
-                  <span>🧪</span> Alergen Kontak &amp; Fakta Pengawet
-                </h3>
-                <span
-                  className={`text-[10px] font-black px-2 py-0.5 rounded-full ${
-                    allergenSummary.hasHighSensitizer
-                      ? "bg-amber-100 dark:bg-amber-950/60 text-amber-700 dark:text-amber-300"
-                      : "bg-emerald-100 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300"
-                  }`}
-                >
-                  {allergenSummary.hasHighSensitizer
-                    ? `${allergenSummary.totalHighSensitizerCount} Sensitiser Terdeteksi`
-                    : "Minim Sensitiser Tinggi"}
-                </span>
+          {/* CATATAN REGULASI BPOM NON-KRITIS (LIMIT INFO / LABEL / USIA / LAKTASI) */}
+          {nonCriticalAlerts.length > 0 && (
+            <div className="space-y-2.5">
+              <h4 className="text-xs font-black text-slate-600 dark:text-slate-300 uppercase tracking-wider flex items-center gap-1.5">
+                <span>🇮🇩</span> Catatan Batas Kadar, Label, &amp; Regulasi BPOM RI
+              </h4>
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                {nonCriticalAlerts.map((alert, idx) => {
+                  const st = ALERT_CATEGORY_STYLE[alert.category];
+                  return (
+                    <div
+                      key={`${alert.ruleId}-${idx}`}
+                      className={`p-3.5 rounded-xl border ${st.box} space-y-2`}
+                    >
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span>{st.icon}</span>
+                        <span className={`text-[10px] font-black px-2 py-0.5 rounded-md ${st.badge}`}>
+                          {st.label}
+                        </span>
+                        <span className="text-xs font-black text-slate-900 dark:text-slate-100">
+                          {alert.title}
+                        </span>
+                      </div>
+                      <p className="text-xs font-medium text-slate-700 dark:text-slate-300 leading-relaxed">
+                        {alert.message}
+                      </p>
+                      {alert.culprits.length > 0 && (
+                        <div className="flex flex-wrap gap-1.5">
+                          {alert.culprits.map((c, cIdx) => (
+                            <span
+                              key={cIdx}
+                              className="text-[10px] font-bold capitalize px-2 py-0.5 rounded-md bg-white/80 dark:bg-slate-800 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700"
+                            >
+                              {c}
+                            </span>
+                          ))}
+                        </div>
+                      )}
+                      <CitationBadgeList
+                        codes={alert.referenceCodes}
+                        citationMap={citationMap}
+                        onSelectCitation={handleSelectCitation}
+                        size="xs"
+                      />
+                    </div>
+                  );
+                })}
               </div>
-
-              <div className="space-y-2 text-xs">
-                {allergenSummary.fragranceAllergens.length > 0 && (
-                  <div>
-                    <span className="text-[10px] font-bold uppercase text-amber-600 dark:text-amber-400 block mb-1">
-                      Alergen Pewangi (EU 2023/1545)
-                    </span>
-                    <div className="flex flex-wrap gap-1.5">
-                      {allergenSummary.fragranceAllergens.map((a) => (
-                        <span
-                          key={a}
-                          className="px-2 py-0.5 rounded-md text-[10px] font-bold capitalize bg-amber-50 dark:bg-amber-950/40 text-amber-800 dark:text-amber-200 border border-amber-200 dark:border-amber-800"
-                        >
-                          {a}
-                        </span>
-                      ))}
-                    </div>
-                  </div>
-                )}
-
-                {allergenSummary.essentialOilAllergens.length > 0 && (
-                  <div>
-                    <span className="text-[10px] font-bold uppercase text-orange-600 dark:text-orange-400 block mb-1">
-                      Minyak Esensial Alergenik
-                    </span>
-                    <div className="flex flex-wrap gap-1.5">
-                      {allergenSummary.essentialOilAllergens.map((a) => (
-                        <span
-                          key={a}
-                          className="px-2 py-0.5 rounded-md text-[10px] font-bold capitalize bg-orange-50 dark:bg-orange-950/40 text-orange-800 dark:text-orange-200 border border-orange-200 dark:border-orange-800"
-                        >
-                          {a}
-                        </span>
-                      ))}
-                    </div>
-                  </div>
-                )}
-
-                {allergenSummary.highRiskPreservatives.length > 0 && (
-                  <div>
-                    <span className="text-[10px] font-bold uppercase text-rose-600 dark:text-rose-400 block mb-1">
-                      Pengawet Risiko Sensitisasi Tinggi
-                    </span>
-                    <div className="flex flex-wrap gap-1.5">
-                      {allergenSummary.highRiskPreservatives.map((a) => (
-                        <span
-                          key={a}
-                          className="px-2 py-0.5 rounded-md text-[10px] font-bold capitalize bg-rose-50 dark:bg-rose-950/40 text-rose-800 dark:text-rose-200 border border-rose-200 dark:border-rose-800"
-                        >
-                          {a}
-                        </span>
-                      ))}
-                    </div>
-                  </div>
-                )}
-
-                {allergenSummary.botanicalAllergens.length > 0 && (
-                  <div>
-                    <span className="text-[10px] font-bold uppercase text-amber-600 dark:text-amber-400 block mb-1">
-                      Alergen Botani / Propolis
-                    </span>
-                    <div className="flex flex-wrap gap-1.5">
-                      {allergenSummary.botanicalAllergens.map((a) => (
-                        <span
-                          key={a}
-                          className="px-2 py-0.5 rounded-md text-[10px] font-bold capitalize bg-amber-50 dark:bg-amber-950/40 text-amber-800 dark:text-amber-200 border border-amber-200 dark:border-amber-800"
-                        >
-                          {a}
-                        </span>
-                      ))}
-                    </div>
-                  </div>
-                )}
-
-                {allergenSummary.parabenFactNote && (
-                  <div className="p-3 rounded-xl bg-emerald-50/70 dark:bg-emerald-950/30 border border-emerald-200/70 dark:border-emerald-800/60 text-emerald-900 dark:text-emerald-200 text-[11px] font-medium leading-relaxed">
-                    ✅ {allergenSummary.parabenFactNote}
-                  </div>
-                )}
-              </div>
-
-              <CitationBadgeList
-                codes={["EU-2023-1545", "UTER-ESSCA-2026"].filter((c) =>
-                  Boolean(citationMap[c])
-                )}
-                citationMap={citationMap}
-                onSelectCitation={handleSelectCitation}
-                size="xs"
-              />
             </div>
           )}
         </div>
+      </CollapsibleSection>
+    </>
+  );
+}
+
+/**
+ * P6 — Rujukan Ilmiah DOI & Catatan Transparansi Label INCI (Collapsible).
+ */
+export function CitationTransparencyPanel({
+  citations = [],
+  onSelectCitation,
+  isOpen,
+  onToggle,
+}: {
+  citations?: CitationEntry[];
+  onSelectCitation?: (citation: CitationEntry) => void;
+  isOpen: boolean;
+  onToggle: () => void;
+}) {
+  const [internalCitation, setInternalCitation] = useState<CitationEntry | null>(null);
+
+  const citationMap = useMemo(() => {
+    const map: Record<string, CitationEntry> = {};
+    for (const c of citations) map[c.code] = c;
+    return map;
+  }, [citations]);
+
+  const handleSelectCitation = (c: CitationEntry) => {
+    if (onSelectCitation) onSelectCitation(c);
+    else setInternalCitation(c);
+  };
+
+  if (citations.length === 0) return null;
+
+  return (
+    <>
+      {!onSelectCitation && (
+        <CitationDetailModal
+          citation={internalCitation}
+          onClose={() => setInternalCitation(null)}
+        />
       )}
 
-      {/* 5. BAR SITASI ILMIAH & CATATAN TRANSPARANSI INCI */}
-      {citations.length > 0 && (
-        <div className="bg-slate-50/90 dark:bg-slate-900/70 p-4 rounded-2xl border border-slate-200/80 dark:border-slate-800 space-y-2">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <span className="text-[11px] font-black text-slate-700 dark:text-slate-300 uppercase tracking-wider flex items-center gap-1.5">
-              <span>📚</span> Rujukan Ilmiah &amp; Regulasi Evaluasi Ini ({citations.length}) — Klik untuk Detail DOI
-            </span>
-          </div>
+      <CollapsibleSection
+        id="section-citations"
+        title="Rujukan Ilmiah & Transparansi Label INCI"
+        subtitle="Klik lencana jurnal atau regulasi untuk membaca ringkasan klinis & tautan DOI resmi"
+        icon="📚"
+        isOpen={isOpen}
+        onToggle={onToggle}
+        tone="slate"
+        badges={
+          <span className="text-[10px] font-bold px-2 py-0.5 rounded-md bg-indigo-50 dark:bg-indigo-950/50 text-indigo-700 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-800">
+            {citations.length} Sumber Terverifikasi (BPOM / Jurnal)
+          </span>
+        }
+      >
+        <div className="space-y-3">
           <CitationBadgeList
             codes={citations.map((c) => c.code)}
             citationMap={citationMap}
             onSelectCitation={handleSelectCitation}
             size="sm"
           />
-          <p className="text-[11px] text-slate-500 dark:text-slate-400 pt-1.5 border-t border-slate-200/70 dark:border-slate-800 leading-relaxed">
+          <p className="text-[11px] text-slate-500 dark:text-slate-400 pt-2.5 border-t border-slate-200/70 dark:border-slate-800 leading-relaxed">
             ℹ️ <strong>Transparansi Label INCI:</strong> Evaluasi berbasis daftar INCI tidak mencantumkan persentase konsentrasi pasti maupun pH akhir produk jadi, dan masa transisi deklarasi penuh 80+ alergen pewangi (EU 2023/1545) berlangsung hingga 2028.
           </p>
         </div>
-      )}
+      </CollapsibleSection>
+    </>
+  );
+}
+
+export function ClinicalEvidencePanels({
+  citations = [],
+  regulatoryAlerts = [],
+  uvFilterSummary,
+  allergenSummary,
+  redFlagReferral,
+  onSelectCitation,
+}: {
+  citations?: CitationEntry[];
+  regulatoryAlerts?: RegulatoryAlert[];
+  uvFilterSummary?: UvFilterSummary;
+  allergenSummary?: AllergenSummary;
+  redFlagReferral?: RedFlagReferral;
+  onSelectCitation?: (citation: CitationEntry) => void;
+}) {
+  const [insightsOpen, setInsightsOpen] = useState(true);
+  const [citationsOpen, setCitationsOpen] = useState(true);
+
+  return (
+    <div className="space-y-4">
+      <CriticalClinicalBanner
+        citations={citations}
+        regulatoryAlerts={regulatoryAlerts}
+        redFlagReferral={redFlagReferral}
+        onSelectCitation={onSelectCitation}
+      />
+      <ClinicalInsightsGrid
+        citations={citations}
+        regulatoryAlerts={regulatoryAlerts}
+        uvFilterSummary={uvFilterSummary}
+        allergenSummary={allergenSummary}
+        onSelectCitation={onSelectCitation}
+        isOpen={insightsOpen}
+        onToggle={() => setInsightsOpen((v) => !v)}
+      />
+      <CitationTransparencyPanel
+        citations={citations}
+        onSelectCitation={onSelectCitation}
+        isOpen={citationsOpen}
+        onToggle={() => setCitationsOpen((v) => !v)}
+      />
     </div>
   );
 }

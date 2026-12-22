@@ -4,6 +4,8 @@
 import { useState, useMemo, useCallback } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import ProductDetailModal from "./viewproduk";
+import CollapsibleSection from "./CollapsibleSection";
+import type { AnalyzeAgainPayload } from "./types";
 
 interface ProductReviewItem {
   id?: string;
@@ -19,6 +21,7 @@ interface ProductReviewItem {
 interface RecommendationProduct {
   id: string;
   namaProduk: string;
+  tipeProduk?: string;
   gambarUrl: string;
   tautanAfiliasi: string;
   fokusProduk: string;
@@ -40,7 +43,9 @@ interface ProductRecommendationProps {
   userPrimaryFocus: string;
   userIngredients: string;
   userSkinType?: string;
-  onAnalyzeThis: (ingredients: string) => void;
+  onAnalyzeThis: (payload: string | AnalyzeAgainPayload) => void;
+  isOpen?: boolean;
+  onToggle?: () => void;
 }
 
 type FilterTab = "LAB" | "SKIN" | "VIP" | "RATING";
@@ -52,7 +57,18 @@ const FILTER_TABS: { key: FilterTab; label: string; icon: string; desc: string }
   { key: "RATING", label: "Rating Tertinggi", icon: "⭐", desc: "Produk dengan ulasan terbaik dari komunitas" },
 ];
 
-export default function ProductRecommendation({ products, userPrimaryFocus, userIngredients, userSkinType, onAnalyzeThis }: ProductRecommendationProps) {
+export default function ProductRecommendation({
+  products,
+  userPrimaryFocus,
+  userIngredients,
+  userSkinType,
+  onAnalyzeThis,
+  isOpen,
+  onToggle,
+}: ProductRecommendationProps) {
+  const [localOpen, setLocalOpen] = useState(true);
+  const sectionOpen = isOpen !== undefined ? isOpen : localOpen;
+  const handleToggle = onToggle ?? (() => setLocalOpen((prev) => !prev));
   const [addedReviewsByProduct, setAddedReviewsByProduct] = useState<
     Record<string, ProductReviewItem[]>
   >({});
@@ -229,24 +245,22 @@ export default function ProductRecommendation({ products, userPrimaryFocus, user
         )}
       </AnimatePresence>
 
-      {/* === UNIFIED SECTION === */}
-      <motion.div 
-        initial={{ opacity: 0, y: 40 }}
-        whileInView={{ opacity: 1, y: 0 }}
-        viewport={{ once: true, margin: "-100px" }}
-        transition={{ duration: 0.6, ease: "easeOut" }}
-        className="bg-white dark:bg-slate-900 p-4 sm:p-6 md:p-10 rounded-[1.5rem] sm:rounded-[2.5rem] shadow-sm border border-slate-200 dark:border-slate-800"
+      {/* === UNIFIED SECTION (COLLAPSIBLE) === */}
+      <CollapsibleSection
+        id="section-recommendations"
+        title="Rekomendasi & Alternatif Produk"
+        subtitle={`${filteredProducts.length} produk ditemukan · ${FILTER_TABS.find((t) => t.key === activeTab)?.desc}`}
+        icon="🛍️"
+        isOpen={sectionOpen}
+        onToggle={handleToggle}
+        tone="neutral"
+        badges={
+          <span className="text-[10px] font-bold px-2 py-0.5 rounded-md bg-teal-50 dark:bg-teal-950/50 text-teal-700 dark:text-teal-300 border border-teal-200 dark:border-teal-800">
+            {localProducts.length} Produk Katalog Tersedia
+          </span>
+        }
+        contentClassName="p-4 sm:p-6 lg:p-7"
       >
-        {/* Header */}
-        <div className="mb-6 sm:mb-8 border-b border-slate-100 dark:border-slate-800 pb-4 sm:pb-5">
-          <h2 className="text-lg sm:text-xl font-black text-slate-900 dark:text-slate-100 flex items-center gap-2">
-            <span>🔬</span> Rekomendasi & Alternatif Produk
-          </h2>
-          <p className="text-xs font-medium text-slate-500 dark:text-slate-400 mt-1">
-            {filteredProducts.length} produk ditemukan · {FILTER_TABS.find(t => t.key === activeTab)?.desc}
-          </p>
-        </div>
-
         {/* Filter Tabs - horizontally scrollable on mobile */}
         <div className="flex gap-2 mb-8 overflow-x-auto pb-2 -mx-2 px-2 scrollbar-hide" style={{ scrollbarWidth: 'none', msOverflowStyle: 'none' }}>
           {FILTER_TABS.map(tab => {
@@ -440,7 +454,7 @@ export default function ProductRecommendation({ products, userPrimaryFocus, user
             >→</button>
           </div>
         )}
-      </motion.div>
+      </CollapsibleSection>
     </div>
   );
 }

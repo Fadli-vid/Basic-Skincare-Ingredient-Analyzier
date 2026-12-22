@@ -5,119 +5,28 @@ import { useState, useEffect, useMemo } from "react";
 import {
   CitationBadgeList,
   CitationDetailModal,
-  ClinicalEvidencePanels,
-  type ActiveProfileSummary,
-  type AllergenSummary,
+  CriticalClinicalBanner,
   type CitationEntry,
-  type RedFlagReferral,
-  type RegulatoryAlert,
-  type UvFilterSummary,
 } from "./ClinicalEvidencePanels";
+import type {
+  AiAnalysis,
+  EngineResult,
+  FlagDetail,
+  FullAnalysisResponse,
+  InciPositionSummary,
+  IngredientDb,
+  UserProfileSummary,
+} from "./types";
 
-export interface InciPositionSummary {
-  totalIngredients: number;
-  onePercentLineIndex: number | null;
-  onePercentMarkerName: string | null;
-  zoneCounts: {
-    dominant: number;
-    mid: number;
-    low: number;
-    belowOnePercent: number;
-  };
-}
-
-// --- TIPE DATA EXPORT ---
-export interface IngredientDb {
-  name: string;
-  canonicalName?: string;
-  positionIndex?: number;
-  inciZone?: "DOMINANT" | "MID" | "LOW" | "BELOW_1_PERCENT";
-  positionWeight?: number;
-  isLowDosePotent?: boolean;
-  isOnePercentMarker?: boolean;
-  type: string;
-  functionalCategory: string;
-  benefits: string;
-  comedogenicRating: number;
-  safeForPregnancy: boolean;
-  safeForSensitive: boolean;
-  isKeyActive?: boolean;
-  strengthLevel?: number;
-}
-
-export interface FlagDetail {
-  type: "CRITICAL" | "WARNING" | "SUCCESS" | "INFO";
-  message: string;
-  pointsDeducted: number;
-  culprits?: string[];
-  neutralizers?: string[];
-  ruleIds?: string[];
-  referenceCodes?: string[];
-  enforcementTier?: "HARD_GATE" | "SAFETY_WARNING" | "CLINICAL_GUIDANCE";
-}
-
-export interface EngineResult {
-  engineVersion?: string;
-  matchScore: number;
-  matchLabel: string;
-  matchFlags: FlagDetail[];
-  safetyScore: number;
-  safetyLabel: string;
-  safetyFlags: FlagDetail[];
-  detectedIngredients: IngredientDb[];
-  unknownIngredients: string[];
-  primaryProductFocus?: string | null;
-  secondaryProductFocuses?: string[];
-  focusIngredientsMap?: Record<string, string[]>;
-  matchedRuleIds?: string[];
-  citations?: CitationEntry[];
-  regulatoryAlerts?: RegulatoryAlert[];
-  uvFilterSummary?: UvFilterSummary;
-  allergenSummary?: AllergenSummary;
-  redFlagReferral?: RedFlagReferral;
-  activeProfileSummary?: ActiveProfileSummary;
-  inciPositionSummary?: InciPositionSummary;
-}
-
-export interface AiAnalysis {
-  aiUnknownAnalysis: string;
-  recommendations: string[];
-}
-
-export interface FullAnalysisResponse {
-  engineResult: EngineResult;
-  analysis: AiAnalysis;
-  historyId: string;
-  aiHybridData?: {
-    overallVerdict?: string;
-    formulationFocus?: {
-      primary: string;
-      secondary: string[];
-      agreesWithEngine: boolean;
-      reasoning: string;
-    };
-    synergyAnalysis?: { pair: string; effect: string; verdict: "POSITIVE" | "NEUTRAL" }[];
-    warningsAndAdvice?: {
-      clashes: { pair: string; risk: string; severity: "LOW" | "MEDIUM" | "HIGH"; contextualAdvice: string }[];
-      generalAdvice: string[];
-    };
-    aiUnknownAnalysis?: string;
-    adjustmentsSummary?: { trigger: string; neutralizers: string[]; restored: number; type: string }[];
-    modelUsed?: string;
-  } | null;
-}
-
-export interface UserProfileSummary {
-  skinType: string;
-  age?: number;
-  severity: string;
-  isPregnantOrNursing: boolean;
-  pregnancyStatus?: string;
-  hasBarrierCondition?: boolean;
-  usingPrescriptionAcneMed?: boolean;
-  allergies?: string | null;
-  primaryFocus?: string;
-}
+export type {
+  AiAnalysis,
+  EngineResult,
+  FlagDetail,
+  FullAnalysisResponse,
+  InciPositionSummary,
+  IngredientDb,
+  UserProfileSummary,
+};
 
 // --- KOMPONEN FLAG ITEM (DENGAN TRUNCATE 30 KATA + SITASI INTERAKTIF) ---
 const FlagItem = ({ 
@@ -231,7 +140,16 @@ const FlagItem = ({
   );
 };
 
-// --- FUNGSI RENDER FLAGS ---
+const FLAG_PRIORITY_RANK: Record<FlagDetail["type"], number> = {
+  CRITICAL: 1,
+  WARNING: 2,
+  SUCCESS: 3,
+  INFO: 4,
+};
+
+const MAX_VISIBLE_FLAGS = 2;
+
+// --- FUNGSI RENDER FLAGS (TOP-2 PRIORITAS + EXPAND SISANYA AGAR SEIMBANG) ---
 const RenderFlags = ({ 
   flags, 
   score, 
@@ -245,15 +163,29 @@ const RenderFlags = ({
   citationMap: Record<string, CitationEntry>;
   onSelectCitation: (citation: CitationEntry) => void;
 }) => {
-  if (!flags || flags.length === 0) return (
-    <div className="p-4 mt-6 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-600 dark:text-slate-300 text-sm font-medium text-center">
+  const [showAll, setShowAll] = useState(false);
+
+  const sortedFlags = useMemo(() => {
+    if (!flags || flags.length === 0) return [];
+    return [...flags].sort((a, b) => {
+      const rankDiff = (FLAG_PRIORITY_RANK[a.type] || 9) - (FLAG_PRIORITY_RANK[b.type] || 9);
+      if (rankDiff !== 0) return rankDiff;
+      return (b.pointsDeducted || 0) - (a.pointsDeducted || 0);
+    });
+  }, [flags]);
+
+  if (sortedFlags.length === 0) return (
+    <div className="p-3.5 mt-5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-600 dark:text-slate-300 text-xs font-medium text-center w-full">
       Tidak ada catatan khusus. Produk ini lulus evaluasi klinis.
     </div>
   );
 
+  const hiddenCount = Math.max(0, sortedFlags.length - MAX_VISIBLE_FLAGS);
+  const visibleFlags = showAll ? sortedFlags : sortedFlags.slice(0, MAX_VISIBLE_FLAGS);
+
   return (
-    <div className="space-y-3 mt-6 w-full animate-in fade-in-50 slide-in-from-top-2 duration-300">
-      {flags.map((flag, idx) => (
+    <div className="space-y-2.5 mt-5 w-full animate-in fade-in-50 slide-in-from-top-2 duration-300">
+      {visibleFlags.map((flag, idx) => (
         <FlagItem
           key={idx}
           flag={flag}
@@ -263,6 +195,17 @@ const RenderFlags = ({
           onSelectCitation={onSelectCitation}
         />
       ))}
+
+      {hiddenCount > 0 && (
+        <button
+          type="button"
+          onClick={() => setShowAll((prev) => !prev)}
+          className="w-full py-2 px-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50/80 hover:bg-slate-100 dark:bg-slate-800/70 dark:hover:bg-slate-800 text-slate-600 dark:text-slate-300 text-[11px] font-bold transition-colors flex items-center justify-center gap-1.5"
+        >
+          <span>{showAll ? "Sembunyikan catatan tambahan" : `Lihat +${hiddenCount} catatan lainnya`}</span>
+          <span className="text-[9px]">{showAll ? "▲" : "▼"}</span>
+        </button>
+      )}
     </div>
   );
 };
@@ -388,25 +331,116 @@ export default function SingleAnalyzerHasil({
       ? userProfile.allergies.split(",").map((s) => s.trim()).filter(Boolean).length
       : 0);
 
+  const verdictBadge = useMemo(() => {
+    const STATUS_ORDER = [
+      "TIDAK_DIREKOMENDASIKAN",
+      "KURANG_DISARANKAN",
+      "BOLEH_DICOBA",
+      "DIREKOMENDASIKAN",
+      "SANGAT_DIREKOMENDASIKAN",
+    ];
+    const isSensitiveOrBarrier = Boolean(
+      activeProf?.isSensitive || activeProf?.hasBarrierCondition || effectiveBarrier
+    );
+    const ms = result.engineResult.matchScore;
+    const ss = result.engineResult.safetyScore;
+    let engineMax = "TIDAK_DIREKOMENDASIKAN";
+    if (ms >= 90 && ss >= 90) {
+      engineMax = isSensitiveOrBarrier ? "BOLEH_DICOBA" : "SANGAT_DIREKOMENDASIKAN";
+    } else if (ms >= 85 && ss >= 85) {
+      engineMax = isSensitiveOrBarrier ? "BOLEH_DICOBA" : "DIREKOMENDASIKAN";
+    } else if (ms >= 70 && ss >= 70) {
+      engineMax = "BOLEH_DICOBA";
+    } else if (ms >= 50 && ss >= 50) {
+      engineMax = "KURANG_DISARANKAN";
+    }
+
+    const rawAi = result.aiHybridData?.overallSummary?.recommendationStatus
+      ?.trim()
+      .toUpperCase()
+      .replace(/[-\s]/g, "_");
+    let finalStatus = engineMax;
+    if (rawAi) {
+      const aiIdx = STATUS_ORDER.indexOf(rawAi);
+      const maxIdx = STATUS_ORDER.indexOf(engineMax);
+      if (aiIdx !== -1) finalStatus = aiIdx > maxIdx ? engineMax : rawAi;
+    }
+
+    const map: Record<string, { label: string; emoji: string; cls: string }> = {
+      SANGAT_DIREKOMENDASIKAN: {
+        label: "Sangat Direkomendasikan",
+        emoji: "✨",
+        cls: "bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-300 border-emerald-200 dark:border-emerald-800",
+      },
+      DIREKOMENDASIKAN: {
+        label: "Cocok Digunakan",
+        emoji: "✅",
+        cls: "bg-blue-50 dark:bg-blue-950/50 text-blue-700 dark:text-blue-300 border-blue-200 dark:border-blue-800",
+      },
+      BOLEH_DICOBA: {
+        label: "Boleh Dicoba / Patch Test",
+        emoji: "⚠️",
+        cls: "bg-amber-50 dark:bg-amber-950/50 text-amber-700 dark:text-amber-300 border-amber-200 dark:border-amber-800",
+      },
+      KURANG_DISARANKAN: {
+        label: "Kurang Disarankan",
+        emoji: "❌",
+        cls: "bg-orange-50 dark:bg-orange-950/50 text-orange-700 dark:text-orange-300 border-orange-200 dark:border-orange-800",
+      },
+      TIDAK_DIREKOMENDASIKAN: {
+        label: "Sangat Tidak Disarankan",
+        emoji: "🚫",
+        cls: "bg-rose-50 dark:bg-rose-950/50 text-rose-700 dark:text-rose-300 border-rose-200 dark:border-rose-800",
+      },
+    };
+    return map[finalStatus] || map.BOLEH_DICOBA;
+  }, [
+    activeProf?.hasBarrierCondition,
+    activeProf?.isSensitive,
+    effectiveBarrier,
+    result.aiHybridData?.overallSummary?.recommendationStatus,
+    result.engineResult.matchScore,
+    result.engineResult.safetyScore,
+  ]);
+
   return (
-    <div className="space-y-6">
+    <div className="space-y-5">
       {/* MODAL DETAIL SITASI DOI/PASAL */}
       <CitationDetailModal
         citation={activeCitation}
         onClose={() => setActiveCitation(null)}
       />
 
-      {/* HEADER SKOR KLINIS DENGAN FOOTER PROFIL */}
-      <div className="bg-white dark:bg-slate-900 p-4 sm:p-6 md:p-10 rounded-[1.5rem] sm:rounded-[2rem] shadow-sm border border-slate-200 dark:border-slate-700 relative">
-        <h2 className="text-sm font-black text-slate-400 dark:text-slate-500 border-b border-slate-100 dark:border-slate-800 pb-4 mb-8 text-center uppercase tracking-widest">
-          Laporan Evaluasi Produk
-        </h2>
+      {/* P0: BANNER KRITIS MEDIS (SpKK RED-FLAG & LARANGAN/STATUS OBAT BPOM HARD_GATE) */}
+      <CriticalClinicalBanner
+        citations={result.engineResult.citations}
+        regulatoryAlerts={result.engineResult.regulatoryAlerts}
+        redFlagReferral={result.engineResult.redFlagReferral}
+        onSelectCitation={setActiveCitation}
+      />
+
+      {/* P1: HERO SCORECARD DENGAN VERDICT RINGKAS & FOOTER PROFIL */}
+      <div
+        id="section-scorecard"
+        className="scroll-mt-32 bg-white dark:bg-slate-900 p-4 sm:p-6 lg:p-7 rounded-[1.5rem] sm:rounded-[1.75rem] shadow-sm border border-slate-200 dark:border-slate-700 relative"
+      >
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 border-b border-slate-100 dark:border-slate-800 pb-4 mb-6">
+          <h2 className="text-xs sm:text-sm font-black text-slate-500 dark:text-slate-400 uppercase tracking-widest">
+            Laporan Evaluasi Produk
+          </h2>
+          <span
+            className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-black border w-fit shadow-xs ${verdictBadge.cls}`}
+          >
+            <span>{verdictBadge.emoji}</span>
+            <span>{verdictBadge.label}</span>
+          </span>
+        </div>
         
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-6 sm:gap-10 divide-y md:divide-y-0 md:divide-x divide-slate-100 dark:divide-slate-800 relative">
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-6 lg:gap-8 divide-y md:divide-y-0 md:divide-x divide-slate-100 dark:divide-slate-800 relative">
           
           {/* IKON PULSE TENGAH */}
           {hasWarning && (
-            <div className="hidden md:flex absolute top-20 left-1/2 -translate-x-1/2 z-20 items-center justify-center">
+            <div className="hidden md:flex absolute top-16 left-1/2 -translate-x-1/2 z-20 items-center justify-center">
               <span className="flex h-10 w-10 relative">
                 <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-rose-400 opacity-75"></span>
                 <span className="relative inline-flex rounded-full h-10 w-10 bg-rose-500 text-white items-center justify-center text-sm shadow-[0_0_15px_rgba(244,63,94,0.5)] border-2 border-white dark:border-slate-900">⚠️</span>
@@ -415,7 +449,7 @@ export default function SingleAnalyzerHasil({
           )}
 
           <div className="flex flex-col items-center">
-            <div className="relative group flex items-center justify-center gap-1.5 mb-6 cursor-help" tabIndex={0}>
+            <div className="relative group flex items-center justify-center gap-1.5 mb-5 cursor-help" tabIndex={0}>
               <h3 className="text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-widest">Skor Kompatibilitas Kulit</h3>
               <span className="text-slate-400 dark:text-slate-500 text-xs">ⓘ</span>
               <div className="absolute bottom-full mb-2 w-56 p-3 bg-slate-800 text-white text-[10px] leading-relaxed font-medium rounded-lg opacity-0 invisible group-hover:opacity-100 group-hover:visible focus:opacity-100 focus:visible transition-all z-30 text-center shadow-xl border border-slate-700 pointer-events-none">
@@ -432,8 +466,8 @@ export default function SingleAnalyzerHasil({
               onSelectCitation={setActiveCitation}
             />
           </div>
-          <div className="flex flex-col items-center pt-8 md:pt-0 md:pl-10">
-            <div className="relative group flex items-center justify-center gap-1.5 mb-6 cursor-help" tabIndex={0}>
+          <div className="flex flex-col items-center pt-6 md:pt-0 md:pl-8">
+            <div className="relative group flex items-center justify-center gap-1.5 mb-5 cursor-help" tabIndex={0}>
               <h3 className="text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-widest">Skor Keamanan Formulasi</h3>
               <span className="text-slate-400 dark:text-slate-500 text-xs">ⓘ</span>
               <div className="absolute bottom-full mb-2 w-56 p-3 bg-slate-800 text-white text-[10px] leading-relaxed font-medium rounded-lg opacity-0 invisible group-hover:opacity-100 group-hover:visible focus:opacity-100 focus:visible transition-all z-30 text-center shadow-xl border border-slate-700 pointer-events-none">
@@ -454,62 +488,62 @@ export default function SingleAnalyzerHasil({
 
         {/* FOOTER PROFIL PENGGUNA TERINTEGRASI (10 PARAMETER AKTIF) */}
         {userProfile ? (
-          <div className="mt-6 sm:mt-10 pt-4 sm:pt-6 border-t border-slate-100 dark:border-slate-800 flex flex-wrap items-center justify-center gap-2 sm:gap-2.5 text-xs animate-in slide-in-from-bottom-4 duration-500">
-            <span className="text-slate-500 dark:text-slate-400 font-bold text-xs uppercase tracking-widest mr-1">Berdasarkan Profil Kulitmu:</span>
-            <span className="bg-blue-50 dark:bg-blue-900/30 text-blue-700 dark:text-blue-300 border border-blue-200 dark:border-blue-800 px-3 py-1.5 rounded-xl font-bold capitalize shadow-sm">
+          <div className="mt-6 pt-4 border-t border-slate-100 dark:border-slate-800 flex flex-wrap items-center justify-center gap-2 text-xs animate-in slide-in-from-bottom-4 duration-500">
+            <span className="text-slate-500 dark:text-slate-400 font-bold text-[11px] uppercase tracking-widest mr-1">Profil Uji:</span>
+            <span className="bg-blue-50 dark:bg-blue-900/30 text-blue-700 dark:text-blue-300 border border-blue-200 dark:border-blue-800 px-2.5 py-1 rounded-xl font-bold capitalize shadow-xs">
               {userProfile.skinType}
             </span>
             {effectiveAge && (
-              <span className="bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 px-3 py-1.5 rounded-xl font-bold shadow-sm">
+              <span className="bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 px-2.5 py-1 rounded-xl font-bold shadow-xs">
                 🎂 {effectiveAge} thn
               </span>
             )}
-            <span className="bg-rose-50 dark:bg-rose-900/30 text-rose-700 dark:text-rose-300 border border-rose-200 dark:border-rose-800 px-3 py-1.5 rounded-xl font-bold capitalize shadow-sm">
+            <span className="bg-rose-50 dark:bg-rose-900/30 text-rose-700 dark:text-rose-300 border border-rose-200 dark:border-rose-800 px-2.5 py-1 rounded-xl font-bold capitalize shadow-xs">
               Jerawat {userProfile.severity.toLowerCase()}
             </span>
             {effectivePregnancyStatus === "PREGNANT" && (
-              <span className="bg-pink-50 dark:bg-pink-900/30 text-pink-700 dark:text-pink-300 border border-pink-200 dark:border-pink-800 px-3 py-1.5 rounded-xl font-bold shadow-sm">
+              <span className="bg-pink-50 dark:bg-pink-900/30 text-pink-700 dark:text-pink-300 border border-pink-200 dark:border-pink-800 px-2.5 py-1 rounded-xl font-bold shadow-xs">
                 🤰 Sedang Hamil
               </span>
             )}
             {effectivePregnancyStatus === "NURSING" && (
-              <span className="bg-pink-50 dark:bg-pink-900/30 text-pink-700 dark:text-pink-300 border border-pink-200 dark:border-pink-800 px-3 py-1.5 rounded-xl font-bold shadow-sm">
+              <span className="bg-pink-50 dark:bg-pink-900/30 text-pink-700 dark:text-pink-300 border border-pink-200 dark:border-pink-800 px-2.5 py-1 rounded-xl font-bold shadow-xs">
                 🤱 Sedang Menyusui
               </span>
             )}
             {effectivePregnancyStatus === "BOTH" && (
-              <span className="bg-pink-50 dark:bg-pink-900/30 text-pink-700 dark:text-pink-300 border border-pink-200 dark:border-pink-800 px-3 py-1.5 rounded-xl font-bold shadow-sm">
+              <span className="bg-pink-50 dark:bg-pink-900/30 text-pink-700 dark:text-pink-300 border border-pink-200 dark:border-pink-800 px-2.5 py-1 rounded-xl font-bold shadow-xs">
                 💜 Hamil &amp; Menyusui
               </span>
             )}
             {effectiveBarrier && (
-              <span className="bg-rose-50 dark:bg-rose-950/40 text-rose-700 dark:text-rose-300 border border-rose-200 dark:border-rose-800 px-3 py-1.5 rounded-xl font-bold shadow-sm">
+              <span className="bg-rose-50 dark:bg-rose-950/40 text-rose-700 dark:text-rose-300 border border-rose-200 dark:border-rose-800 px-2.5 py-1 rounded-xl font-bold shadow-xs">
                 🩹 Riwayat Eksim/Atopik/Rosacea
               </span>
             )}
             {effectiveRxAcne && (
-              <span className="bg-violet-50 dark:bg-violet-950/40 text-violet-700 dark:text-violet-300 border border-violet-200 dark:border-violet-800 px-3 py-1.5 rounded-xl font-bold shadow-sm">
+              <span className="bg-violet-50 dark:bg-violet-950/40 text-violet-700 dark:text-violet-300 border border-violet-200 dark:border-violet-800 px-2.5 py-1 rounded-xl font-bold shadow-xs">
                 💊 Obat Jerawat Resep
               </span>
             )}
             {effectiveAllergiesCount > 0 && (
-              <span className="bg-amber-50 dark:bg-amber-950/40 text-amber-700 dark:text-amber-300 border border-amber-200 dark:border-amber-800 px-3 py-1.5 rounded-xl font-bold shadow-sm">
+              <span className="bg-amber-50 dark:bg-amber-950/40 text-amber-700 dark:text-amber-300 border border-amber-200 dark:border-amber-800 px-2.5 py-1 rounded-xl font-bold shadow-xs">
                 ⚠️ {effectiveAllergiesCount} Alergi Aktif
               </span>
             )}
           </div>
         ) : (
-          <div className="mt-10 pt-6 border-t border-slate-100 dark:border-slate-800 flex items-center justify-center text-sm text-slate-400 dark:text-slate-500 font-medium">
+          <div className="mt-6 pt-4 border-t border-slate-100 dark:border-slate-800 flex items-center justify-center text-sm text-slate-400 dark:text-slate-500 font-medium">
             Memuat detail profil uji...
           </div>
         )}
 
         {result.aiHybridData && onGoToAiSummary && (
-          <div className="mt-6 pt-6 border-t border-slate-100 dark:border-slate-800 flex justify-center">
+          <div className="mt-5 pt-4 border-t border-slate-100 dark:border-slate-800 flex justify-center">
             <button
               type="button"
               onClick={onGoToAiSummary}
-              className="flex items-center gap-2 px-5 py-3 bg-gradient-to-r from-indigo-500/10 via-purple-500/10 to-indigo-500/5 hover:from-indigo-500/20 hover:via-purple-500/20 text-indigo-700 dark:text-indigo-300 rounded-2xl border border-indigo-200/50 dark:border-indigo-800/50 hover:border-indigo-300 dark:hover:border-indigo-600 transition-all font-bold text-xs shadow-sm active:scale-95"
+              className="flex items-center gap-2 px-4 py-2.5 bg-gradient-to-r from-indigo-500/10 via-purple-500/10 to-indigo-500/5 hover:from-indigo-500/20 hover:via-purple-500/20 text-indigo-700 dark:text-indigo-300 rounded-xl border border-indigo-200/50 dark:border-indigo-800/50 hover:border-indigo-300 dark:hover:border-indigo-600 transition-all font-bold text-xs shadow-xs active:scale-95"
               title="Klik untuk langsung menggulir ke bawah dan melihat Rangkuman Analisis AI Hybrid selengkapnya"
             >
               <span>🔬</span> Baca Rangkuman Analisis AI Selengkapnya <span className="animate-bounce inline-block">↓</span>
@@ -517,16 +551,6 @@ export default function SingleAnalyzerHasil({
           </div>
         )}
       </div>
-
-      {/* PANEL TRANSPARANSI ILMIAH: RED-FLAG SpKK, BPOM RI, FILTER UV, ALERGEN, & SITASI DOI */}
-      <ClinicalEvidencePanels
-        citations={result.engineResult.citations}
-        regulatoryAlerts={result.engineResult.regulatoryAlerts}
-        uvFilterSummary={result.engineResult.uvFilterSummary}
-        allergenSummary={result.engineResult.allergenSummary}
-        redFlagReferral={result.engineResult.redFlagReferral}
-        onSelectCitation={setActiveCitation}
-      />
     </div>
   );
 }
