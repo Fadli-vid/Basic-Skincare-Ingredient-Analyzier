@@ -194,7 +194,7 @@ export default function DashboardClient({ displayName, isGuest = false }: Dashbo
         <div className="ambient-blob ambient-blob-2" />
         <div className="ambient-blob ambient-blob-3" />
 
-        <div className={`${activeView === "menu" ? "max-w-5xl" : "max-w-7xl"} mx-auto space-y-6 sm:space-y-8 w-full flex-grow relative z-10 transition-[max-width] duration-300`}>
+        <div className="max-w-7xl mx-auto space-y-6 sm:space-y-8 w-full flex-grow relative z-10">
 
           {/* Top Header */}
           <header
@@ -502,7 +502,7 @@ export default function DashboardClient({ displayName, isGuest = false }: Dashbo
                   transition={{ duration: 0.25, ease: "easeOut" }}
                   className="space-y-4 w-full"
                 >
-                  <div className={`glass-card rounded-[2.5rem] p-4 md:p-8 relative overflow-hidden border ${isDark ? "border-slate-700" : "border-slate-200/80"}`}>
+                  <div className={`glass-card rounded-[1.75rem] sm:rounded-[2rem] p-3 sm:p-5 lg:p-6 relative overflow-hidden border ${isDark ? "border-slate-700" : "border-slate-200/80"}`}>
                     <div className="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-indigo-400 via-violet-400 to-purple-400" />
                     <CombineAnalyzer />
                   </div>

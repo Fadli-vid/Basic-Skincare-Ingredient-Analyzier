@@ -204,14 +204,14 @@ export default function HistoryPage() {
   }
 
   return (
-    <main className="min-h-screen p-3 sm:p-4 md:p-8 font-sans relative">
+    <main className="min-h-screen p-3 sm:p-4 lg:p-6 font-sans relative">
       {/* Background — sama persis seperti Dashboard */}
       <div className="fixed inset-0 dot-pattern pointer-events-none z-0" />
       <div className="ambient-blob ambient-blob-1" />
       <div className="ambient-blob ambient-blob-2" />
       <div className="ambient-blob ambient-blob-3" />
 
-      <div className="max-w-3xl mx-auto space-y-6 relative z-10">
+      <div className="max-w-7xl mx-auto space-y-6 relative z-10">
 
         {/* Header — glass card seperti Dashboard */}
         <motion.header
@@ -271,7 +271,7 @@ export default function HistoryPage() {
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: -10 }}
               transition={{ duration: 0.25 }}
-              className="grid grid-cols-1 sm:grid-cols-2 gap-4"
+              className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4"
             >
               {displayedHistories.map((h) => (
                 <HistoryCard

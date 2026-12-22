@@ -245,7 +245,19 @@ export default function FirstProfilePage() {
                 </motion.div>
             ))}
 
-            <div className="w-full max-w-lg relative z-10">
+            <div className="w-full max-w-2xl relative z-10">
+
+                {/* Top Back Button */}
+                <div className="mb-4">
+                    <Link
+                        href="/profile"
+                        className="inline-flex items-center gap-2 glass-card px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold text-teal-700 dark:text-teal-300 border border-slate-200/80 dark:border-slate-700/70 hover:border-teal-300 dark:hover:border-teal-600 transition-all shadow-sm btn-press"
+                        title="Kembali ke Halaman Profil"
+                    >
+                        <span className="text-base leading-none">←</span>
+                        <span>Kembali</span>
+                    </Link>
+                </div>
 
                 {/* Header */}
                 <motion.div initial={{ opacity: 0, y: -20 }} animate={{ opacity: 1, y: 0 }} className="text-center mb-8">

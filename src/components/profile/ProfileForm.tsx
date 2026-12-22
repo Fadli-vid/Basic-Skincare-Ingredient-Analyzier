@@ -223,7 +223,7 @@ export default function ProfileForm({ initialData }: ProfileFormProps) {
   ];
 
   return (
-    <div className="relative w-full max-w-2xl mx-auto flex justify-center origin-top mb-12 mt-4 px-4 sm:px-0">
+    <div className="relative w-full max-w-5xl mx-auto flex justify-center origin-top mb-12 mt-2">
       {/* --- DEKORASI BACKGROUND ANIMASI --- */}
       <div className="absolute inset-0 pointer-events-none z-0 overflow-hidden md:overflow-visible flex justify-center">
         <motion.div animate={{ y: [0, -20, 0], rotate: [-5, 5, -5] }} transition={{ duration: 6, repeat: Infinity, ease: "easeInOut" }} className="absolute top-4 -left-8 md:-left-28 text-[80px] md:text-[140px] opacity-[0.12] filter blur-[2px]">🧴</motion.div>
@@ -246,16 +246,22 @@ export default function ProfileForm({ initialData }: ProfileFormProps) {
           </motion.div>
         )}
 
-        {/* 1. Nama Panggilan */}
-        <motion.div variants={itemVariants} className="space-y-3">
-          <label htmlFor="name" className="block text-sm font-bold text-gray-900 dark:text-slate-100">1. Siapa namamu?</label>
-          <input id="name" type="text" required value={formData.name} onChange={(e) => setFormData({ ...formData, name: e.target.value })} className="w-full px-4 py-3 rounded-xl premium-input text-gray-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 font-medium text-sm" />
+        {/* 1. Nama Panggilan & 3. Umur (Grid 2 kolom di desktop) */}
+        <motion.div variants={itemVariants} className="grid grid-cols-1 sm:grid-cols-3 gap-4 sm:gap-5">
+          <div className="space-y-2.5 sm:col-span-2">
+            <label htmlFor="name" className="block text-sm font-bold text-gray-900 dark:text-slate-100">1. Siapa namamu?</label>
+            <input id="name" type="text" required value={formData.name} onChange={(e) => setFormData({ ...formData, name: e.target.value })} className="w-full px-4 py-3 rounded-xl premium-input text-gray-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 font-medium text-sm" />
+          </div>
+          <div className="space-y-2.5">
+            <label htmlFor="age" className="block text-sm font-bold text-gray-900 dark:text-slate-100">2. Berapa umurmu?</label>
+            <input id="age" type="number" required min="10" max="100" value={formData.age} onChange={(e) => setFormData({ ...formData, age: e.target.value })} placeholder="Contoh: 22" className="w-full px-4 py-3 rounded-xl premium-input text-gray-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 font-medium text-sm" />
+          </div>
         </motion.div>
 
         {/* 2. Jenis Kulit */}
         <motion.div variants={itemVariants} className="space-y-3">
           <div className="flex justify-between items-end mb-2">
-            <label className="block text-sm font-bold text-gray-900 dark:text-slate-100">2. Apa jenis kulitmu?</label>
+            <label className="block text-sm font-bold text-gray-900 dark:text-slate-100">3. Apa jenis kulitmu?</label>
             <Link href="/quiz" className="text-xs font-bold text-teal-700 dark:text-teal-300 bg-teal-50 dark:bg-teal-950/50 px-3 py-1.5 rounded-lg border border-teal-200 dark:border-teal-800 hover:bg-teal-100 dark:hover:bg-teal-900/60 hover:shadow-md transition-all flex items-center gap-1 group btn-press">
               <span className="group-hover:animate-bounce">🤔</span> Bingung? Lakukan Tes !!!
             </Link>
@@ -273,12 +279,6 @@ export default function ProfileForm({ initialData }: ProfileFormProps) {
             <input type="checkbox" id="sensitive" checked={isSensitive} onChange={(e) => handleSensitiveToggle(e.target.checked)} className="w-5 h-5 text-amber-600 bg-white dark:bg-slate-800 border-gray-300 dark:border-slate-600 rounded focus:ring-amber-500 cursor-pointer accent-amber-500" />
             <label htmlFor="sensitive" className="text-sm font-bold text-slate-800 dark:text-slate-200 cursor-pointer select-none">Kulit saya rentan Kemerahan / Sensitif 🌡️</label>
           </div>
-        </motion.div>
-
-        {/* 3. Umur */}
-        <motion.div variants={itemVariants} className="space-y-3">
-          <label htmlFor="age" className="block text-sm font-bold text-gray-900 dark:text-slate-100">3. Berapa umurmu?</label>
-          <input id="age" type="number" required min="10" max="100" value={formData.age} onChange={(e) => setFormData({ ...formData, age: e.target.value })} placeholder="Contoh: 22" className="w-full px-4 py-3 rounded-xl premium-input text-gray-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 font-medium text-sm" />
         </motion.div>
 
         {/* Kondisi Khusus: Status Kehamilan / Menyusui (4-Opsi) */}
@@ -326,7 +326,7 @@ export default function ProfileForm({ initialData }: ProfileFormProps) {
           <label className="block text-sm font-bold text-gray-900 dark:text-slate-100">
             Kondisi Klinis Tambahan <span className="font-normal text-slate-400">(Opsional)</span>
           </label>
-          <div className="space-y-2.5">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
             <label
               htmlFor="barrierCondition"
               className={`flex items-start gap-3 p-4 rounded-xl transition-all border-2 cursor-pointer select-none ${
