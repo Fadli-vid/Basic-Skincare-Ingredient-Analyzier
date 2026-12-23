@@ -196,9 +196,9 @@ export default function DashboardClient({ displayName, isGuest = false }: Dashbo
 
         <div className="max-w-7xl mx-auto space-y-6 sm:space-y-8 w-full flex-grow relative z-10">
 
-          {/* Top Header */}
+          {/* Top Header (100% Solid / Opaque) */}
           <header
-            className={`glass-card rounded-3xl p-4 sm:p-6 sticky top-4 z-50 shadow-lg border border-slate-200/50 ${isDark ? 'bg-slate-900/80 border-slate-700/50' : 'bg-white/80'}`}
+            className={`rounded-3xl p-4 sm:p-6 sticky top-4 z-50 shadow-lg border overflow-visible ${isDark ? "bg-slate-900 border-slate-700" : "bg-white border-slate-200"}`}
           >
             {/* Gradient top accent bar */}
             <div className="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-teal-400 via-cyan-400 to-indigo-400 rounded-t-3xl" />

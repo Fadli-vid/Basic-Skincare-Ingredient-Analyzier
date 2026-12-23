@@ -653,10 +653,10 @@ export default function SingleAnalyzer({ points, onPointsChange }: SingleAnalyze
 
       {/* === AREA HASIL (HASIL ANALISIS & REKOMENDASI) === */}
       {result && !isAnalyzing && (
-        <div ref={resultRef} className="animate-in fade-in zoom-in-95 duration-500 scroll-mt-24 pt-2 space-y-6">
+        <div ref={resultRef} className="animate-in fade-in zoom-in-95 duration-500 scroll-mt-40 pt-2 space-y-6">
 
           {/* STICKY QUICK-JUMP NAVIGATION BAR + GLOBAL EXPAND/COLLAPSE */}
-          <div className="sticky top-[5.25rem] sm:top-[6.25rem] z-30 bg-white/90 dark:bg-slate-900/90 backdrop-blur-md border border-slate-200/80 dark:border-slate-700/80 rounded-2xl px-3 py-2.5 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+          <div className="relative lg:sticky lg:top-[8.25rem] z-30 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-2xl px-3 py-2.5 shadow-md flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
             <div className="flex items-center gap-1.5 overflow-x-auto pb-0.5 sm:pb-0 scrollbar-hide" style={{ scrollbarWidth: "none" }}>
               <button
                 type="button"

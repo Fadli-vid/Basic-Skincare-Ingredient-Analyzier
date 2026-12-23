@@ -422,7 +422,7 @@ export default function SingleAnalyzerHasil({
       {/* P1: HERO SCORECARD DENGAN VERDICT RINGKAS & FOOTER PROFIL */}
       <div
         id="section-scorecard"
-        className="scroll-mt-32 bg-white dark:bg-slate-900 p-4 sm:p-6 lg:p-7 rounded-[1.5rem] sm:rounded-[1.75rem] shadow-sm border border-slate-200 dark:border-slate-700 relative"
+        className="scroll-mt-48 bg-white dark:bg-slate-900 p-4 sm:p-6 lg:p-7 rounded-[1.5rem] sm:rounded-[1.75rem] shadow-sm border border-slate-200 dark:border-slate-700 relative"
       >
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 border-b border-slate-100 dark:border-slate-800 pb-4 mb-6">
           <h2 className="text-xs sm:text-sm font-black text-slate-500 dark:text-slate-400 uppercase tracking-widest">

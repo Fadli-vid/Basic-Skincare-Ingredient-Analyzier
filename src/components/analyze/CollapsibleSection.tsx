@@ -106,7 +106,7 @@ export default function CollapsibleSection({
   return (
     <section
       id={id}
-      className={`scroll-mt-32 rounded-[1.5rem] sm:rounded-[1.75rem] border overflow-hidden transition-colors ${st.wrapper} ${className}`}
+      className={`scroll-mt-48 rounded-[1.5rem] sm:rounded-[1.75rem] border overflow-hidden transition-colors ${st.wrapper} ${className}`}
     >
       <button
         type="button"
