@@ -8,7 +8,7 @@ import ProfileForm from "@/components/profile/ProfileForm";
 
 export default async function ProfilePage() {
   const session = await getServerSession(authOptions);
-  
+
   if (!session || !session.user) {
     redirect("/");
   }
@@ -62,10 +62,6 @@ export default async function ProfilePage() {
         </div>
 
         <div className="text-center space-y-2">
-          <div className="inline-flex items-center gap-2 glass-card px-4 py-1.5 rounded-full text-xs font-bold text-teal-600 dark:text-teal-400">
-            <span className="w-1.5 h-1.5 bg-teal-400 rounded-full animate-pulse" />
-            Profil Kulit
-          </div>
           <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight">
             <span className="gradient-text">Lengkapi Profil Kulitmu</span> ✨
           </h1>
@@ -74,7 +70,7 @@ export default async function ProfilePage() {
           </p>
         </div>
       </div>
-      
+
       {/* Sekarang data dikirim langsung dari Database! */}
       <ProfileForm initialData={initialData} />
     </main>

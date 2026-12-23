@@ -66,6 +66,41 @@ function splitSkinType(skinType?: string): { baseSkin: string; isSensitive: bool
   return { baseSkin: current, isSensitive: false };
 }
 
+// DAFTAR FOKUS V3 (Sesuai dengan Dasbor Admin & Scoring Engine)
+const FOCUS_OPTIONS = [
+  { id: "Mencerahkan & Bekas Jerawat", icon: "✨" },
+  { id: "Mengatasi Jerawat & Mengontrol Sebum", icon: "🛡️" },
+  { id: "Mengencangkan & Menyamarkan Garis Halus", icon: "⏳" },
+  { id: "Memperbaiki Skin Barrier & Hidrasi", icon: "🧱" },
+  { id: "Menenangkan Kemerahan (Soothing)", icon: "🌿" },
+  { id: "Eksfoliasi & Mengurangi Tampilan Pori-pori", icon: "🌪️" },
+];
+
+const VALID_FOCUS_IDS = new Set(FOCUS_OPTIONS.map((item) => item.id));
+
+// Normalisasi nama fokus lama -> nama baru V3 agar data profil lama tetap terbaca
+const LEGACY_FOCUS_NAME_MAP: Record<string, string> = {
+  "Merawat Jerawat & Sebum": "Mengatasi Jerawat & Mengontrol Sebum",
+  "Anti-Aging & Garis Halus": "Mengencangkan & Menyamarkan Garis Halus",
+  "Eksfoliasi & Tekstur Pori-pori": "Eksfoliasi & Mengurangi Tampilan Pori-pori",
+  "Eksfoliasi & Mengurangi Penampakan Pori-pori":
+    "Eksfoliasi & Mengurangi Tampilan Pori-pori",
+  "Skin Barrier & Hidrasi": "Memperbaiki Skin Barrier & Hidrasi",
+  "Menenangkan Kemerahan": "Menenangkan Kemerahan (Soothing)",
+  "Mencerahkan & Noda Hitam": "Mencerahkan & Bekas Jerawat",
+};
+
+function parseValidFocuses(raw?: string | null): string[] {
+  if (!raw) return [];
+  const normalized = raw
+    .split(",")
+    .map((item) => item.trim())
+    .filter(Boolean)
+    .map((item) => LEGACY_FOCUS_NAME_MAP[item] || item)
+    .filter((item) => VALID_FOCUS_IDS.has(item));
+  return Array.from(new Set(normalized)).slice(0, 3);
+}
+
 interface ProfileFormProps {
   initialData?: {
     name: string;
@@ -103,9 +138,9 @@ export default function ProfileForm({ initialData }: ProfileFormProps) {
     usingPrescriptionAcneMed: initialData?.usingPrescriptionAcneMed ?? false,
   });
 
-  // STATE BARU V3: Array untuk menyimpan banyak fokus (Maksimal 3)
-  const [selectedFocuses, setSelectedFocuses] = useState<string[]>(
-    initialData?.primaryFocus ? initialData.primaryFocus.split(",") : []
+  // STATE BARU V3: Array fokus valid & ter-normalisasi (Maksimal 3)
+  const [selectedFocuses, setSelectedFocuses] = useState<string[]>(() =>
+    parseValidFocuses(initialData?.primaryFocus)
   );
 
   const initialSkin = splitSkinType(initialData?.skinType);
@@ -212,16 +247,6 @@ export default function ProfileForm({ initialData }: ProfileFormProps) {
     visible: { opacity: 1, y: 0, transition: { duration: 0.4 } }
   };
 
-  // DAFTAR FOKUS V3 (Sesuai dengan Dasbor Admin)
-  const focusOptions = [
-    { id: "Mencerahkan & Bekas Jerawat", icon: "✨" },
-    { id: "Mengatasi Jerawat & Mengontrol Sebum", icon: "🛡️" },
-    { id: "Mengencangkan & Menyamarkan Garis Halus", icon: "⏳" },
-    { id: "Memperbaiki Skin Barrier & Hidrasi", icon: "🧱" },
-    { id: "Menenangkan Kemerahan (Soothing)", icon: "🌿" },
-    { id: "Eksfoliasi & Mengurangi Tampilan Pori-pori", icon: "🌪️" },
-  ];
-
   return (
     <div className="relative w-full max-w-5xl mx-auto flex justify-center origin-top mb-12 mt-2">
       {/* --- DEKORASI BACKGROUND ANIMASI --- */}
@@ -246,13 +271,13 @@ export default function ProfileForm({ initialData }: ProfileFormProps) {
           </motion.div>
         )}
 
-        {/* 1. Nama Panggilan & 3. Umur (Grid 2 kolom di desktop) */}
-        <motion.div variants={itemVariants} className="grid grid-cols-1 sm:grid-cols-3 gap-4 sm:gap-5">
-          <div className="space-y-2.5 sm:col-span-2">
+        {/* 1. Nama Panggilan & 2. Umur (Sejajar 4 kolom dengan grid Jenis Kulit di bawah) */}
+        <motion.div variants={itemVariants} className="grid grid-cols-1 sm:grid-cols-4 gap-3">
+          <div className="space-y-2.5 sm:col-span-3">
             <label htmlFor="name" className="block text-sm font-bold text-gray-900 dark:text-slate-100">1. Siapa namamu?</label>
             <input id="name" type="text" required value={formData.name} onChange={(e) => setFormData({ ...formData, name: e.target.value })} className="w-full px-4 py-3 rounded-xl premium-input text-gray-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 font-medium text-sm" />
           </div>
-          <div className="space-y-2.5">
+          <div className="space-y-2.5 sm:col-span-1">
             <label htmlFor="age" className="block text-sm font-bold text-gray-900 dark:text-slate-100">2. Berapa umurmu?</label>
             <input id="age" type="number" required min="10" max="100" value={formData.age} onChange={(e) => setFormData({ ...formData, age: e.target.value })} placeholder="Contoh: 22" className="w-full px-4 py-3 rounded-xl premium-input text-gray-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 font-medium text-sm" />
           </div>
@@ -410,7 +435,7 @@ export default function ProfileForm({ initialData }: ProfileFormProps) {
           <p className="text-[11px] font-medium text-gray-500 dark:text-slate-400 mb-2">Kamu bisa memilih maksimal 3 fokus untuk menghindari iritasi akibat terlalu banyak bahan aktif.</p>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            {focusOptions.map((item) => {
+            {FOCUS_OPTIONS.map((item) => {
               const isSelected = selectedFocuses.includes(item.id);
               const isDisabled = !isSelected && selectedFocuses.length >= 3;
 
