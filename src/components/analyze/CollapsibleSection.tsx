@@ -99,48 +99,48 @@ export default function CollapsibleSection({
   tone = "neutral",
   children,
   className = "",
-  contentClassName = "p-4 sm:p-6",
+  contentClassName = "p-3 sm:p-6",
 }: CollapsibleSectionProps) {
   const st = TONE_STYLES[tone];
 
   return (
     <section
       id={id}
-      className={`scroll-mt-48 rounded-[1.5rem] sm:rounded-[1.75rem] border overflow-hidden transition-colors ${st.wrapper} ${className}`}
+      className={`scroll-mt-48 rounded-2xl sm:rounded-[1.75rem] border overflow-hidden transition-colors ${st.wrapper} ${className}`}
     >
       <button
         type="button"
         onClick={onToggle}
         aria-expanded={isOpen}
-        className={`w-full text-left px-4 sm:px-6 py-4 sm:py-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 transition-colors select-none cursor-pointer ${st.headerHover}`}
+        className={`w-full text-left px-3 py-3 sm:px-6 sm:py-5 flex flex-row items-start sm:items-center justify-between gap-2.5 sm:gap-3 transition-colors select-none cursor-pointer ${st.headerHover}`}
       >
-        <div className="flex items-start sm:items-center gap-3 min-w-0 flex-1">
+        <div className="flex items-start sm:items-center gap-2.5 sm:gap-3 min-w-0 flex-1">
           {icon && (
             <div
-              className={`w-9 h-9 sm:w-10 sm:h-10 rounded-xl flex items-center justify-center text-base sm:text-lg shrink-0 ${st.iconBox}`}
+              className={`w-8 h-8 sm:w-10 sm:h-10 rounded-xl flex items-center justify-center text-sm sm:text-lg shrink-0 ${st.iconBox}`}
             >
               {icon}
             </div>
           )}
           <div className="min-w-0 flex-1">
             <div className="flex flex-wrap items-center gap-2">
-              <h3 className={`text-sm sm:text-base font-black leading-snug ${st.title}`}>
+              <h3 className={`text-[13px] sm:text-base font-black leading-snug ${st.title}`}>
                 {title}
               </h3>
             </div>
             {subtitle && (
-              <p className="text-[11px] sm:text-xs font-medium text-slate-500 dark:text-slate-400 mt-0.5 leading-snug">
+              <p className="hidden sm:block text-xs font-medium text-slate-500 dark:text-slate-400 mt-0.5 leading-snug">
                 {subtitle}
               </p>
             )}
-            {badges && <div className="flex flex-wrap items-center gap-1.5 mt-2">{badges}</div>}
+            {badges && <div className="flex flex-wrap items-center gap-1 sm:gap-1.5 mt-1.5 sm:mt-2">{badges}</div>}
           </div>
         </div>
 
-        <div className="flex items-center justify-between sm:justify-end gap-2.5 shrink-0 pl-12 sm:pl-0">
+        <div className="flex items-center justify-end gap-2 shrink-0 mt-0.5 sm:mt-0">
           {rightSlot}
-          <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[10px] sm:text-[11px] font-bold bg-white/80 dark:bg-slate-800/80 text-slate-600 dark:text-slate-300 border border-slate-200/80 dark:border-slate-700 shadow-xs">
-            <span>{isOpen ? "Tutup" : "Lihat Detail"}</span>
+          <span className="inline-flex items-center justify-center gap-1.5 w-7 h-7 sm:w-auto sm:h-auto sm:px-2.5 sm:py-1 rounded-lg text-[10px] sm:text-[11px] font-bold bg-white/80 dark:bg-slate-800/80 text-slate-600 dark:text-slate-300 border border-slate-200/80 dark:border-slate-700 shadow-xs">
+            <span className="hidden sm:inline">{isOpen ? "Tutup" : "Lihat Detail"}</span>
             <motion.span
               animate={{ rotate: isOpen ? 180 : 0 }}
               transition={{ duration: 0.22 }}

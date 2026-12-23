@@ -259,7 +259,7 @@ const HalfDonutChart = ({ score, colorClass, label }: { score: number, colorClas
 
   return (
     <div className="flex flex-col items-center w-full">
-      <div className={`relative w-36 h-[72px] sm:w-48 sm:h-24 flex justify-center ${pulseClass}`}>
+      <div className={`relative w-32 h-16 sm:w-48 sm:h-24 flex justify-center ${pulseClass}`}>
         <svg className="w-full h-full absolute top-0" viewBox="0 0 100 50" style={{ overflow: 'visible' }}>
           <path d={`M ${strokeWidth/2} 50 A ${normalizedRadius} ${normalizedRadius} 0 0 1 ${100 - strokeWidth/2} 50`} fill="transparent" stroke="#F1F5F9" strokeWidth={strokeWidth} strokeLinecap="round" className="dark:stroke-slate-700" />
           
@@ -282,10 +282,10 @@ const HalfDonutChart = ({ score, colorClass, label }: { score: number, colorClas
           />
         </svg>
         <div className="absolute bottom-0 flex flex-col items-center">
-          <span className={`text-3xl sm:text-4xl font-black ${colorClass} drop-shadow-sm`}>{animatedScore}%</span>
+          <span className={`text-2xl sm:text-4xl font-black ${colorClass} drop-shadow-sm`}>{animatedScore}%</span>
         </div>
       </div>
-      <span className="text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-widest mt-3 bg-slate-100 dark:bg-slate-800 px-4 py-1.5 rounded-full">
+      <span className="text-[10px] sm:text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-widest mt-2 sm:mt-3 bg-slate-100 dark:bg-slate-800 px-3 sm:px-4 py-1 sm:py-1.5 rounded-full">
         {label}
       </span>
     </div>
@@ -404,7 +404,7 @@ export default function SingleAnalyzerHasil({
   ]);
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-3 sm:space-y-5">
       {/* MODAL DETAIL SITASI DOI/PASAL */}
       <CitationDetailModal
         citation={activeCitation}
@@ -422,9 +422,9 @@ export default function SingleAnalyzerHasil({
       {/* P1: HERO SCORECARD DENGAN VERDICT RINGKAS & FOOTER PROFIL */}
       <div
         id="section-scorecard"
-        className="scroll-mt-48 bg-white dark:bg-slate-900 p-4 sm:p-6 lg:p-7 rounded-[1.5rem] sm:rounded-[1.75rem] shadow-sm border border-slate-200 dark:border-slate-700 relative"
+        className="scroll-mt-48 bg-white dark:bg-slate-900 p-3 sm:p-6 lg:p-7 rounded-2xl sm:rounded-[1.75rem] shadow-sm border border-slate-200 dark:border-slate-700 relative"
       >
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 border-b border-slate-100 dark:border-slate-800 pb-4 mb-6">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-slate-100 dark:border-slate-800 pb-3 sm:pb-4 mb-4 sm:mb-6">
           <h2 className="text-xs sm:text-sm font-black text-slate-500 dark:text-slate-400 uppercase tracking-widest">
             Laporan Evaluasi Produk
           </h2>
@@ -436,7 +436,7 @@ export default function SingleAnalyzerHasil({
           </span>
         </div>
         
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-6 lg:gap-8 divide-y md:divide-y-0 md:divide-x divide-slate-100 dark:divide-slate-800 relative">
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-6 lg:gap-8 divide-y md:divide-y-0 md:divide-x divide-slate-100 dark:divide-slate-800 relative">
           
           {/* IKON PULSE TENGAH */}
           {hasWarning && (
@@ -488,7 +488,7 @@ export default function SingleAnalyzerHasil({
 
         {/* FOOTER PROFIL PENGGUNA TERINTEGRASI (10 PARAMETER AKTIF) */}
         {userProfile ? (
-          <div className="mt-6 pt-4 border-t border-slate-100 dark:border-slate-800 flex flex-wrap items-center justify-center gap-2 text-xs animate-in slide-in-from-bottom-4 duration-500">
+          <div className="mt-4 sm:mt-6 pt-3 sm:pt-4 border-t border-slate-100 dark:border-slate-800 flex flex-wrap items-center justify-center gap-1.5 sm:gap-2 text-[10px] sm:text-xs animate-in slide-in-from-bottom-4 duration-500">
             <span className="text-slate-500 dark:text-slate-400 font-bold text-[11px] uppercase tracking-widest mr-1">Profil Uji:</span>
             <span className="bg-blue-50 dark:bg-blue-900/30 text-blue-700 dark:text-blue-300 border border-blue-200 dark:border-blue-800 px-2.5 py-1 rounded-xl font-bold capitalize shadow-xs">
               {userProfile.skinType}

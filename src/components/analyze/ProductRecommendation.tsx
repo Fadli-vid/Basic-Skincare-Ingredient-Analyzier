@@ -259,7 +259,7 @@ export default function ProductRecommendation({
             {localProducts.length} Produk Katalog Tersedia
           </span>
         }
-        contentClassName="p-4 sm:p-6 lg:p-7"
+        contentClassName="p-3 sm:p-6 lg:p-7"
       >
         {/* Filter Tabs - horizontally scrollable on mobile */}
         <div className="flex gap-2 mb-8 overflow-x-auto pb-2 -mx-2 px-2 scrollbar-hide" style={{ scrollbarWidth: 'none', msOverflowStyle: 'none' }}>

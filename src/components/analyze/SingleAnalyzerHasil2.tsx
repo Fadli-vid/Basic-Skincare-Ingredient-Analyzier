@@ -80,7 +80,7 @@ const IngredientCard = ({
   return (
     <div
       onClick={onClick}
-      className={`p-4 rounded-2xl border ${getStyle()} transition-all hover:-translate-y-0.5 relative ${
+      className={`p-3 sm:p-4 rounded-2xl border ${getStyle()} transition-all hover:-translate-y-0.5 relative ${
         onClick ? "cursor-pointer" : ""
       }`}
     >
@@ -428,7 +428,7 @@ export default function SingleAnalyzerHasil2({
     sortedDetectedIngredients.length + result.engineResult.unknownIngredients.length;
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-3 sm:space-y-5">
       <CitationDetailModal
         citation={activeCitation}
         onClose={() => setActiveCitation(null)}

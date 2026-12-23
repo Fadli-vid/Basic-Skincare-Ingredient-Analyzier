@@ -15,6 +15,7 @@ import CombineAnalyzer from "@/components/analyze/CombineAnalyzer";
 const LoginModal = dynamic(() => import("@/components/LoginModal"), { ssr: false });
 const SubscriptionModal = dynamic(() => import("@/components/subscription/SubscriptionModal"), { ssr: false });
 const BugReportModal = dynamic(() => import("@/components/BugReportModal"), { ssr: false });
+const MobileSidebar = dynamic(() => import("@/components/layout/MobileSidebar"), { ssr: false });
 
 interface Banner {
   id: string;
@@ -56,6 +57,7 @@ export default function DashboardClient({ displayName, isGuest = false }: Dashbo
   const [showSettingsDropdown, setShowSettingsDropdown] = useState(false);
   const [showSubscriptionModal, setShowSubscriptionModal] = useState(false);
   const [showBugReportModal, setShowBugReportModal] = useState(false);
+  const [showMobileSidebar, setShowMobileSidebar] = useState(false);
   const [isFooterExpanded, setIsFooterExpanded] = useState(false);
   
   const settingsContainerRef = useRef<HTMLDivElement>(null);
@@ -184,7 +186,7 @@ export default function DashboardClient({ displayName, isGuest = false }: Dashbo
 
   return (
     <>
-      <main className="min-h-screen w-full overflow-x-clip p-3 sm:p-4 lg:p-6 font-sans flex flex-col relative">
+      <main className="min-h-screen w-full overflow-x-clip p-2 sm:p-4 lg:p-6 font-sans flex flex-col relative">
 
         {/* === DOT PATTERN OVERLAY === */}
         <div className="fixed inset-0 dot-pattern pointer-events-none z-0" />
@@ -194,16 +196,84 @@ export default function DashboardClient({ displayName, isGuest = false }: Dashbo
         <div className="ambient-blob ambient-blob-2" />
         <div className="ambient-blob ambient-blob-3" />
 
-        <div className="max-w-7xl mx-auto space-y-6 sm:space-y-8 w-full flex-grow relative z-10">
+        <div className="max-w-7xl mx-auto space-y-3.5 sm:space-y-8 w-full flex-grow relative z-10">
 
-          {/* Top Header (100% Solid / Opaque) */}
+          {/* Top Header (100% Solid / Opaque — 1-Baris Slim di Mobile) */}
           <header
-            className={`rounded-3xl p-4 sm:p-6 sticky top-4 z-50 shadow-lg border overflow-visible ${isDark ? "bg-slate-900 border-slate-700" : "bg-white border-slate-200"}`}
+            className={`rounded-2xl sm:rounded-3xl px-3 py-2.5 sm:p-6 sticky top-2 sm:top-4 z-50 shadow-md sm:shadow-lg border overflow-visible ${isDark ? "bg-slate-900 border-slate-700" : "bg-white border-slate-200"}`}
           >
             {/* Gradient top accent bar */}
-            <div className="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-teal-400 via-cyan-400 to-indigo-400 rounded-t-3xl" />
+            <div className="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-teal-400 via-cyan-400 to-indigo-400 rounded-t-2xl sm:rounded-t-3xl" />
 
-            <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
+            {/* === MOBILE NAVBAR (1 BARIS SLIM + SIDEBAR KIRI) === */}
+            <div className="flex sm:hidden items-center justify-between gap-2">
+              <div className="flex items-center gap-2 min-w-0 flex-1">
+                <button
+                  type="button"
+                  onClick={() => setShowMobileSidebar(true)}
+                  aria-label="Buka menu navigasi"
+                  className={`w-9 h-9 rounded-xl flex items-center justify-center border shrink-0 transition-colors btn-press ${
+                    isDark
+                      ? "bg-slate-800 border-slate-700 text-teal-400 hover:bg-slate-700"
+                      : "bg-slate-50 border-slate-200 text-teal-700 hover:bg-slate-100"
+                  }`}
+                >
+                  <svg className="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round">
+                    <line x1="4" y1="7" x2="20" y2="7" />
+                    <line x1="4" y1="12" x2="20" y2="12" />
+                    <line x1="4" y1="17" x2="15" y2="17" />
+                  </svg>
+                </button>
+
+                {activeView !== "menu" && (
+                  <button
+                    type="button"
+                    onClick={() => setActiveView("menu")}
+                    aria-label="Kembali ke menu"
+                    className={`w-9 h-9 rounded-xl flex items-center justify-center text-base border shrink-0 transition-colors btn-press ${
+                      isDark
+                        ? "bg-slate-800 border-slate-700 text-teal-400"
+                        : "bg-white border-slate-200 text-teal-600"
+                    }`}
+                  >
+                    ←
+                  </button>
+                )}
+
+                <span className={`text-sm font-black truncate ${textPrimary}`}>
+                  {activeView === "single"
+                    ? "Single Ingredient"
+                    : activeView === "combine"
+                      ? "Combine Skincare"
+                      : isGuest
+                        ? "SkinTech Analyzer"
+                        : `Halo, ${displayName.split(" ")[0]}`}
+                </span>
+              </div>
+
+              {isGuest ? (
+                <button
+                  type="button"
+                  onClick={() => setShowLoginModal(true)}
+                  className="gradient-btn px-3.5 py-2 rounded-xl text-xs font-bold shrink-0 btn-press"
+                >
+                  <span className="relative z-10">Masuk</span>
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => setShowSubscriptionModal(true)}
+                  className="px-2.5 py-1.5 rounded-xl text-xs font-black bg-amber-500/10 border border-amber-500/25 text-amber-500 flex items-center gap-1 shadow-xs shrink-0 btn-press"
+                  title="Info Kredit & Bonus Harian"
+                >
+                  <img src="/wallet.png" alt="Poin" className="w-3.5 h-3.5 object-contain" />
+                  <span>{points !== null ? points : "..."}</span>
+                </button>
+              )}
+            </div>
+
+            {/* === DESKTOP NAVBAR (TIDAK DIUBAH) === */}
+            <div className="hidden sm:flex flex-row justify-between items-center gap-4">
               <div className="flex items-center gap-4">
                 {activeView !== "menu" && (
                   <button
@@ -485,8 +555,8 @@ export default function DashboardClient({ displayName, isGuest = false }: Dashbo
                   transition={{ duration: 0.25, ease: "easeOut" }}
                   className="space-y-4 w-full"
                 >
-                  <div className={`glass-card rounded-[1.75rem] sm:rounded-[2rem] p-3 sm:p-5 lg:p-6 relative overflow-x-clip border ${isDark ? "border-slate-700" : "border-slate-200/80"}`}>
-                    <div className="absolute top-0 left-0 right-0 h-1 rounded-t-[1.75rem] sm:rounded-t-[2rem] bg-gradient-to-r from-teal-400 via-cyan-400 to-indigo-400" />
+                  <div className={`glass-card rounded-2xl sm:rounded-[2rem] p-2 sm:p-5 lg:p-6 relative overflow-x-clip border ${isDark ? "border-slate-700" : "border-slate-200/80"}`}>
+                    <div className="absolute top-0 left-0 right-0 h-1 rounded-t-2xl sm:rounded-t-[2rem] bg-gradient-to-r from-teal-400 via-cyan-400 to-indigo-400" />
                     <SingleAnalyzer points={points} onPointsChange={(newPoints) => setPoints(newPoints)} />
                   </div>
                 </motion.div>
@@ -502,7 +572,7 @@ export default function DashboardClient({ displayName, isGuest = false }: Dashbo
                   transition={{ duration: 0.25, ease: "easeOut" }}
                   className="space-y-4 w-full"
                 >
-                  <div className={`glass-card rounded-[1.75rem] sm:rounded-[2rem] p-3 sm:p-5 lg:p-6 relative overflow-hidden border ${isDark ? "border-slate-700" : "border-slate-200/80"}`}>
+                  <div className={`glass-card rounded-2xl sm:rounded-[2rem] p-2 sm:p-5 lg:p-6 relative overflow-hidden border ${isDark ? "border-slate-700" : "border-slate-200/80"}`}>
                     <div className="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-indigo-400 via-violet-400 to-purple-400" />
                     <CombineAnalyzer />
                   </div>
@@ -586,6 +656,26 @@ export default function DashboardClient({ displayName, isGuest = false }: Dashbo
         currentPoints={points}
         onPurchaseSuccess={(newPoints) => setPoints(newPoints)}
         isDark={isDark}
+      />
+
+      {/* Mobile Left-Slide Sidebar Drawer */}
+      <MobileSidebar
+        isOpen={showMobileSidebar}
+        onClose={() => setShowMobileSidebar(false)}
+        displayName={displayName}
+        isGuest={isGuest}
+        isDark={isDark}
+        points={points}
+        activeView={activeView}
+        onSelectView={(view) => {
+          if (view === "menu") setActiveView("menu");
+          else handleMenuClick(view);
+        }}
+        onToggleTheme={toggleTheme}
+        onOpenCredits={() => setShowSubscriptionModal(true)}
+        onOpenBugReport={() => setShowBugReportModal(true)}
+        onLogin={() => setShowLoginModal(true)}
+        onLogout={() => signOut({ callbackUrl: "/" })}
       />
 
       {/* Bug Report Modal — modal pelaporan bug */}

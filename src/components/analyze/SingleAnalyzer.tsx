@@ -59,6 +59,17 @@ const DEFAULT_EXPANDED_SECTIONS: ExpandedSectionsMap = {
   recommendations: true,
 };
 
+// Opsi A Mobile: hanya P0 (alert ringkas) + P1 (skor) terbuka di awal agar hemat scroll ~70%
+const MOBILE_EXPANDED_SECTIONS: ExpandedSectionsMap = {
+  formulation: false,
+  clinicalInsights: false,
+  highlights: false,
+  aiHybrid: false,
+  detectedIngredients: false,
+  citations: false,
+  recommendations: false,
+};
+
 interface SingleAnalyzerProps {
   points?: number | null;
   onPointsChange?: (newPoints: number) => void;
@@ -211,7 +222,11 @@ export default function SingleAnalyzer({ points, onPointsChange }: SingleAnalyze
     setIsAnalyzing(true);
     setError("");
     setResult(null);
-    setExpandedSections(DEFAULT_EXPANDED_SECTIONS);
+    const isMobileViewport =
+      typeof window !== "undefined" && window.matchMedia("(max-width: 767px)").matches;
+    setExpandedSections(
+      isMobileViewport ? MOBILE_EXPANDED_SECTIONS : DEFAULT_EXPANDED_SECTIONS
+    );
     setRecommendations([]); // Reset rekomendasi lama setiap mulai analisis baru
 
     try {
@@ -416,17 +431,22 @@ export default function SingleAnalyzer({ points, onPointsChange }: SingleAnalyze
   );
 
   return (
-    <div className="w-full max-w-7xl mx-auto space-y-6 pb-4">
+    <div className="w-full max-w-7xl mx-auto space-y-3.5 sm:space-y-6 pb-4">
 
       {/* === KOTAK FORMULIR (TETAP TERBUKA DEFAULT + COLLAPSE MANUAL) === */}
-      <div className="bg-white dark:bg-slate-900 p-4 sm:p-6 lg:p-7 rounded-[1.5rem] sm:rounded-[1.75rem] shadow-sm border border-slate-200 dark:border-slate-700 relative">
-        <div className={`relative z-10 flex flex-col lg:flex-row lg:items-center justify-between gap-3 sm:gap-4 ${isFormCollapsed ? "mb-0 pb-0" : "mb-5 sm:mb-6 border-b border-slate-100 dark:border-slate-800 pb-4 sm:pb-5"}`}>
-          <div className="flex items-center gap-2.5 sm:gap-3.5 min-w-0">
-            <span className="bg-slate-100 dark:bg-slate-800 text-slate-800 dark:text-slate-100 font-black text-sm sm:text-base px-2.5 sm:px-3.5 py-1 sm:py-1.5 rounded-xl border border-slate-200 dark:border-slate-700 shrink-0">01</span>
+      <div className="bg-white dark:bg-slate-900 p-3 sm:p-6 lg:p-7 rounded-2xl sm:rounded-[1.75rem] shadow-sm border border-slate-200 dark:border-slate-700 relative">
+        <div
+          className={`relative z-10 flex gap-2.5 sm:gap-4 ${isFormCollapsed
+              ? "flex-row items-center justify-between mb-0 pb-0"
+              : "flex-col lg:flex-row lg:items-center justify-between mb-4 sm:mb-6 border-b border-slate-100 dark:border-slate-800 pb-3.5 sm:pb-5"
+            }`}
+        >
+          <div className="flex items-center gap-2.5 sm:gap-3.5 min-w-0 flex-1">
+            <span className="bg-slate-100 dark:bg-slate-800 text-slate-800 dark:text-slate-100 font-black text-xs sm:text-base px-2 sm:px-3.5 py-1 sm:py-1.5 rounded-xl border border-slate-200 dark:border-slate-700 shrink-0">01</span>
             <div className="min-w-0">
-              <h2 className="text-base sm:text-lg font-bold text-slate-900 dark:text-slate-100 truncate">Formulir Analisis Klinis</h2>
+              <h2 className="text-sm sm:text-lg font-bold text-slate-900 dark:text-slate-100 truncate">Formulir Analisis Klinis</h2>
               {isFormCollapsed ? (
-                <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5 font-medium truncate">
+                <p className="text-[11px] sm:text-xs text-slate-500 dark:text-slate-400 mt-0.5 font-medium truncate">
                   {productName.trim() || "Produk Tanpa Nama"} · {PRODUCT_TYPE_LABELS[productType] || productType} · {displayIngredientCount} bahan
                 </p>
               ) : (
@@ -555,8 +575,8 @@ export default function SingleAnalyzer({ points, onPointsChange }: SingleAnalyze
                             }}
                             onMouseEnter={() => setActiveProductIdx(idx)}
                             className={`w-full text-left px-3.5 py-2.5 flex items-center gap-3 transition-colors ${idx === activeProductIdx
-                                ? "bg-teal-50/70 dark:bg-teal-950/40"
-                                : "hover:bg-slate-50 dark:hover:bg-slate-800/60"
+                              ? "bg-teal-50/70 dark:bg-teal-950/40"
+                              : "hover:bg-slate-50 dark:hover:bg-slate-800/60"
                               }`}
                           >
                             <div className="w-10 h-10 rounded-xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 overflow-hidden flex shrink-0 items-center justify-center p-0.5">
@@ -653,15 +673,15 @@ export default function SingleAnalyzer({ points, onPointsChange }: SingleAnalyze
 
       {/* === AREA HASIL (HASIL ANALISIS & REKOMENDASI) === */}
       {result && !isAnalyzing && (
-        <div ref={resultRef} className="animate-in fade-in zoom-in-95 duration-500 scroll-mt-40 pt-2 space-y-6">
+        <div ref={resultRef} className="animate-in fade-in zoom-in-95 duration-500 scroll-mt-40 pt-1 sm:pt-2 space-y-3.5 sm:space-y-6">
 
-          {/* STICKY QUICK-JUMP NAVIGATION BAR + GLOBAL EXPAND/COLLAPSE */}
-          <div className="relative lg:sticky lg:top-[8.25rem] z-30 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-2xl px-3 py-2.5 shadow-md flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
-            <div className="flex items-center gap-1.5 overflow-x-auto pb-0.5 sm:pb-0 scrollbar-hide" style={{ scrollbarWidth: "none" }}>
+          {/* QUICK-JUMP NAVIGATION BAR (1 BARIS KOMPAK DI MOBILE + STICKY DI DESKTOP) */}
+          <div className="relative lg:sticky lg:top-[8.25rem] z-30 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-2xl px-2 py-2 sm:px-3 sm:py-2.5 shadow-sm sm:shadow-md flex flex-nowrap items-center justify-between gap-1.5 sm:gap-2.5">
+            <div className="flex items-center gap-1 sm:gap-1.5 overflow-x-auto min-w-0 flex-1 scrollbar-hide" style={{ scrollbarWidth: "none" }}>
               <button
                 type="button"
                 onClick={() => scrollToSection("section-scorecard")}
-                className="shrink-0 px-2.5 py-1.5 rounded-lg text-[11px] font-bold bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 transition-colors"
+                className="shrink-0 px-2 py-1 sm:px-2.5 sm:py-1.5 rounded-lg text-[10px] sm:text-[11px] font-bold bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 transition-colors"
               >
                 📊 Skor
               </button>
@@ -669,7 +689,7 @@ export default function SingleAnalyzer({ points, onPointsChange }: SingleAnalyze
                 <button
                   type="button"
                   onClick={() => scrollToSection("section-formulation", "formulation")}
-                  className="shrink-0 px-2.5 py-1.5 rounded-lg text-[11px] font-bold bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 transition-colors"
+                  className="shrink-0 px-2 py-1 sm:px-2.5 sm:py-1.5 rounded-lg text-[10px] sm:text-[11px] font-bold bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 transition-colors"
                 >
                   🎯 Formulasi
                 </button>
@@ -678,52 +698,52 @@ export default function SingleAnalyzer({ points, onPointsChange }: SingleAnalyze
                 <button
                   type="button"
                   onClick={() => scrollToSection("section-clinical-insights", "clinicalInsights")}
-                  className="shrink-0 px-2.5 py-1.5 rounded-lg text-[11px] font-bold bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 transition-colors"
+                  className="shrink-0 px-2 py-1 sm:px-2.5 sm:py-1.5 rounded-lg text-[10px] sm:text-[11px] font-bold bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 transition-colors"
                 >
-                  🧪 Insight Klinis
+                  🧪 <span className="sm:hidden">Klinis</span><span className="hidden sm:inline">Insight Klinis</span>
                 </button>
               )}
               {hasHighlights && (
                 <button
                   type="button"
                   onClick={() => scrollToSection("section-highlights", "highlights")}
-                  className="shrink-0 px-2.5 py-1.5 rounded-lg text-[11px] font-bold bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 transition-colors"
+                  className="shrink-0 px-2 py-1 sm:px-2.5 sm:py-1.5 rounded-lg text-[10px] sm:text-[11px] font-bold bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 transition-colors"
                 >
-                  ⚖️ Sorotan Bahan
+                  ⚖️ <span className="sm:hidden">Sorotan</span><span className="hidden sm:inline">Sorotan Bahan</span>
                 </button>
               )}
               {result.aiHybridData && (
                 <button
                   type="button"
                   onClick={() => scrollToSection("ai-hybrid-dashboard", "aiHybrid")}
-                  className="shrink-0 px-2.5 py-1.5 rounded-lg text-[11px] font-bold bg-indigo-50 hover:bg-indigo-100 dark:bg-indigo-950/60 dark:hover:bg-indigo-900/60 text-indigo-700 dark:text-indigo-300 border border-indigo-200/70 dark:border-indigo-800/60 transition-colors"
+                  className="shrink-0 px-2 py-1 sm:px-2.5 sm:py-1.5 rounded-lg text-[10px] sm:text-[11px] font-bold bg-indigo-50 hover:bg-indigo-100 dark:bg-indigo-950/60 dark:hover:bg-indigo-900/60 text-indigo-700 dark:text-indigo-300 border border-indigo-200/70 dark:border-indigo-800/60 transition-colors"
                 >
-                  🔬 AI Hybrid
+                  🔬 <span className="sm:hidden">AI</span><span className="hidden sm:inline">AI Hybrid</span>
                 </button>
               )}
               <button
                 type="button"
                 onClick={() => scrollToSection("section-detected-ingredients", "detectedIngredients")}
-                className="shrink-0 px-2.5 py-1.5 rounded-lg text-[11px] font-bold bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 transition-colors"
+                className="shrink-0 px-2 py-1 sm:px-2.5 sm:py-1.5 rounded-lg text-[10px] sm:text-[11px] font-bold bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 transition-colors"
               >
-                📋 Daftar INCI
+                📋 <span className="sm:hidden">INCI</span><span className="hidden sm:inline">Daftar INCI</span>
               </button>
               {result.engineResult.citations && result.engineResult.citations.length > 0 && (
                 <button
                   type="button"
                   onClick={() => scrollToSection("section-citations", "citations")}
-                  className="shrink-0 px-2.5 py-1.5 rounded-lg text-[11px] font-bold bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 transition-colors"
+                  className="shrink-0 px-2 py-1 sm:px-2.5 sm:py-1.5 rounded-lg text-[10px] sm:text-[11px] font-bold bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 transition-colors"
                 >
-                  📚 Rujukan ({result.engineResult.citations.length})
+                  📚 {result.engineResult.citations.length}
                 </button>
               )}
               {recommendations.length > 0 && (
                 <button
                   type="button"
                   onClick={() => scrollToSection("section-recommendations", "recommendations")}
-                  className="shrink-0 px-2.5 py-1.5 rounded-lg text-[11px] font-bold bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 transition-colors"
+                  className="shrink-0 px-2 py-1 sm:px-2.5 sm:py-1.5 rounded-lg text-[10px] sm:text-[11px] font-bold bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 transition-colors"
                 >
-                  🛍️ Rekomendasi
+                  🛍️ <span className="sm:hidden">Produk</span><span className="hidden sm:inline">Rekomendasi</span>
                 </button>
               )}
             </div>
@@ -731,14 +751,17 @@ export default function SingleAnalyzer({ points, onPointsChange }: SingleAnalyze
             <button
               type="button"
               onClick={handleToggleAllSections}
-              className="shrink-0 px-3 py-1.5 rounded-xl text-[11px] font-black bg-teal-50 hover:bg-teal-100 dark:bg-teal-950/50 dark:hover:bg-teal-900/60 text-teal-700 dark:text-teal-300 border border-teal-200/80 dark:border-teal-800/70 transition-colors self-end sm:self-auto"
+              title={allSectionsOpen ? "Ringkas semua bagian" : "Buka semua detail"}
+              aria-label={allSectionsOpen ? "Ringkas semua bagian" : "Buka semua detail"}
+              className="shrink-0 px-2.5 py-1.5 sm:px-3 rounded-xl text-[10px] sm:text-[11px] font-black bg-teal-50 hover:bg-teal-100 dark:bg-teal-950/50 dark:hover:bg-teal-900/60 text-teal-700 dark:text-teal-300 border border-teal-200/80 dark:border-teal-800/70 transition-colors"
             >
-              {allSectionsOpen ? "🔼 Mode Ringkas" : "🔽 Buka Semua Detail"}
+              <span className="sm:hidden">{allSectionsOpen ? "🔼 Ringkas" : "🔽 Semua"}</span>
+              <span className="hidden sm:inline">{allSectionsOpen ? "🔼 Mode Ringkas" : "🔽 Buka Semua Detail"}</span>
             </button>
           </div>
 
           {/* BAGIAN A: Evaluasi Klinis (P0 Critical Banner + P1 Hero Scorecard + P2-P6 Terstruktur) */}
-          <div className="space-y-5">
+          <div className="space-y-3 sm:space-y-5">
             <SingleAnalyzerHasil
               result={result}
               userProfile={userProfile}

@@ -383,6 +383,70 @@ export function isCriticalRegulatoryAlert(alert: RegulatoryAlert): boolean {
   );
 }
 
+function CriticalAlertCard({
+  alert,
+  citationMap,
+  onSelectCitation,
+}: {
+  alert: RegulatoryAlert;
+  citationMap: Record<string, CitationEntry>;
+  onSelectCitation: (citation: CitationEntry) => void;
+}) {
+  const [expanded, setExpanded] = useState(false);
+  const st = ALERT_CATEGORY_STYLE[alert.category];
+  const isLong = alert.message.length > 130;
+
+  return (
+    <div className={`p-3 sm:p-3.5 rounded-xl border ${st.box} space-y-2`}>
+      <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
+        <span>{st.icon}</span>
+        <span className={`text-[10px] font-black px-2 py-0.5 rounded-md ${st.badge}`}>
+          {st.label}
+        </span>
+        <span className="text-xs font-black text-slate-900 dark:text-slate-100 leading-snug">
+          {alert.title}
+        </span>
+      </div>
+      <div>
+        <p
+          className={`text-[11px] sm:text-xs font-medium text-slate-700 dark:text-slate-300 leading-relaxed ${
+            isLong && !expanded ? "line-clamp-3 sm:line-clamp-none" : ""
+          }`}
+        >
+          {alert.message}
+        </p>
+        {isLong && (
+          <button
+            type="button"
+            onClick={() => setExpanded((v) => !v)}
+            className="sm:hidden mt-1 text-[11px] font-bold text-teal-700 dark:text-teal-300 hover:underline"
+          >
+            {expanded ? "Ringkas ▲" : "Baca lengkap ▼"}
+          </button>
+        )}
+      </div>
+      {alert.culprits.length > 0 && (
+        <div className="flex flex-wrap gap-1.5">
+          {alert.culprits.map((c, cIdx) => (
+            <span
+              key={cIdx}
+              className="text-[10px] font-bold capitalize px-2 py-0.5 rounded-md bg-white/80 dark:bg-slate-800 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700"
+            >
+              {c}
+            </span>
+          ))}
+        </div>
+      )}
+      <CitationBadgeList
+        codes={alert.referenceCodes}
+        citationMap={citationMap}
+        onSelectCitation={onSelectCitation}
+        size="xs"
+      />
+    </div>
+  );
+}
+
 /**
  * P0 — Banner Kritis Medis (SpKK Red-Flag) & Larangan/Status Obat BPOM (HARD_GATE).
  * Selalu tampil terbuka di posisi paling atas demi keselamatan pengguna.
@@ -431,7 +495,7 @@ export function CriticalClinicalBanner({
       {/* 1. KOTAK RUJUKAN MEDIS SpKK (RED-FLAG) */}
       {showRedFlag && redFlagReferral && (
         <div
-          className={`p-4 sm:p-5 rounded-2xl border-2 shadow-sm ${
+          className={`p-3 sm:p-5 rounded-2xl border-2 shadow-sm ${
             redFlagReferral.level === "URGENT"
               ? "bg-rose-50/90 dark:bg-rose-950/35 border-rose-300 dark:border-rose-700"
               : "bg-amber-50/90 dark:bg-amber-950/35 border-amber-300 dark:border-amber-700"
@@ -478,57 +542,25 @@ export function CriticalClinicalBanner({
 
       {/* 2. PERINGATAN KRITIS REGULASI BPOM RI (HARD_GATE) */}
       {criticalAlerts.length > 0 && (
-        <div className="bg-white dark:bg-slate-900 p-4 sm:p-5 rounded-2xl shadow-sm border-2 border-rose-200 dark:border-rose-800/70 space-y-3">
-          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-rose-100 dark:border-rose-900/50 pb-2.5">
-            <h3 className="text-sm font-black text-rose-800 dark:text-rose-200 flex items-center gap-2">
+        <div className="bg-white dark:bg-slate-900 p-3 sm:p-5 rounded-2xl shadow-sm border-2 border-rose-200 dark:border-rose-800/70 space-y-2.5 sm:space-y-3">
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-rose-100 dark:border-rose-900/50 pb-2">
+            <h3 className="text-[13px] sm:text-sm font-black text-rose-800 dark:text-rose-200 flex items-center gap-1.5 sm:gap-2">
               <span>🇮🇩</span> Peringatan Kritis Regulasi BPOM RI
             </h3>
-            <span className="text-[10px] font-black px-2.5 py-0.5 rounded-full bg-rose-100 dark:bg-rose-950/60 text-rose-700 dark:text-rose-300 border border-rose-200 dark:border-rose-800">
+            <span className="text-[10px] font-black px-2 py-0.5 rounded-full bg-rose-100 dark:bg-rose-950/60 text-rose-700 dark:text-rose-300 border border-rose-200 dark:border-rose-800">
               {criticalAlerts.length} Wajib Diperhatikan
             </span>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-            {criticalAlerts.map((alert, idx) => {
-              const st = ALERT_CATEGORY_STYLE[alert.category];
-              return (
-                <div
-                  key={`${alert.ruleId}-${idx}`}
-                  className={`p-3.5 rounded-xl border ${st.box} space-y-2`}
-                >
-                  <div className="flex flex-wrap items-center gap-2">
-                    <span>{st.icon}</span>
-                    <span className={`text-[10px] font-black px-2 py-0.5 rounded-md ${st.badge}`}>
-                      {st.label}
-                    </span>
-                    <span className="text-xs font-black text-slate-900 dark:text-slate-100">
-                      {alert.title}
-                    </span>
-                  </div>
-                  <p className="text-xs font-medium text-slate-700 dark:text-slate-300 leading-relaxed">
-                    {alert.message}
-                  </p>
-                  {alert.culprits.length > 0 && (
-                    <div className="flex flex-wrap gap-1.5">
-                      {alert.culprits.map((c, cIdx) => (
-                        <span
-                          key={cIdx}
-                          className="text-[10px] font-bold capitalize px-2 py-0.5 rounded-md bg-white/80 dark:bg-slate-800 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700"
-                        >
-                          {c}
-                        </span>
-                      ))}
-                    </div>
-                  )}
-                  <CitationBadgeList
-                    codes={alert.referenceCodes}
-                    citationMap={citationMap}
-                    onSelectCitation={handleSelectCitation}
-                    size="xs"
-                  />
-                </div>
-              );
-            })}
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-2.5 sm:gap-3">
+            {criticalAlerts.map((alert, idx) => (
+              <CriticalAlertCard
+                key={`${alert.ruleId}-${idx}`}
+                alert={alert}
+                citationMap={citationMap}
+                onSelectCitation={handleSelectCitation}
+              />
+            ))}
           </div>
         </div>
       )}

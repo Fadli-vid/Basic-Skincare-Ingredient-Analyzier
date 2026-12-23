@@ -13,17 +13,22 @@ export default async function SingleAnalyzerPage() {
   }
 
   return (
-    <main className="min-h-screen w-full overflow-x-clip bg-[#F4F4F5] dark:bg-slate-950 p-3 sm:p-4 lg:p-6 font-sans">
-      <div className="max-w-7xl mx-auto space-y-4 sm:space-y-6">
+    <main className="min-h-screen w-full overflow-x-clip bg-[#F4F4F5] dark:bg-slate-950 p-2 sm:p-4 lg:p-6 font-sans">
+      <div className="max-w-7xl mx-auto space-y-3 sm:space-y-6">
         
-        {/* Tombol Kembali & Header */}
-        <div className="flex flex-col space-y-3 sm:space-y-4 mb-4 sm:mb-8">
-          <Link href="/" className="text-sm font-medium text-gray-500 hover:text-black transition-colors w-fit flex items-center gap-2">
-            <span>←</span> Kembali ke Dashboard
+        {/* Tombol Kembali & Header (Kompak 1-Baris di Mobile) */}
+        <div className="flex items-center sm:items-start sm:flex-col gap-2.5 sm:gap-3 mb-2 sm:mb-6">
+          <Link
+            href="/"
+            className="w-9 h-9 sm:w-auto sm:h-auto rounded-xl sm:rounded-none bg-white dark:bg-slate-900 sm:bg-transparent dark:sm:bg-transparent border border-slate-200 dark:border-slate-700 sm:border-0 flex items-center justify-center gap-2 text-sm font-bold text-teal-700 dark:text-teal-300 sm:text-gray-500 sm:hover:text-black dark:sm:hover:text-white transition-colors shrink-0 shadow-xs sm:shadow-none"
+            title="Kembali ke Dashboard"
+          >
+            <span>←</span>
+            <span className="hidden sm:inline">Kembali ke Dashboard</span>
           </Link>
-          <div>
-            <h1 className="text-2xl sm:text-3xl font-extrabold text-gray-900 tracking-tight">Single Ingredient 🔬</h1>
-            <p className="text-gray-500 mt-1 text-sm hidden sm:block">
+          <div className="min-w-0">
+            <h1 className="text-lg sm:text-3xl font-extrabold text-gray-900 dark:text-slate-100 tracking-tight truncate">Single Ingredient 🔬</h1>
+            <p className="text-gray-500 dark:text-slate-400 mt-1 text-sm hidden sm:block">
               Tempelkan komposisi produkmu di bawah ini. AI akan menganalisis kecocokan secara spesifik berdasarkan profil kulitmu.
             </p>
           </div>
