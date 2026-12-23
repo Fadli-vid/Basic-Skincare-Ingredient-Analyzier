@@ -13,7 +13,7 @@ export default async function SingleAnalyzerPage() {
   }
 
   return (
-    <main className="min-h-screen bg-[#F4F4F5] dark:bg-slate-950 p-3 sm:p-4 lg:p-6 font-sans">
+    <main className="min-h-screen w-full overflow-x-clip bg-[#F4F4F5] dark:bg-slate-950 p-3 sm:p-4 lg:p-6 font-sans">
       <div className="max-w-7xl mx-auto space-y-4 sm:space-y-6">
         
         {/* Tombol Kembali & Header */}

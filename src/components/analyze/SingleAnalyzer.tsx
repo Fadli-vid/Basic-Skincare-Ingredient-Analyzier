@@ -416,15 +416,11 @@ export default function SingleAnalyzer({ points, onPointsChange }: SingleAnalyze
   );
 
   return (
-      <div className="w-full space-y-6 pb-4">
+      <div className="w-full max-w-7xl mx-auto space-y-6 pb-4">
         
         {/* === KOTAK FORMULIR (TETAP TERBUKA DEFAULT + COLLAPSE MANUAL) === */}
         <div className="bg-white dark:bg-slate-900 p-4 sm:p-6 lg:p-7 rounded-[1.5rem] sm:rounded-[1.75rem] shadow-sm border border-slate-200 dark:border-slate-700 relative">
-          <div className="absolute inset-0 overflow-hidden rounded-[1.5rem] sm:rounded-[1.75rem] pointer-events-none">
-            <div className="absolute top-0 right-0 w-64 h-64 bg-slate-50 dark:bg-slate-800/40 rounded-full blur-3xl -mr-20 -mt-20"></div>
-          </div>
-
-          <div className={`flex flex-col lg:flex-row lg:items-center justify-between gap-3 sm:gap-4 ${isFormCollapsed ? "mb-0 pb-0" : "mb-5 sm:mb-6 border-b border-slate-100 dark:border-slate-800 pb-4 sm:pb-5"}`}>
+          <div className={`relative z-10 flex flex-col lg:flex-row lg:items-center justify-between gap-3 sm:gap-4 ${isFormCollapsed ? "mb-0 pb-0" : "mb-5 sm:mb-6 border-b border-slate-100 dark:border-slate-800 pb-4 sm:pb-5"}`}>
             <div className="flex items-center gap-2.5 sm:gap-3.5 min-w-0">
               <span className="bg-slate-100 dark:bg-slate-800 text-slate-800 dark:text-slate-100 font-black text-sm sm:text-base px-2.5 sm:px-3.5 py-1 sm:py-1.5 rounded-xl border border-slate-200 dark:border-slate-700 shrink-0">01</span>
               <div className="min-w-0">

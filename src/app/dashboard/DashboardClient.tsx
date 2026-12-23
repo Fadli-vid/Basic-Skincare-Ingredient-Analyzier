@@ -184,7 +184,7 @@ export default function DashboardClient({ displayName, isGuest = false }: Dashbo
 
   return (
     <>
-      <main className="min-h-screen p-3 sm:p-4 lg:p-6 font-sans flex flex-col relative">
+      <main className="min-h-screen w-full overflow-x-clip p-3 sm:p-4 lg:p-6 font-sans flex flex-col relative">
 
         {/* === DOT PATTERN OVERLAY === */}
         <div className="fixed inset-0 dot-pattern pointer-events-none z-0" />
@@ -485,8 +485,8 @@ export default function DashboardClient({ displayName, isGuest = false }: Dashbo
                   transition={{ duration: 0.25, ease: "easeOut" }}
                   className="space-y-4 w-full"
                 >
-                  <div className={`glass-card rounded-[1.75rem] sm:rounded-[2rem] p-3 sm:p-5 lg:p-6 relative overflow-hidden border ${isDark ? "border-slate-700" : "border-slate-200/80"}`}>
-                    <div className="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-teal-400 via-cyan-400 to-indigo-400" />
+                  <div className={`glass-card rounded-[1.75rem] sm:rounded-[2rem] p-3 sm:p-5 lg:p-6 relative overflow-x-clip border ${isDark ? "border-slate-700" : "border-slate-200/80"}`}>
+                    <div className="absolute top-0 left-0 right-0 h-1 rounded-t-[1.75rem] sm:rounded-t-[2rem] bg-gradient-to-r from-teal-400 via-cyan-400 to-indigo-400" />
                     <SingleAnalyzer points={points} onPointsChange={(newPoints) => setPoints(newPoints)} />
                   </div>
                 </motion.div>
