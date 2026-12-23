@@ -3,83 +3,85 @@
 
 import { useEffect, useRef, useCallback } from "react";
 import { signOut, useSession } from "next-auth/react";
-import { usePathname } from "next/navigation"; // use next/navigation for app router
+import { usePathname } from "next/navigation";
 
-const INACTIVITY_TIMEOUT = 15 * 60 * 1000; // 15 menit dalam milidetik
-const SESSION_CHECK_INTERVAL = 2 * 60 * 1000; // Cek validitas session setiap 2 menit
+const SESSION_CHECK_INTERVAL_MS = 15 * 60 * 1000; // Cek validitas sesi tiap 15 menit saat tab aktif
+const VISIBILITY_CHECK_COOLDOWN_MS = 60 * 1000; // Hindari cek berulang saat user cepat bolak-balik tab
 
+/**
+ * Penjaga validitas sesi login:
+ * - Tidak lagi memaksa logout otomatis karena idle 15 menit.
+ * - Sesi mengikuti masa berlaku JWT di server (7 hari).
+ * - Hanya memanggil signOut jika server secara eksplisit mengembalikan HTTP 200
+ *   dengan sesi kosong (mis. user dihapus admin atau token sudah kedaluwarsa),
+ *   BUKAN karena error jaringan / cold start / server sementara tidak merespons.
+ */
 export default function AutoLogout() {
-  const { data: session, status } = useSession();
+  const { status } = useSession();
   const pathname = usePathname();
-  const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const checkIntervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
+  const lastCheckAtRef = useRef<number>(0);
+  const isCheckingRef = useRef<boolean>(false);
+  const isLoggingOutRef = useRef<boolean>(false);
 
   const performLogout = useCallback(() => {
+    if (isLoggingOutRef.current) return;
+    isLoggingOutRef.current = true;
     signOut({ callbackUrl: "/" });
   }, []);
 
-  // Reset timer inactivity setiap kali user melakukan aksi
-  const resetTimer = useCallback(() => {
-    // Abaikan fitur AutoLogout jika sedang berada di halaman admin 
-    // agar proses panjang seperti Deep Research tidak terpotong
-    if (pathname?.startsWith("/admin")) return;
-
-    if (timerRef.current) clearTimeout(timerRef.current);
-    timerRef.current = setTimeout(() => {
-      // User tidak aktif selama 15 menit → paksa logout
-      performLogout();
-    }, INACTIVITY_TIMEOUT);
-  }, [performLogout, pathname]);
-
-  // Cek apakah session masih valid (misal: user dihapus dari DB)
   const checkSessionValidity = useCallback(async () => {
+    if (pathname?.startsWith("/admin")) return;
+    if (isCheckingRef.current || isLoggingOutRef.current) return;
+    if (typeof navigator !== "undefined" && !navigator.onLine) return;
+
+    isCheckingRef.current = true;
+    lastCheckAtRef.current = Date.now();
+
     try {
-      const res = await fetch("/api/auth/session");
+      const res = await fetch("/api/auth/session", { cache: "no-store" });
+      if (!res.ok) return;
+
+      const contentType = res.headers.get("content-type") || "";
+      if (!contentType.includes("application/json")) return;
+
       const data = await res.json();
-      // Jika session kosong / user sudah tidak ada → paksa logout
-      if (!data || !data.user) {
+      // Logout hanya jika server mengonfirmasi sesi valid-kosong (user dihapus / token expired)
+      if (!data || typeof data !== "object" || !data.user) {
         performLogout();
       }
     } catch {
-      // Network error, abaikan
+      // Abaikan error jaringan/offline agar user tidak ter-logout prematur
+    } finally {
+      isCheckingRef.current = false;
     }
-  }, [performLogout]);
+  }, [performLogout, pathname]);
 
   useEffect(() => {
-    // Hanya aktifkan jika user sudah login
-    if (status !== "authenticated") return;
-
-    // Abaikan jika sedang di halaman admin
-    if (pathname?.startsWith("/admin")) {
-      if (timerRef.current) clearTimeout(timerRef.current);
-      if (checkIntervalRef.current) clearInterval(checkIntervalRef.current);
-      return;
+    if (status === "authenticated") {
+      isLoggingOutRef.current = false;
     }
+    if (status !== "authenticated") return;
+    if (pathname?.startsWith("/admin")) return;
 
-    // Daftar event yang menandakan user aktif
-    const activityEvents = ["mousemove", "keydown", "click", "scroll", "touchstart"];
+    const handleVisibilityChange = () => {
+      if (document.visibilityState !== "visible") return;
+      if (Date.now() - lastCheckAtRef.current < VISIBILITY_CHECK_COOLDOWN_MS) return;
+      void checkSessionValidity();
+    };
 
-    // Pasang listener untuk setiap event
-    activityEvents.forEach((event) => {
-      window.addEventListener(event, resetTimer, { passive: true });
-    });
-
-    // Mulai timer pertama kali
-    resetTimer();
-
-    // Cek validitas session secara berkala (handle deleted user)
-    checkIntervalRef.current = setInterval(checkSessionValidity, SESSION_CHECK_INTERVAL);
+    document.addEventListener("visibilitychange", handleVisibilityChange);
+    checkIntervalRef.current = setInterval(() => {
+      if (document.visibilityState === "visible") {
+        void checkSessionValidity();
+      }
+    }, SESSION_CHECK_INTERVAL_MS);
 
     return () => {
-      // Bersihkan semua listener dan timer saat unmount
-      activityEvents.forEach((event) => {
-        window.removeEventListener(event, resetTimer);
-      });
-      if (timerRef.current) clearTimeout(timerRef.current);
+      document.removeEventListener("visibilitychange", handleVisibilityChange);
       if (checkIntervalRef.current) clearInterval(checkIntervalRef.current);
     };
-  }, [status, resetTimer, checkSessionValidity, pathname]);
+  }, [status, checkSessionValidity, pathname]);
 
-  // Komponen ini tidak merender UI apapun
   return null;
 }
