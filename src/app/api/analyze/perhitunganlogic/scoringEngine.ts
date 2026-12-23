@@ -3,6 +3,14 @@
 
 import { splitAliases } from "@/lib/splitAliases";
 import { ekstrakDaftarBahan } from "@/lib/pemisahBahan";
+import {
+  buildInciSearchTerms,
+  canonicalizeInci,
+  isGenericAliasDescriptor,
+  stripParentheticals,
+  toCompactInciKey,
+  toStrippedCompactKey,
+} from "@/lib/inciNormalizer";
 import { MasterRuleset } from "@/lib/clinicalRules";
 import type { ClinicalEvidenceBundle } from "@/lib/clinicalEvidence/evidenceLoader";
 import { normalizeInciToken } from "@/lib/clinicalEvidence/ruleTokenMap";
@@ -239,27 +247,76 @@ function getSafetyLabel(score: number): string {
 }
 
 function buildSearchTerms(rawItem: string): string[] {
-  const cleanInput = normalizeInciToken(rawItem);
-  const searchTerms = [cleanInput];
+  return buildInciSearchTerms(rawItem);
+}
 
-  if (cleanInput.includes("(") && cleanInput.includes(")")) {
-    const withoutParens = normalizeInciToken(
-      cleanInput.replace(/\([^)]+\)/g, "")
-    );
-    if (withoutParens && !searchTerms.includes(withoutParens)) {
-      searchTerms.push(withoutParens);
+interface DictionaryLookupIndex {
+  exactNameMap: Map<string, IngredientDb>;
+  strippedNameMap: Map<string, IngredientDb>;
+  compactNameMap: Map<string, IngredientDb>;
+  exactAliasMap: Map<string, IngredientDb>;
+  compactAliasMap: Map<string, IngredientDb>;
+  entries: Array<{ item: IngredientDb; nameNorm: string; aliasNorms: string[] }>;
+}
+
+function buildDictionaryLookupIndex(dictionary: IngredientDb[]): DictionaryLookupIndex {
+  const exactNameMap = new Map<string, IngredientDb>();
+  const strippedNameMap = new Map<string, IngredientDb>();
+  const compactNameMap = new Map<string, IngredientDb>();
+  const exactAliasMap = new Map<string, IngredientDb>();
+  const compactAliasMap = new Map<string, IngredientDb>();
+  const entries: Array<{ item: IngredientDb; nameNorm: string; aliasNorms: string[] }> = [];
+
+  for (const dbItem of dictionary) {
+    const nameNorm = canonicalizeInci(dbItem.name);
+    if (nameNorm && !exactNameMap.has(nameNorm)) {
+      exactNameMap.set(nameNorm, dbItem);
     }
 
-    const inParensMatch = cleanInput.match(/\(([^)]+)\)/);
-    if (inParensMatch && inParensMatch[1]) {
-      const insideParens = normalizeInciToken(inParensMatch[1]);
-      if (insideParens && !searchTerms.includes(insideParens)) {
-        searchTerms.push(insideParens);
+    const nameStripped = stripParentheticals(nameNorm);
+    if (nameStripped && !strippedNameMap.has(nameStripped)) {
+      strippedNameMap.set(nameStripped, dbItem);
+    }
+
+    const nameCompact = toCompactInciKey(nameNorm);
+    if (nameCompact && !compactNameMap.has(nameCompact)) {
+      compactNameMap.set(nameCompact, dbItem);
+    }
+    const nameStrippedCompact = toStrippedCompactKey(nameNorm);
+    if (nameStrippedCompact && !compactNameMap.has(nameStrippedCompact)) {
+      compactNameMap.set(nameStrippedCompact, dbItem);
+    }
+
+    const aliasNorms = dbItem.aliases
+      ? splitAliases(dbItem.aliases).map(canonicalizeInci).filter(Boolean)
+      : [];
+    for (const alias of aliasNorms) {
+      if (!exactAliasMap.has(alias)) {
+        exactAliasMap.set(alias, dbItem);
+      }
+      if (!isGenericAliasDescriptor(alias)) {
+        const aliasCompact = toCompactInciKey(alias);
+        if (aliasCompact && !compactAliasMap.has(aliasCompact)) {
+          compactAliasMap.set(aliasCompact, dbItem);
+        }
+        const aliasStrippedCompact = toStrippedCompactKey(alias);
+        if (aliasStrippedCompact && !compactAliasMap.has(aliasStrippedCompact)) {
+          compactAliasMap.set(aliasStrippedCompact, dbItem);
+        }
       }
     }
+
+    entries.push({ item: dbItem, nameNorm, aliasNorms });
   }
 
-  return searchTerms;
+  return {
+    exactNameMap,
+    strippedNameMap,
+    compactNameMap,
+    exactAliasMap,
+    compactAliasMap,
+    entries,
+  };
 }
 
 export function runScoringEngine(
@@ -272,6 +329,7 @@ export function runScoringEngine(
   // A. IDENTIFIKASI BAHAN (LAPIS 1) — SIMPAN canonicalName & positionIndex (#1..#N)
   // =========================================================================
   const inputList = ekstrakDaftarBahan(product.ingredientsRaw);
+  const dictIndex = buildDictionaryLookupIndex(dictionary);
   const detected: IngredientDb[] = [];
   const unknown: string[] = [];
   const detectedInciNames = new Set<string>();
@@ -284,33 +342,39 @@ export function runScoringEngine(
 
     let matched: IngredientDb | undefined;
 
-    // 1. Pencarian Tepat (Exact Match)
+    // 1. Pencarian Tepat / Kanonik / Variasi Kurung / Compact / Sinonim Slash Aman (O(1))
     for (const term of searchTerms) {
-      matched = dictionary.find((dbItem) => {
-        if (term === normalizeInciToken(dbItem.name)) return true;
-        if (dbItem.aliases) {
-          const aliasList = splitAliases(dbItem.aliases).map(normalizeInciToken);
-          return aliasList.includes(term);
-        }
-        return false;
-      });
+      matched =
+        dictIndex.exactNameMap.get(term) ??
+        dictIndex.strippedNameMap.get(term);
       if (matched) break;
+
+      const compactTerm = toCompactInciKey(term);
+      if (compactTerm) {
+        matched = dictIndex.compactNameMap.get(compactTerm);
+        if (matched) break;
+      }
+
+      matched = dictIndex.exactAliasMap.get(term);
+      if (matched) break;
+
+      if (compactTerm && !isGenericAliasDescriptor(term)) {
+        matched = dictIndex.compactAliasMap.get(compactTerm);
+        if (matched) break;
+      }
     }
 
     // 2. Pencarian Samar (Fuzzy Match) jika exact match gagal
     if (!matched) {
       for (const term of searchTerms) {
-        matched = dictionary.find((dbItem) => {
-          if (isFuzzyMatch(term, dbItem.name)) return true;
-          if (dbItem.aliases) {
-            const aliasList = splitAliases(dbItem.aliases).map((a) =>
-              a.toLowerCase()
-            );
-            return aliasList.some((alias) => isFuzzyMatch(term, alias));
-          }
-          return false;
+        const hit = dictIndex.entries.find(({ nameNorm, aliasNorms }) => {
+          if (isFuzzyMatch(term, nameNorm)) return true;
+          return aliasNorms.some((alias) => isFuzzyMatch(term, alias));
         });
-        if (matched) break;
+        if (hit) {
+          matched = hit.item;
+          break;
+        }
       }
     }
 

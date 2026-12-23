@@ -5,23 +5,17 @@ import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { motion } from "framer-motion";
-import { splitAliases } from "@/lib/splitAliases";
-
-// FUNGSI NORMALISASI TEKS: Menghapus semua spasi, dash, dan underscore untuk pencocokan yang akurat
-const normalizeString = (str: string) => {
-  if (!str) return "";
-  return str.toLowerCase().replace(/[\s\-_]+/g, "");
-};
+import type { DuplicateConflict, NearMatchWarning } from "@/lib/inciNormalizer";
 
 export default function CreateIngredientPage() {
   const router = useRouter();
   const [isLoading, setIsLoading] = useState(false);
   const [message, setMessage] = useState({ type: "", text: "" });
 
-  // STATE: Menyimpan map nama/alias yang sudah ada ke nama INCI aslinya
-  const [existingNamesMap, setExistingNamesMap] = useState<Record<string, string>>({});
-  const [nameError, setNameError] = useState("");
-  const [aliasError, setAliasError] = useState("");
+  // STATE VALIDASI ANTI-DUPLIKASI LIVE (Debounced server check)
+  const [hardConflicts, setHardConflicts] = useState<DuplicateConflict[]>([]);
+  const [softWarnings, setSoftWarnings] = useState<NearMatchWarning[]>([]);
+  const [isCheckingDup, setIsCheckingDup] = useState(false);
 
   const [blacklistedTypes, setBlacklistedTypes] = useState({
     Normal: false,
@@ -39,27 +33,33 @@ export default function CreateIngredientPage() {
     "Eksfoliasi & Mengurangi Tampilan Pori-pori": false,
   });
 
-  const [formData, setFormData] = useState({
-    name: "",
-    aliases: "",
-    type: "BASIC",
-    functionalCategory: "UMUM",
-    benefits: "",
-    aiContext: "",
-    warnings: "",
-    comedogenicRating: 0,
-    safeForPregnancy: true,
-    safeForSensitive: true,
-    isKeyActive: false,
-    isLowDosePotent: false,
-    isOnePercentMarker: false,
-    strengthLevel: 1,
-    blacklistReason: "",
-    blacklistPenalty: "",
+  const [formData, setFormData] = useState(() => {
+    const initialName =
+      typeof window !== "undefined"
+        ? (new URLSearchParams(window.location.search).get("name") || "").trim()
+        : "";
+    return {
+      name: initialName,
+      aliases: "",
+      type: "BASIC",
+      functionalCategory: "UMUM",
+      benefits: "",
+      aiContext: "",
+      warnings: "",
+      comedogenicRating: 0,
+      safeForPregnancy: true,
+      safeForSensitive: true,
+      isKeyActive: false,
+      isLowDosePotent: false,
+      isOnePercentMarker: false,
+      strengthLevel: 1,
+      blacklistReason: "",
+      blacklistPenalty: "",
+    };
   });
 
   // ========================================================
-  // 1. PENGAMANAN HALAMAN (ROUTE GUARD) & TARIK DATA AWAL
+  // 1. PENGAMANAN HALAMAN (ROUTE GUARD)
   // ========================================================
   useEffect(() => {
     const profileString = sessionStorage.getItem("adminProfile");
@@ -79,88 +79,60 @@ export default function CreateIngredientPage() {
         router.push("/admin/login");
         return;
       }
-
-      fetch("/api/ingredients")
-        .then(res => res.json())
-        .then(data => {
-          let map: Record<string, string> = {};
-
-          data.forEach((item: any) => {
-            const parentName = item.name;
-            // Normalisasi nama utama
-            map[normalizeString(parentName)] = parentName;
-            // Normalisasi setiap alias
-            if (item.aliases) {
-              splitAliases(item.aliases).forEach(cleanAlias => {
-                map[cleanAlias] = parentName;
-              });
-            }
-          });
-
-          setExistingNamesMap(map);
-
-          // AUTO-FILL DARI URL
-          const params = new URLSearchParams(window.location.search);
-          const urlName = params.get("name");
-
-          if (urlName) {
-            const cleanUrlName = urlName.trim();
-            setFormData(prev => ({ ...prev, name: cleanUrlName }));
-
-            const normalizedUrlName = normalizeString(cleanUrlName);
-            if (map[normalizedUrlName]) {
-              setNameError(`⚠️ Bahan ini sudah terdaftar sebagai bagian dari bahan INCI: ${map[normalizedUrlName]}!`);
-            }
-          }
-        })
-        .catch(err => console.error("Gagal memuat daftar nama bahan", err));
-
-    } catch (error) {
+    } catch {
       sessionStorage.clear();
       router.push("/admin/login");
     }
   }, [router]);
 
-  const handleNameChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const val = e.target.value;
-    setFormData({ ...formData, name: val });
+  const trimmedName = formData.name.trim();
+  const trimmedAliases = formData.aliases.trim();
+  const hasDupInput = Boolean(trimmedName || trimmedAliases);
 
-    // Validasi menggunakan string yang dinormalisasi
-    const normalizedVal = normalizeString(val);
-    if (existingNamesMap[normalizedVal]) {
-      setNameError(`⚠️ Nama "${val}" sudah terdaftar sebagai bahan/alias dari INCI: ${existingNamesMap[normalizedVal]}!`);
-    } else {
-      setNameError("");
-    }
+  // DEBOUNCED LIVE CHECK ANTI-DUPLIKASI (Exact, Variasi Kurung, Slash, Compact, Alias, & Near-Match)
+  useEffect(() => {
+    if (!hasDupInput) return;
+
+    const controller = new AbortController();
+    const timer = setTimeout(async () => {
+      setIsCheckingDup(true);
+      try {
+        const res = await fetch("/api/ingredients/check-duplicate", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ name: trimmedName, aliases: trimmedAliases }),
+          signal: controller.signal,
+        });
+        if (res.ok) {
+          const data = await res.json();
+          setHardConflicts(Array.isArray(data.hardConflicts) ? data.hardConflicts : []);
+          setSoftWarnings(Array.isArray(data.softWarnings) ? data.softWarnings : []);
+        }
+      } catch (err: unknown) {
+        if (err instanceof DOMException && err.name === "AbortError") return;
+      } finally {
+        if (!controller.signal.aborted) setIsCheckingDup(false);
+      }
+    }, 350);
+
+    return () => {
+      clearTimeout(timer);
+      controller.abort();
+    };
+  }, [trimmedName, trimmedAliases, hasDupInput]);
+
+  const activeHardConflicts = hasDupInput ? hardConflicts : [];
+  const activeSoftWarnings = hasDupInput ? softWarnings : [];
+  const nameConflicts = activeHardConflicts.filter((c) => c.field === "name");
+  const aliasConflicts = activeHardConflicts.filter((c) => c.field === "alias");
+  const hasHardConflicts = activeHardConflicts.length > 0;
+
+  const handleNameChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    setFormData({ ...formData, name: e.target.value });
   };
 
   const handleAliasesChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const val = e.target.value;
-    setFormData({ ...formData, aliases: val });
-
-    if (!val.trim()) {
-      setAliasError("");
-      return;
-    }
-
-    const rawParts = val.includes(';') ? val.split(';') : val.split(/,(?![^()]*\))/g);
-    const duplicateList = rawParts
-      .map(p => p.trim())
-      .filter(p => {
-        const clean = normalizeString(p.replace(/[\(\)]/g, ''));
-        return clean && existingNamesMap[clean];
-      });
-
-    if (duplicateList.length > 0) {
-      const conflicts = duplicateList.map(p => {
-        const clean = normalizeString(p.replace(/[\(\)]/g, ''));
-        return existingNamesMap[clean];
-      });
-      const uniqueConflicts = Array.from(new Set(conflicts));
-      setAliasError(`⚠️ Alias "${duplicateList.join(", ")}" sudah terpakai oleh bahan INCI: ${uniqueConflicts.join(", ")}`);
-    } else {
-      setAliasError("");
-    }
+    setFormData({ ...formData, aliases: e.target.value });
   };
 
   const handleTypeChange = (e: React.ChangeEvent<HTMLSelectElement>) => {
@@ -209,18 +181,18 @@ export default function CreateIngredientPage() {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
 
-    if (nameError || aliasError) return;
+    if (hasHardConflicts) return;
 
     setIsLoading(true);
     setMessage({ type: "", text: "" });
 
     const blacklistedSkinTypes = Object.entries(blacklistedTypes)
-      .filter(([_, isChecked]) => isChecked)
+      .filter(([, isChecked]) => isChecked)
       .map(([key]) => key)
       .join(",");
 
     const targetFocus = Object.entries(focuses)
-      .filter(([_, isChecked]) => isChecked)
+      .filter(([, isChecked]) => isChecked)
       .map(([key]) => key)
       .join(",");
 
@@ -275,30 +247,6 @@ export default function CreateIngredientPage() {
 
         setMessage({ type: "success", text: "Bahan berhasil ditambahkan ke kamus! ✨" });
 
-        // Hapus laporan otomatis yang cocok dengan nama atau alias bahan yang baru dibuat
-        fetch(`/api/admin/reportbahan`)
-          .then(res => res.json())
-          .then(data => {
-            const unknownReports = data.unknownReports || [];
-
-            // Kumpulkan nama utama dan alias yang sudah dinormalisasi
-            const submittedNames = [normalizeString(formData.name)];
-            if (formData.aliases) {
-              splitAliases(formData.aliases).forEach(cleanAlias => {
-                submittedNames.push(cleanAlias);
-              });
-            }
-
-            // Hapus semua report yang match
-            unknownReports.forEach((r: any) => {
-              if (submittedNames.includes(normalizeString(r.name))) {
-                fetch(`/api/admin/reportbahan?id=${r.id}&type=unknown`, { method: "DELETE" })
-                  .catch(err => console.error("Gagal menghapus laporan otomatis:", err));
-              }
-            });
-          })
-          .catch(err => console.error("Gagal menarik laporan untuk pembersihan otomatis:", err));
-
         setFormData({
           name: "", aliases: "", type: "BASIC", functionalCategory: "UMUM",
           benefits: "", aiContext: "", warnings: "",
@@ -318,8 +266,9 @@ export default function CreateIngredientPage() {
         const data = await res.json();
         throw new Error(data.message || "Gagal menyimpan data.");
       }
-    } catch (error: any) {
-      setMessage({ type: "error", text: error.message });
+    } catch (error: unknown) {
+      const msg = error instanceof Error ? error.message : "Terjadi kesalahan.";
+      setMessage({ type: "error", text: msg });
     } finally {
       setIsLoading(false);
     }
@@ -349,7 +298,12 @@ export default function CreateIngredientPage() {
 
             <div className="grid grid-cols-1 md:grid-cols-4 gap-6">
               <div className="space-y-2 md:col-span-1">
-                <label htmlFor="name" className="text-xs font-bold text-slate-700 dark:text-slate-300 uppercase">Nama (INCI)</label>
+                <div className="flex items-center justify-between">
+                  <label htmlFor="name" className="text-xs font-bold text-slate-700 dark:text-slate-300 uppercase">Nama (INCI)</label>
+                  {isCheckingDup && (
+                    <span className="text-[10px] font-bold text-indigo-500 animate-pulse">Cek duplikasi...</span>
+                  )}
+                </div>
                 <input
                   id="name"
                   required
@@ -357,15 +311,45 @@ export default function CreateIngredientPage() {
                   placeholder="Contoh: Salicylic Acid"
                   value={formData.name}
                   onChange={handleNameChange}
-                  className={`w-full px-4 py-3 rounded-xl outline-none text-sm font-medium focus:ring-2 transition-all ${nameError
+                  className={`w-full px-4 py-3 rounded-xl outline-none text-sm font-medium focus:ring-2 transition-all ${nameConflicts.length > 0
                     ? 'bg-rose-50 dark:bg-rose-950/30 border-2 border-rose-300 dark:border-rose-700 text-rose-900 dark:text-rose-200 focus:ring-rose-500'
-                    : 'bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-600 text-slate-900 dark:text-slate-100 focus:ring-black dark:focus:ring-indigo-500'
+                    : activeSoftWarnings.length > 0
+                      ? 'bg-amber-50/70 dark:bg-amber-950/20 border-2 border-amber-300 dark:border-amber-700 text-slate-900 dark:text-slate-100 focus:ring-amber-500'
+                      : 'bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-600 text-slate-900 dark:text-slate-100 focus:ring-black dark:focus:ring-indigo-500'
                     }`}
                 />
-                {nameError && (
-                  <p className="text-[11px] font-bold text-rose-600 mt-1 animate-pulse">
-                    {nameError}
-                  </p>
+                {nameConflicts.length > 0 && (
+                  <div className="p-2.5 rounded-xl bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-800 space-y-1.5">
+                    {nameConflicts.map((c, idx) => (
+                      <div key={idx} className="text-[11px] font-bold text-rose-700 dark:text-rose-300 leading-snug">
+                        <p>🚫 {c.message}</p>
+                        <Link
+                          href={`/admin/dashboard/edit/${c.existingId}`}
+                          className="inline-block mt-1 text-indigo-700 dark:text-indigo-400 underline hover:text-indigo-900"
+                        >
+                          Edit &amp; tambah alias ke &quot;{c.existingName}&quot; →
+                        </Link>
+                      </div>
+                    ))}
+                  </div>
+                )}
+                {nameConflicts.length === 0 && activeSoftWarnings.length > 0 && (
+                  <div className="p-2.5 rounded-xl bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800 space-y-1">
+                    <p className="text-[10px] font-black uppercase tracking-wider text-amber-700 dark:text-amber-400">
+                      ⚠️ Mirip dengan bahan eksisting (cek dulu):
+                    </p>
+                    {activeSoftWarnings.map((w) => (
+                      <div key={w.existingId} className="text-[11px] font-semibold text-amber-800 dark:text-amber-200 flex flex-wrap items-center justify-between gap-1">
+                        <span className="capitalize">{w.existingName} ({w.reason})</span>
+                        <Link
+                          href={`/admin/dashboard/edit/${w.existingId}`}
+                          className="text-[10px] font-bold text-indigo-700 dark:text-indigo-400 underline"
+                        >
+                          Lihat →
+                        </Link>
+                      </div>
+                    ))}
+                  </div>
                 )}
               </div>
               <div className="space-y-2">
@@ -434,15 +418,28 @@ export default function CreateIngredientPage() {
                   placeholder="Contoh: bha; betahydroxy acid (Pisahkan dengan titik koma ;)"
                   value={formData.aliases}
                   onChange={handleAliasesChange}
-                  className={`w-full px-4 py-3 rounded-xl outline-none text-sm font-medium focus:ring-2 transition-all ${aliasError
-                    ? 'bg-amber-50 dark:bg-amber-950/30 border-2 border-amber-300 dark:border-amber-700 text-amber-900 dark:text-amber-200 focus:ring-amber-500'
+                  className={`w-full px-4 py-3 rounded-xl outline-none text-sm font-medium focus:ring-2 transition-all ${aliasConflicts.length > 0
+                    ? 'bg-rose-50 dark:bg-rose-950/30 border-2 border-rose-300 dark:border-rose-700 text-rose-900 dark:text-rose-200 focus:ring-rose-500'
                     : 'bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-600 text-slate-900 dark:text-slate-100 focus:ring-black dark:focus:ring-indigo-500'
                     }`}
                 />
-                {aliasError && (
-                  <p className="text-[11px] font-bold text-amber-600 mt-1 animate-pulse">
-                    {aliasError}
-                  </p>
+                <p className="text-[10px] text-slate-500 dark:text-slate-400 font-medium">
+                  Pisahkan dengan titik koma (;). Cukup masukkan sinonim/nama dagang spesifik — hindari label fungsi umum seperti &quot;rheology modifier&quot; atau &quot;non-ionic surfactant&quot;.
+                </p>
+                {aliasConflicts.length > 0 && (
+                  <div className="p-2.5 rounded-xl bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-800 space-y-1">
+                    {aliasConflicts.map((c, idx) => (
+                      <p key={idx} className="text-[11px] font-bold text-rose-700 dark:text-rose-300">
+                        🚫 {c.message}{" "}
+                        <Link
+                          href={`/admin/dashboard/edit/${c.existingId}`}
+                          className="underline text-indigo-700 dark:text-indigo-400"
+                        >
+                          Buka →
+                        </Link>
+                      </p>
+                    ))}
+                  </div>
                 )}
               </div>
               <div className={`md:col-span-1 pt-4 ${isToxic ? 'opacity-50 pointer-events-none' : ''}`}>
@@ -561,7 +558,7 @@ export default function CreateIngredientPage() {
 
             <button
               type="submit"
-              disabled={isLoading || nameError !== "" || aliasError !== ""}
+              disabled={isLoading || isCheckingDup || hasHardConflicts}
               className={`w-full py-4 mt-8 font-bold rounded-2xl transition-all active:scale-95 disabled:opacity-50 shadow-md text-lg ${isToxic ? 'bg-rose-600 hover:bg-rose-700 text-white' : 'bg-black hover:bg-slate-800 text-white'}`}
             >
               {isLoading ? "Menyimpan ke Database..." : isToxic ? "Simpan Bahan Berbahaya 🚨" : "Simpan Bahan ke Kamus ✨"}

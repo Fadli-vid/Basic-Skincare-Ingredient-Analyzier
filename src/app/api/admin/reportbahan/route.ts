@@ -2,37 +2,57 @@
 import { NextResponse } from "next/server";
 import { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
-import { splitAliases } from "@/lib/splitAliases";
+import { getIngredientDictionaryLite } from "@/lib/ingredientDictionaryCache";
+import {
+  buildIngredientMatchIndex,
+  matchSingleToken,
+  type IngredientMatchIndex,
+} from "@/lib/ingredientMatcher";
+import {
+  UNKNOWN_MAX_LENGTH,
+  UNKNOWN_MIN_LENGTH,
+  canonicalizeInci,
+  findBestExistingCandidate,
+  type MinimalDictionaryRow,
+} from "@/lib/inciNormalizer";
 
 export const dynamic = "force-dynamic";
 
-function normalizeIngredientKey(str: string): string {
-  return str ? str.toLowerCase().replace(/[\s\-_]+/g, "") : "";
-}
-
-async function buildExistingIngredientIndex(): Promise<{
-  existingSet: Set<string>;
+async function loadDictionaryLookupContext(): Promise<{
+  matchIndex: IngredientMatchIndex;
+  dictRows: MinimalDictionaryRow[];
   aliasMap: Record<string, string>;
 }> {
-  const dictEntries = await prisma.ingredientDictionary.findMany({
-    select: { name: true, aliases: true },
-  });
-
-  const existingSet = new Set<string>();
+  const dictEntries = await getIngredientDictionaryLite();
+  const matchIndex = buildIngredientMatchIndex(dictEntries);
   const aliasMap: Record<string, string> = {};
+  const dictRows: MinimalDictionaryRow[] = [];
 
   for (const item of dictEntries) {
-    existingSet.add(normalizeIngredientKey(item.name));
+    dictRows.push({
+      id: item.id,
+      name: item.name,
+      aliases: item.aliases,
+      type: item.type,
+    });
     if (item.aliases) {
       aliasMap[item.name.toLowerCase()] = item.aliases;
-      for (const cleanAlias of splitAliases(item.aliases)) {
-        existingSet.add(cleanAlias);
-        existingSet.add(normalizeIngredientKey(cleanAlias));
-      }
     }
   }
 
-  return { existingSet, aliasMap };
+  return { matchIndex, dictRows, aliasMap };
+}
+
+function isAlreadyKnownIngredient(
+  rawName: string,
+  matchIndex: IngredientMatchIndex
+): boolean {
+  const clean = canonicalizeInci(rawName);
+  if (!clean) return true;
+  const hit = matchSingleToken(clean, matchIndex);
+  // Hanya anggap "sudah ada di kamus" jika cocok lewat EXACT atau ALIAS
+  // (bukan FUZZY agar typo/varian ejaan tetap tampil di Pusat Tinjauan untuk diverifikasi/dijadikan alias)
+  return Boolean(hit && (hit.matchType === "EXACT" || hit.matchType === "ALIAS"));
 }
 
 function getUnknownOrderBy(sort: string): Prisma.UnknownIngredientOrderByWithRelationInput[] {
@@ -79,11 +99,26 @@ export async function POST(req: Request) {
     // CEK JALUR 2: Laporan Bahan Asing dari Sistem (Otomatis)
     const { name } = body;
 
-    if (!name || name.trim() === "") {
+    if (!name || typeof name !== "string" || name.trim() === "") {
       return NextResponse.json({ message: "Nama bahan tidak valid" }, { status: 400 });
     }
 
-    const cleanName = name.toLowerCase().trim();
+    const cleanName = canonicalizeInci(name);
+    if (cleanName.length < UNKNOWN_MIN_LENGTH || cleanName.length > UNKNOWN_MAX_LENGTH) {
+      return NextResponse.json(
+        { message: "Panjang nama bahan di luar batas pelaporan otomatis", skipped: true },
+        { status: 200 }
+      );
+    }
+
+    // Cek dulu apakah bahan ini sebenarnya sudah dikenali (variasi kurung, slash sinonim, compact)
+    const { matchIndex } = await loadDictionaryLookupContext();
+    if (isAlreadyKnownIngredient(cleanName, matchIndex)) {
+      return NextResponse.json(
+        { message: "Bahan sudah dikenali di kamus", skipped: true },
+        { status: 200 }
+      );
+    }
 
     const reportedIngredient = await prisma.unknownIngredient.upsert({
       where: { name: cleanName },
@@ -155,8 +190,8 @@ export async function GET(req: Request) {
         Math.max(1, Number.parseInt(searchParams.get("limit") || "200", 10) || 200)
       );
 
-      const [{ existingSet }, rawUnknowns] = await Promise.all([
-        buildExistingIngredientIndex(),
+      const [{ matchIndex }, rawUnknowns] = await Promise.all([
+        loadDictionaryLookupContext(),
         prisma.unknownIngredient.findMany({
           where: {
             isReviewed: false,
@@ -169,7 +204,7 @@ export async function GET(req: Request) {
 
       const selectable = rawUnknowns
         .filter((r) => {
-          if (existingSet.has(normalizeIngredientKey(r.name))) return false;
+          if (isAlreadyKnownIngredient(r.name, matchIndex)) return false;
           if (r.analyzedBy && r.analyzedBy !== adminName) return false;
           return true;
         })
@@ -186,8 +221,8 @@ export async function GET(req: Request) {
       Math.max(1, Number.parseInt(searchParams.get("limit") || "10", 10) || 10)
     );
 
-    const [{ existingSet, aliasMap }, rawUnknownKeys, mismatchReports] = await Promise.all([
-      buildExistingIngredientIndex(),
+    const [{ matchIndex, dictRows, aliasMap }, rawUnknownKeys, mismatchReports] = await Promise.all([
+      loadDictionaryLookupContext(),
       prisma.unknownIngredient.findMany({
         where: { isReviewed: false },
         orderBy,
@@ -207,7 +242,7 @@ export async function GET(req: Request) {
     ]);
 
     const activeUnknownKeys = rawUnknownKeys.filter(
-      (r) => !existingSet.has(normalizeIngredientKey(r.name))
+      (r) => !isAlreadyKnownIngredient(r.name, matchIndex)
     );
 
     const matchingUnknownKeys = search
@@ -221,7 +256,7 @@ export async function GET(req: Request) {
       .slice((safePage - 1) * limit, safePage * limit)
       .map((r) => r.id);
 
-    const unknownReports =
+    const rawPageUnknowns =
       pageIds.length === 0
         ? []
         : await prisma.unknownIngredient.findMany({
@@ -235,6 +270,12 @@ export async function GET(req: Request) {
               analyzedBy: true,
             },
           });
+
+    // Hitung saran kandidat bahan eksisting terdekat hanya untuk maks 10 baris di halaman aktif
+    const unknownReports = rawPageUnknowns.map((item) => ({
+      ...item,
+      suggestedMatch: findBestExistingCandidate(item.name, dictRows),
+    }));
 
     const mismatchAliases: Record<string, string> = {};
     const mismatchGroups = new Set<string>();

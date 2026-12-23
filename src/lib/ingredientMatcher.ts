@@ -3,6 +3,16 @@ import type { Prisma } from "@prisma/client";
 import { prisma } from "./prisma";
 import { ekstrakDaftarBahan } from "./pemisahBahan";
 import { splitAliases } from "./splitAliases";
+import {
+  UNKNOWN_MIN_LENGTH,
+  UNKNOWN_MAX_LENGTH,
+  buildInciSearchTerms,
+  canonicalizeInci,
+  isGenericAliasDescriptor,
+  stripParentheticals,
+  toCompactInciKey,
+  toStrippedCompactKey,
+} from "./inciNormalizer";
 
 export const FOCUS_CATEGORIES = [
   "Mencerahkan & Bekas Jerawat",
@@ -33,7 +43,10 @@ interface NormalizedDictEntry {
 
 export interface IngredientMatchIndex {
   exactNameMap: Map<string, IngredientDictEntry>;
+  strippedNameMap: Map<string, IngredientDictEntry>;
+  compactNameMap: Map<string, IngredientDictEntry>;
   exactAliasMap: Map<string, IngredientDictEntry>;
+  compactAliasMap: Map<string, IngredientDictEntry>;
   normalizedEntries: NormalizedDictEntry[];
 }
 
@@ -75,9 +88,6 @@ export interface ProductIngredientSyncSummary {
   unknownNames: string[];
   suggestedFocuses: SuggestedFocusItem[];
 }
-
-const UNKNOWN_MIN_LENGTH = 2;
-const UNKNOWN_MAX_LENGTH = 45;
 
 function levenshtein(a: string, b: string): number {
   const matrix: number[][] = [];
@@ -141,67 +151,96 @@ export function normalizeProductName(name: string): string {
 }
 
 /**
- * Hasilkan variasi pencarian untuk menangani nama dengan tanda kurung.
- * Contoh: "mentha piperita (peppermint) oil" -> ["mentha piperita (peppermint) oil", "mentha piperita oil", "peppermint"]
- */
-function buildSearchTerms(cleanInput: string): string[] {
-  const terms = [cleanInput];
-
-  if (cleanInput.includes("(") && cleanInput.includes(")")) {
-    const withoutParens = cleanInput.replace(/\([^)]+\)/g, "").replace(/\s+/g, " ").trim();
-    if (withoutParens && !terms.includes(withoutParens)) terms.push(withoutParens);
-
-    const inParensMatch = cleanInput.match(/\(([^)]+)\)/);
-    if (inParensMatch?.[1]) {
-      const insideParens = inParensMatch[1].trim();
-      if (insideParens && !terms.includes(insideParens)) terms.push(insideParens);
-    }
-  }
-
-  return terms;
-}
-
-/**
- * Bangun indeks pencarian cepat O(1) untuk exact match nama INCI & alias
- * plus array ter-normalisasi untuk fallback fuzzy match.
+ * Bangun indeks pencarian cepat O(1) untuk exact/canonical/stripped/compact match
+ * nama INCI & alias, plus array ter-normalisasi untuk fallback fuzzy match.
  */
 export function buildIngredientMatchIndex(entries: IngredientDictEntry[]): IngredientMatchIndex {
   const exactNameMap = new Map<string, IngredientDictEntry>();
+  const strippedNameMap = new Map<string, IngredientDictEntry>();
+  const compactNameMap = new Map<string, IngredientDictEntry>();
   const exactAliasMap = new Map<string, IngredientDictEntry>();
+  const compactAliasMap = new Map<string, IngredientDictEntry>();
   const normalizedEntries: NormalizedDictEntry[] = [];
 
   for (const entry of entries) {
-    const nameLower = entry.name.trim().toLowerCase();
-    if (!exactNameMap.has(nameLower)) {
+    const nameLower = canonicalizeInci(entry.name);
+    if (nameLower && !exactNameMap.has(nameLower)) {
       exactNameMap.set(nameLower, entry);
     }
 
-    const aliasesLower = entry.aliases ? splitAliases(entry.aliases) : [];
+    const nameStripped = stripParentheticals(nameLower);
+    if (nameStripped && !strippedNameMap.has(nameStripped)) {
+      strippedNameMap.set(nameStripped, entry);
+    }
+
+    const nameCompact = toCompactInciKey(nameLower);
+    if (nameCompact && !compactNameMap.has(nameCompact)) {
+      compactNameMap.set(nameCompact, entry);
+    }
+    const nameStrippedCompact = toStrippedCompactKey(nameLower);
+    if (nameStrippedCompact && !compactNameMap.has(nameStrippedCompact)) {
+      compactNameMap.set(nameStrippedCompact, entry);
+    }
+
+    const aliasesLower = entry.aliases
+      ? splitAliases(entry.aliases).map(canonicalizeInci).filter(Boolean)
+      : [];
     for (const alias of aliasesLower) {
       if (!exactAliasMap.has(alias)) {
         exactAliasMap.set(alias, entry);
+      }
+      if (!isGenericAliasDescriptor(alias)) {
+        const aliasCompact = toCompactInciKey(alias);
+        if (aliasCompact && !compactAliasMap.has(aliasCompact)) {
+          compactAliasMap.set(aliasCompact, entry);
+        }
+        const aliasStrippedCompact = toStrippedCompactKey(alias);
+        if (aliasStrippedCompact && !compactAliasMap.has(aliasStrippedCompact)) {
+          compactAliasMap.set(aliasStrippedCompact, entry);
+        }
       }
     }
 
     normalizedEntries.push({ entry, nameLower, aliasesLower });
   }
 
-  return { exactNameMap, exactAliasMap, normalizedEntries };
+  return {
+    exactNameMap,
+    strippedNameMap,
+    compactNameMap,
+    exactAliasMap,
+    compactAliasMap,
+    normalizedEntries,
+  };
 }
 
-function matchSingleToken(
+export function matchSingleToken(
   cleanInput: string,
   index: IngredientMatchIndex
 ): { entry: IngredientDictEntry; matchType: MatchType } | null {
-  const searchTerms = buildSearchTerms(cleanInput);
+  const searchTerms = buildInciSearchTerms(cleanInput);
 
-  // 1. Exact match nama INCI / alias (O(1))
+  // 1. Exact / Canonical / Parenthetical-stripped / Compact match nama INCI & alias (O(1))
   for (const term of searchTerms) {
     const byName = index.exactNameMap.get(term);
     if (byName) return { entry: byName, matchType: "EXACT" };
 
+    const byStripped = index.strippedNameMap.get(term);
+    if (byStripped) return { entry: byStripped, matchType: "EXACT" };
+
+    const compactTerm = toCompactInciKey(term);
+    if (compactTerm) {
+      const byCompactName = index.compactNameMap.get(compactTerm);
+      if (byCompactName) return { entry: byCompactName, matchType: "EXACT" };
+    }
+
     const byAlias = index.exactAliasMap.get(term);
     if (byAlias) return { entry: byAlias, matchType: "ALIAS" };
+
+    if (compactTerm && !isGenericAliasDescriptor(term)) {
+      const byCompactAlias = index.compactAliasMap.get(compactTerm);
+      if (byCompactAlias) return { entry: byCompactAlias, matchType: "ALIAS" };
+    }
   }
 
   // 2. Fallback fuzzy match (konsisten dengan scoringEngine.ts)

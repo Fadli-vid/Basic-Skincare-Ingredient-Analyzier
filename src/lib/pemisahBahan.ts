@@ -25,11 +25,10 @@ export function ekstrakDaftarBahan(rawText: string): string[] {
   // [DIHAPUS] Fitur ini dimatikan karena merusak bahan valid bersistem kapital (BeeSwax, PolyQuaternium, dll).
   // Di dunia nyata, 100% komposisi menggunakan tanda baca koma/titik koma.
 
-  // 2.5. NORMALISASI SLASH (Spasi sebelum slash → tanpa spasi)
-  // Banyak kemasan Indonesia menulis "Caprylic/ Capric" dengan spasi setelah slash.
-  // Database menyimpan "Caprylic/Capric" tanpa spasi → mismatch fatal.
-  // Regex: mendeteksi "/ " (slash diikuti spasi) dan mengganti jadi "/" (slash saja)
-  text = text.replace(/\/\s+/g, '/');
+  // 2.5. NORMALISASI SLASH (Spasi sebelum & sesudah slash → tanpa spasi)
+  // Banyak kemasan menulis "Caprylic / Capric" atau "Aqua / Water" dengan spasi di sekitar "/".
+  // Normalisasi ke "/" simetris mencegah mismatch.
+  text = text.replace(/\s*\/\s*/g, '/');
 
   // 3. HAPUS PERSENTASE SECARA AMAN (BUKAN MENGHAPUS SEMUA ANGKA!)
   // Menghapus: "10%", "0.5%", "10 %", "(0.5%)", "(0.02%)", "(0)"

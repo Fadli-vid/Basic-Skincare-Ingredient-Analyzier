@@ -3,6 +3,10 @@ import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { linkIngredientToExistingProducts } from "@/lib/ingredientMatcher";
 import { invalidateIngredientDictionaryCache } from "@/lib/ingredientDictionaryCache";
+import {
+  canonicalizeInci,
+  evaluateIngredientDuplicates,
+} from "@/lib/inciNormalizer";
 
 // ========================================================
 // 1. GET: Mengambil 1 bahan spesifik untuk halaman Edit
@@ -29,12 +33,36 @@ export async function PUT(req: Request, { params }: { params: Promise<{ id: stri
     const resolvedParams = await params; // Buka bungkus promise
     const body = await req.json();
     
+    const cleanName = canonicalizeInci(body.name);
+    if (!cleanName) {
+      return NextResponse.json({ message: "Nama bahan tidak boleh kosong." }, { status: 400 });
+    }
+    const cleanAliasesRaw = body.aliases ? String(body.aliases).toLowerCase().trim() : null;
+
+    // Guard Anti-Duplikasi Server-Side (kecuali baris bahan ini sendiri)
+    const existingRows = await prisma.ingredientDictionary.findMany({
+      select: { id: true, name: true, aliases: true },
+    });
+    const dupCheck = evaluateIngredientDuplicates(
+      { name: cleanName, aliases: cleanAliasesRaw, excludeId: resolvedParams.id },
+      existingRows
+    );
+    if (dupCheck.hardConflicts.length > 0) {
+      return NextResponse.json(
+        {
+          message: dupCheck.hardConflicts[0].message,
+          conflicts: dupCheck.hardConflicts,
+        },
+        { status: 409 }
+      );
+    }
+
     // Proses update ke database dengan Arsitektur V3
     const updatedIngredient = await prisma.ingredientDictionary.update({
       where: { id: resolvedParams.id },
       data: {
-        name: body.name.toLowerCase().trim(),
-        aliases: body.aliases ? body.aliases.toLowerCase().trim() : null,
+        name: cleanName,
+        aliases: cleanAliasesRaw,
         type: body.type,
         functionalCategory: body.functionalCategory || "UMUM",
         benefits: body.benefits,

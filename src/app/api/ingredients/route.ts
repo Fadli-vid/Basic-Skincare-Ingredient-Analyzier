@@ -5,6 +5,15 @@ import { prisma } from "@/lib/prisma";
 import { linkIngredientToExistingProducts } from "@/lib/ingredientMatcher";
 import { invalidateIngredientDictionaryCache } from "@/lib/ingredientDictionaryCache";
 import {
+  canonicalizeInci,
+  evaluateIngredientDuplicates,
+  isGenericAliasDescriptor,
+  stripParentheticals,
+  toCompactInciKey,
+  toStrippedCompactKey,
+} from "@/lib/inciNormalizer";
+import { splitAliases } from "@/lib/splitAliases";
+import {
   isPotentAtLowDose,
   isStrictOnePercentMarker,
 } from "@/lib/clinicalEvidence/inciPositionModel";
@@ -24,19 +33,23 @@ export async function GET(req: Request) {
 
     // Mode autocomplete cepat untuk editor komposisi produk
     if (searchParams.get("autocomplete") === "true") {
-      const q = (searchParams.get("q") || "").trim();
+      const qRaw = (searchParams.get("q") || "").trim();
+      const q = canonicalizeInci(qRaw);
+      const qStripped = stripParentheticals(q);
       const limit = Math.min(15, Math.max(1, Number.parseInt(searchParams.get("limit") || "8", 10) || 8));
 
       if (q.length < 2) {
         return NextResponse.json({ items: [] }, { status: 200 });
       }
 
+      const searchVariants = Array.from(new Set([qRaw, q, qStripped].filter((v) => v.length >= 2)));
+
       const items = await prisma.ingredientDictionary.findMany({
         where: {
-          OR: [
-            { name: { contains: q, mode: "insensitive" } },
-            { aliases: { contains: q, mode: "insensitive" } },
-          ],
+          OR: searchVariants.flatMap((variant) => [
+            { name: { contains: variant, mode: "insensitive" } },
+            { aliases: { contains: variant, mode: "insensitive" } },
+          ]),
         },
         orderBy: [{ isKeyActive: "desc" }, { name: "asc" }],
         take: limit * 2,
@@ -82,10 +95,15 @@ export async function GET(req: Request) {
     const where: Prisma.IngredientDictionaryWhereInput = {};
 
     if (search) {
-      where.OR = [
-        { name: { contains: search, mode: "insensitive" } },
-        { aliases: { contains: search, mode: "insensitive" } },
-      ];
+      const searchCanon = canonicalizeInci(search);
+      const searchStripped = stripParentheticals(searchCanon);
+      const searchVariants = Array.from(
+        new Set([search, searchCanon, searchStripped].filter((v) => v.length > 0))
+      );
+      where.OR = searchVariants.flatMap((variant) => [
+        { name: { contains: variant, mode: "insensitive" } },
+        { aliases: { contains: variant, mode: "insensitive" } },
+      ]);
     }
 
     if (verified === "VERIFIED") {
@@ -190,7 +208,27 @@ export async function POST(req: Request) {
       return NextResponse.json({ message: "Nama bahan tidak boleh kosong." }, { status: 400 });
     }
 
-    const cleanName = name.toLowerCase().trim();
+    const cleanName = canonicalizeInci(name);
+    const cleanAliasesRaw = typeof aliases === "string" ? aliases.toLowerCase().trim() : null;
+
+    // Guard Anti-Duplikasi Server-Side (Exact, Canonical, Variasi Kurung, Compact, & Konflik Alias)
+    const existingRows = await prisma.ingredientDictionary.findMany({
+      select: { id: true, name: true, aliases: true },
+    });
+    const dupCheck = evaluateIngredientDuplicates(
+      { name: cleanName, aliases: cleanAliasesRaw },
+      existingRows
+    );
+    if (dupCheck.hardConflicts.length > 0) {
+      return NextResponse.json(
+        {
+          message: dupCheck.hardConflicts[0].message,
+          conflicts: dupCheck.hardConflicts,
+        },
+        { status: 409 }
+      );
+    }
+
     const resolvedLowDosePotent =
       typeof isLowDosePotent === "boolean"
         ? isLowDosePotent
@@ -204,7 +242,7 @@ export async function POST(req: Request) {
     const newIngredient = await prisma.ingredientDictionary.create({
       data: {
         name: cleanName,
-        aliases: aliases ? aliases.toLowerCase().trim() : null,
+        aliases: cleanAliasesRaw || null,
         type: type || "BASIC",
         functionalCategory: functionalCategory || "UMUM",
         benefits: benefits || "",
@@ -232,6 +270,40 @@ export async function POST(req: Request) {
       linkedProductsCount = await linkIngredientToExistingProducts(newIngredient.id);
     } catch (linkError) {
       console.error("[Auto-Link Bahan Baru] Gagal menautkan ke produk eksisting:", linkError);
+    }
+
+    // Auto-cleanup antrean UnknownIngredient yang cocok dengan bahan baru / aliasnya
+    try {
+      const keysToClean = new Set<string>(
+        [toCompactInciKey(cleanName), toStrippedCompactKey(cleanName)].filter(Boolean)
+      );
+      if (cleanAliasesRaw) {
+        for (const al of splitAliases(cleanAliasesRaw)) {
+          if (isGenericAliasDescriptor(al)) continue;
+          const k1 = toCompactInciKey(al);
+          const k2 = toStrippedCompactKey(al);
+          if (k1) keysToClean.add(k1);
+          if (k2) keysToClean.add(k2);
+        }
+      }
+      const pendingUnknowns = await prisma.unknownIngredient.findMany({
+        where: { isReviewed: false },
+        select: { id: true, name: true },
+      });
+      const idsToDelete = pendingUnknowns
+        .filter(
+          (u) =>
+            keysToClean.has(toCompactInciKey(u.name)) ||
+            keysToClean.has(toStrippedCompactKey(u.name))
+        )
+        .map((u) => u.id);
+      if (idsToDelete.length > 0) {
+        await prisma.unknownIngredient.deleteMany({
+          where: { id: { in: idsToDelete } },
+        });
+      }
+    } catch (cleanErr) {
+      console.error("[Auto-Cleanup UnknownIngredient] Gagal membersihkan antrean:", cleanErr);
     }
 
     // Bersihkan cache kamus bahan (memori) & cache AI-Hybrid karena kamus bahan berubah

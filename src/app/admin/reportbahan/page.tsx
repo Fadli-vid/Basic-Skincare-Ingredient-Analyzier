@@ -13,12 +13,27 @@ const ITEMS_PER_PAGE = 10;
 const SEARCH_DEBOUNCE_MS = 500;
 const POLL_INTERVAL_MS = 5000;
 
+interface SuggestedMatch {
+  id: string;
+  name: string;
+  score: number;
+  reason: string;
+}
+
 interface UnknownReport {
   id: string;
   name: string;
   reportCount: number;
   createdAt: string;
   analyzedBy?: string | null;
+  suggestedMatch?: SuggestedMatch | null;
+}
+
+interface AutocompleteIngredientOption {
+  id: string;
+  name: string;
+  aliases: string | null;
+  type: string;
 }
 
 interface MismatchReport {
@@ -145,6 +160,15 @@ export default function AdminReportBahan() {
   const [settledPendingQueryKey, setSettledPendingQueryKey] = useState("");
   const [previewPendingProduct, setPreviewPendingProduct] =
     useState<PendingProductReport | null>(null);
+
+  // STATE MODAL "JADIKAN ALIAS" (MERGE UNKNOWN KE BAHAN EKSISTING)
+  const [mergeAliasReport, setMergeAliasReport] = useState<UnknownReport | null>(null);
+  const [mergeSearchQuery, setMergeSearchQuery] = useState("");
+  const [mergeSearchResults, setMergeSearchResults] = useState<AutocompleteIngredientOption[]>([]);
+  const [isSearchingMergeTarget, setIsSearchingMergeTarget] = useState(false);
+  const [selectedMergeTarget, setSelectedMergeTarget] = useState<{ id: string; name: string } | null>(null);
+  const [isMergingAlias, setIsMergingAlias] = useState(false);
+  const [mergeFeedback, setMergeFeedback] = useState<{ type: "success" | "error"; text: string } | null>(null);
 
   const [isLoading, setIsLoading] = useState(true);
   const [refreshNonce, setRefreshNonce] = useState(0);
@@ -757,6 +781,105 @@ export default function AdminReportBahan() {
     setPendingPage(1);
   };
 
+  // DEBOUNCE SEARCH TARGET BAHAN INCI UNTUK MODAL "JADIKAN ALIAS"
+  const trimmedMergeQuery = mergeSearchQuery.trim();
+  const canSearchMerge = Boolean(mergeAliasReport) && trimmedMergeQuery.length >= 2;
+
+  useEffect(() => {
+    if (!canSearchMerge) return;
+
+    const controller = new AbortController();
+    const timer = setTimeout(async () => {
+      setIsSearchingMergeTarget(true);
+      try {
+        const res = await fetch(
+          `/api/ingredients?autocomplete=true&q=${encodeURIComponent(trimmedMergeQuery)}&limit=8`,
+          { signal: controller.signal, cache: "no-store" }
+        );
+        if (res.ok) {
+          const data = await res.json();
+          setMergeSearchResults(Array.isArray(data.items) ? data.items : []);
+        }
+      } catch (err: unknown) {
+        if (err instanceof DOMException && err.name === "AbortError") return;
+      } finally {
+        if (!controller.signal.aborted) setIsSearchingMergeTarget(false);
+      }
+    }, 300);
+
+    return () => {
+      clearTimeout(timer);
+      controller.abort();
+    };
+  }, [trimmedMergeQuery, canSearchMerge]);
+
+  const visibleMergeSearchResults = canSearchMerge ? mergeSearchResults : [];
+
+  const openMergeAliasModal = (report: UnknownReport) => {
+    setMergeAliasReport(report);
+    setMergeFeedback(null);
+    setMergeSearchResults([]);
+    if (report.suggestedMatch) {
+      setSelectedMergeTarget({
+        id: report.suggestedMatch.id,
+        name: report.suggestedMatch.name,
+      });
+      setMergeSearchQuery(report.suggestedMatch.name);
+    } else {
+      setSelectedMergeTarget(null);
+      setMergeSearchQuery("");
+    }
+  };
+
+  const closeMergeAliasModal = () => {
+    if (isMergingAlias) return;
+    setMergeAliasReport(null);
+    setSelectedMergeTarget(null);
+    setMergeSearchQuery("");
+    setMergeSearchResults([]);
+    setMergeFeedback(null);
+  };
+
+  const handleConfirmMergeAlias = async () => {
+    if (!mergeAliasReport || !selectedMergeTarget || isMergingAlias) return;
+    setIsMergingAlias(true);
+    setMergeFeedback(null);
+    try {
+      const res = await fetch("/api/admin/reportbahan/merge-alias", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          unknownId: mergeAliasReport.id,
+          targetIngredientId: selectedMergeTarget.id,
+          adminName: authState.adminName,
+          adminRole: authState.adminRole,
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        throw new Error(data.message || "Gagal menggabungkan alias.");
+      }
+
+      setSelectedItems((prev) => {
+        if (!(mergeAliasReport.id in prev)) return prev;
+        const next = { ...prev };
+        delete next[mergeAliasReport.id];
+        return next;
+      });
+      setRefreshNonce((n) => n + 1);
+      setMergeAliasReport(null);
+      setSelectedMergeTarget(null);
+      setMergeSearchQuery("");
+      setMergeSearchResults([]);
+      alert(`✅ ${data.message}`);
+    } catch (err: unknown) {
+      const msg = err instanceof Error ? err.message : "Terjadi kesalahan.";
+      setMergeFeedback({ type: "error", text: msg });
+    } finally {
+      setIsMergingAlias(false);
+    }
+  };
+
   const isSearchPending = searchQuery !== debouncedSearch;
   const startItem =
     unknownPagination.totalItems === 0
@@ -806,6 +929,161 @@ export default function AdminReportBahan() {
 
   return (
     <div className="min-h-screen bg-slate-50 dark:bg-slate-950 p-4 md:p-8 lg:p-12 relative overflow-hidden">
+      {/* POP-UP MODAL JADIKAN ALIAS (MERGE BAHAN ASING KE INCI EKSISTING) */}
+      <AnimatePresence>
+        {mergeAliasReport && (
+          <div
+            className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm"
+            onClick={closeMergeAliasModal}
+          >
+            <motion.div
+              initial={{ opacity: 0, scale: 0.95, y: 10 }}
+              animate={{ opacity: 1, scale: 1, y: 0 }}
+              exit={{ opacity: 0, scale: 0.95, y: 10 }}
+              className="bg-white dark:bg-slate-900 rounded-3xl p-6 md:p-7 max-w-lg w-full shadow-2xl border border-slate-100 dark:border-slate-800 space-y-5"
+              onClick={(e) => e.stopPropagation()}
+            >
+              <div className="flex items-start justify-between gap-4">
+                <div>
+                  <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wider bg-indigo-100 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-800 mb-2">
+                    🔗 Anti-Duplikasi Kamus
+                  </span>
+                  <h3 className="text-lg font-black text-slate-900 dark:text-slate-100">
+                    Jadikan Alias Bahan Eksisting
+                  </h3>
+                  <p className="text-xs font-medium text-slate-500 dark:text-slate-400 mt-1">
+                    Tambahkan <span className="font-bold text-amber-700 dark:text-amber-400">&quot;{mergeAliasReport.name}&quot;</span> sebagai alias dari bahan INCI yang sudah terdaftar.
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={closeMergeAliasModal}
+                  className="w-8 h-8 shrink-0 flex items-center justify-center bg-slate-100 dark:bg-slate-800 text-slate-500 hover:bg-slate-200 dark:hover:bg-slate-700 rounded-full font-bold"
+                >
+                  ✕
+                </button>
+              </div>
+
+              {mergeAliasReport.suggestedMatch && (
+                <div className="p-3.5 rounded-2xl bg-indigo-50/70 dark:bg-indigo-950/40 border border-indigo-200 dark:border-indigo-800 flex items-center justify-between gap-3">
+                  <div>
+                    <p className="text-[10px] font-black uppercase tracking-wider text-indigo-600 dark:text-indigo-400">
+                      💡 Saran Sistem ({mergeAliasReport.suggestedMatch.reason})
+                    </p>
+                    <p className="text-sm font-black text-slate-900 dark:text-slate-100 capitalize mt-0.5">
+                      {mergeAliasReport.suggestedMatch.name}
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setSelectedMergeTarget({
+                        id: mergeAliasReport.suggestedMatch!.id,
+                        name: mergeAliasReport.suggestedMatch!.name,
+                      })
+                    }
+                    className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-colors shrink-0 ${
+                      selectedMergeTarget?.id === mergeAliasReport.suggestedMatch.id
+                        ? "bg-indigo-600 text-white"
+                        : "bg-white dark:bg-slate-900 text-indigo-700 dark:text-indigo-300 border border-indigo-300 dark:border-indigo-700 hover:bg-indigo-100"
+                    }`}
+                  >
+                    {selectedMergeTarget?.id === mergeAliasReport.suggestedMatch.id ? "✓ Dipilih" : "Pilih Saran"}
+                  </button>
+                </div>
+              )}
+
+              <div className="space-y-2">
+                <label className="text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 block">
+                  Cari Bahan INCI Induk di Kamus
+                </label>
+                <div className="relative">
+                  <input
+                    type="text"
+                    placeholder="Ketik minimal 2 huruf nama INCI atau alias..."
+                    value={mergeSearchQuery}
+                    onChange={(e) => setMergeSearchQuery(e.target.value)}
+                    className="w-full pl-9 pr-4 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm font-medium text-slate-900 dark:text-slate-100 outline-none focus:ring-2 focus:ring-indigo-500"
+                  />
+                  <span className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-sm">🔍</span>
+                </div>
+
+                {isSearchingMergeTarget && (
+                  <p className="text-[11px] font-semibold text-indigo-500 animate-pulse">Mencari di kamus...</p>
+                )}
+
+                {visibleMergeSearchResults.length > 0 && (
+                  <div className="max-h-44 overflow-y-auto rounded-xl border border-slate-200 dark:border-slate-700 divide-y divide-slate-100 dark:divide-slate-800 bg-white dark:bg-slate-900">
+                    {visibleMergeSearchResults.map((opt) => {
+                      const isPicked = selectedMergeTarget?.id === opt.id;
+                      return (
+                        <button
+                          key={opt.id}
+                          type="button"
+                          onClick={() => setSelectedMergeTarget({ id: opt.id, name: opt.name })}
+                          className={`w-full text-left px-3.5 py-2.5 text-xs transition-colors flex items-center justify-between gap-2 ${
+                            isPicked
+                              ? "bg-indigo-50 dark:bg-indigo-950/60 text-indigo-900 dark:text-indigo-100 font-bold"
+                              : "hover:bg-slate-50 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200"
+                          }`}
+                        >
+                          <div className="min-w-0">
+                            <p className="font-bold capitalize truncate">{opt.name}</p>
+                            {opt.aliases && (
+                              <p className="text-[10px] text-slate-400 truncate mt-0.5">
+                                Alias: {opt.aliases}
+                              </p>
+                            )}
+                          </div>
+                          <span className="shrink-0 text-[10px] font-black px-2 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-slate-500">
+                            {isPicked ? "✓ Dipilih" : opt.type}
+                          </span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                )}
+              </div>
+
+              {selectedMergeTarget && (
+                <div className="p-3 rounded-xl bg-emerald-50 dark:bg-emerald-950/30 border border-emerald-200 dark:border-emerald-800 text-xs font-semibold text-emerald-800 dark:text-emerald-200">
+                  Target dipilih:{" "}
+                  <span className="font-black capitalize">{selectedMergeTarget.name}</span>
+                  <span className="block text-[11px] font-medium text-emerald-700/80 dark:text-emerald-300/80 mt-0.5">
+                    Antrean ini akan dibersihkan &amp; produk katalog yang mencantumkan &quot;{mergeAliasReport.name}&quot; akan otomatis tertaut.
+                  </span>
+                </div>
+              )}
+
+              {mergeFeedback && (
+                <div className="p-3 rounded-xl bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-800 text-xs font-bold text-rose-700 dark:text-rose-300">
+                  {mergeFeedback.text}
+                </div>
+              )}
+
+              <div className="flex items-center justify-end gap-2.5 pt-2 border-t border-slate-100 dark:border-slate-800">
+                <button
+                  type="button"
+                  onClick={closeMergeAliasModal}
+                  disabled={isMergingAlias}
+                  className="px-4 py-2.5 rounded-xl text-xs font-bold text-slate-600 dark:text-slate-300 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 transition-colors"
+                >
+                  Batal
+                </button>
+                <button
+                  type="button"
+                  onClick={handleConfirmMergeAlias}
+                  disabled={!selectedMergeTarget || isMergingAlias}
+                  className="px-5 py-2.5 rounded-xl text-xs font-bold text-white bg-indigo-600 hover:bg-indigo-700 disabled:opacity-40 disabled:cursor-not-allowed shadow-sm transition-all active:scale-95"
+                >
+                  {isMergingAlias ? "Menggabungkan..." : "🔗 Simpan sebagai Alias"}
+                </button>
+              </div>
+            </motion.div>
+          </div>
+        )}
+      </AnimatePresence>
+
       {/* POP-UP MODAL TINJAUAN KELUHAN */}
       <AnimatePresence>
         {selectedIngredient && (
@@ -1654,6 +1932,23 @@ export default function AdminReportBahan() {
                                       >
                                         {report.name}
                                       </span>
+                                      {report.suggestedMatch && (
+                                        <button
+                                          type="button"
+                                          disabled={!authState.canManageKamus}
+                                          onClick={() => openMergeAliasModal(report)}
+                                          className="mt-1 inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-lg text-[11px] font-bold bg-indigo-50 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-800 hover:bg-indigo-100 dark:hover:bg-indigo-900/60 transition-colors disabled:opacity-60 disabled:cursor-default text-left"
+                                          title="Klik untuk langsung jadikan alias bahan ini"
+                                        >
+                                          <span>💡 Mirip:</span>
+                                          <span className="capitalize underline decoration-dotted">
+                                            {report.suggestedMatch.name}
+                                          </span>
+                                          <span className="text-[10px] opacity-75">
+                                            ({report.suggestedMatch.reason})
+                                          </span>
+                                        </button>
+                                      )}
                                       {report.analyzedBy && (
                                         <span
                                           className={`text-[10px] font-black mt-1 inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md w-fit shadow-sm border ${
@@ -1727,12 +2022,22 @@ export default function AdminReportBahan() {
                                       )}
 
                                       {authState.canManageKamus && (
-                                        <Link
-                                          href={`/admin/dashboard/create?name=${encodeURIComponent(report.name)}`}
-                                          className="bg-black text-white px-4 py-2 rounded-xl text-xs font-bold hover:bg-slate-800 shadow-sm active:scale-95 flex items-center gap-1.5"
-                                        >
-                                          <span>✨</span> Buat
-                                        </Link>
+                                        <>
+                                          <button
+                                            type="button"
+                                            onClick={() => openMergeAliasModal(report)}
+                                            className="bg-indigo-50 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-800 px-3 py-2 rounded-xl text-xs font-bold hover:bg-indigo-100 dark:hover:bg-indigo-900/60 shadow-sm active:scale-95 flex items-center gap-1.5 whitespace-nowrap"
+                                            title="Gabungkan sebagai alias dari bahan INCI yang sudah ada"
+                                          >
+                                            <span>🔗</span> Jadikan Alias
+                                          </button>
+                                          <Link
+                                            href={`/admin/dashboard/create?name=${encodeURIComponent(report.name)}`}
+                                            className="bg-black text-white px-4 py-2 rounded-xl text-xs font-bold hover:bg-slate-800 shadow-sm active:scale-95 flex items-center gap-1.5 whitespace-nowrap"
+                                          >
+                                            <span>✨</span> Buat
+                                          </Link>
+                                        </>
                                       )}
                                     </div>
                                   </td>

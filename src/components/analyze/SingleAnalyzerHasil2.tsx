@@ -5,6 +5,9 @@ import { useState, useEffect, useRef, useMemo } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import CollapsibleSection from "./CollapsibleSection";
 import {
+  UNKNOWN_MAX_LENGTH,
+} from "@/lib/inciNormalizer";
+import {
   CitationBadgeList,
   CitationDetailModal,
   ClinicalInsightsGrid,
@@ -223,7 +226,7 @@ export default function SingleAnalyzerHasil2({
     if (!hasAutoReported.current && result.engineResult.unknownIngredients.length > 0) {
       hasAutoReported.current = true;
       result.engineResult.unknownIngredients.forEach((ingName) => {
-        if (!ingName || ingName.trim() === "" || ingName.length > 45) return;
+        if (!ingName || ingName.trim() === "" || ingName.length > UNKNOWN_MAX_LENGTH) return;
         fetch("/api/admin/reportbahan", {
           method: "POST",
           headers: { "Content-Type": "application/json" },

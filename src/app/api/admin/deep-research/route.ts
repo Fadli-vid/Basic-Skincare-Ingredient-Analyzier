@@ -6,6 +6,12 @@ import { splitAliases } from "@/lib/splitAliases";
 import { linkIngredientToExistingProducts } from "@/lib/ingredientMatcher";
 import { invalidateIngredientDictionaryCache } from "@/lib/ingredientDictionaryCache";
 import {
+  canonicalizeInci,
+  isGenericAliasDescriptor,
+  toCompactInciKey,
+  toStrippedCompactKey,
+} from "@/lib/inciNormalizer";
+import {
   isPotentAtLowDose,
   isStrictOnePercentMarker,
 } from "@/lib/clinicalEvidence/inciPositionModel";
@@ -17,12 +23,9 @@ export const maxDuration = 300; // 5 menit max untuk Vercel/Next.js
 const genAI = new GoogleGenerativeAI(process.env.GEMINI_API_KEY || "");
 
 // ========================================================
-// FUNGSI NORMALISASI (Sama dengan create page)
+// FUNGSI NORMALISASI (Menggunakan Single Source of Truth inciNormalizer)
 // ========================================================
-const normalizeString = (str: string) => {
-  if (!str) return "";
-  return str.toLowerCase().replace(/[\s\-_]+/g, "");
-};
+const normalizeString = (str: string) => toCompactInciKey(str);
 
 // ========================================================
 // DAFTAR FALLBACK MODEL GOOGLE
@@ -646,32 +649,43 @@ export async function POST(req: Request) {
     }
 
     // ========================================================
-    // AMBIL DATA EXISTING UNTUK FILTER DUPLIKASI
+    // AMBIL DATA EXISTING UNTUK FILTER DUPLIKASI (Kanonik + Tanpa Kurung + Alias)
     // ========================================================
     const existingIngredients = await prisma.ingredientDictionary.findMany({
       select: { name: true, aliases: true },
     });
 
-    // Map: normalizedName -> { inciName, type: 'name'|'alias' }
+    // Map: normalizedCompactKey -> { inciName, type: 'name'|'alias' }
     const existingNameMap = new Map<string, { inciName: string; matchType: string }>();
     existingIngredients.forEach((item) => {
-      existingNameMap.set(normalizeString(item.name), { inciName: item.name, matchType: 'name' });
+      const namePayload = { inciName: item.name, matchType: 'name' };
+      const k1 = toCompactInciKey(item.name);
+      const k2 = toStrippedCompactKey(item.name);
+      if (k1) existingNameMap.set(k1, namePayload);
+      if (k2 && !existingNameMap.has(k2)) existingNameMap.set(k2, namePayload);
       if (item.aliases) {
         splitAliases(item.aliases).forEach(cleanAlias => {
-          existingNameMap.set(cleanAlias, { inciName: item.name, matchType: 'alias' });
+          if (isGenericAliasDescriptor(cleanAlias)) return;
+          const ak1 = toCompactInciKey(cleanAlias);
+          const ak2 = toStrippedCompactKey(cleanAlias);
+          const aliasPayload = { inciName: item.name, matchType: 'alias' };
+          if (ak1 && !existingNameMap.has(ak1)) existingNameMap.set(ak1, aliasPayload);
+          if (ak2 && !existingNameMap.has(ak2)) existingNameMap.set(ak2, aliasPayload);
         });
       }
     });
-    let allExistingNames = Array.from(existingNameMap.keys());
-    allExistingNames = Array.from(new Set(allExistingNames));
+
+    const findExistingMatch = (raw: string) =>
+      existingNameMap.get(toCompactInciKey(raw)) ||
+      existingNameMap.get(toStrippedCompactKey(raw));
 
     // Filter bahan yang sudah ada
-    const filteredNames = forceUpdate ? names : names.filter((n: string) => !existingNameMap.has(normalizeString(n)));
+    const filteredNames = forceUpdate ? names : names.filter((n: string) => !findExistingMatch(n));
     // Build detailed skip info
     const skippedDetails = (forceUpdate ? [] : names)
-      .filter((n: string) => existingNameMap.has(normalizeString(n)))
+      .filter((n: string) => Boolean(findExistingMatch(n)))
       .map((n: string) => {
-        const info = existingNameMap.get(normalizeString(n))!;
+        const info = findExistingMatch(n)!;
         return { name: n, existingInci: info.inciName, matchType: info.matchType };
       });
     const skippedNames = skippedDetails.map(s => s.name);
@@ -736,38 +750,52 @@ export async function POST(req: Request) {
               // ========================================================
               // SIMPAN KE DATABASE
               // ========================================================
-              const finalName = (data.name || ingredientName).toLowerCase().trim();
+              const finalName = canonicalizeInci(data.name || ingredientName);
 
               // ========================================================
-              // POST-AI DUPLICATE CHECK (Cek ulang setelah AI merespons)
+              // POST-AI DUPLICATE CHECK (Cek ulang setelah AI merespons — anti-duplikasi kurung/compact/alias)
               // ========================================================
               const freshExisting = await prisma.ingredientDictionary.findMany({
                 select: { id: true, name: true, aliases: true },
               });
               const freshMap = new Map<string, { id: string; inciName: string; matchType: string; currentAliases: string | null }>();
               freshExisting.forEach((item) => {
-                freshMap.set(normalizeString(item.name), { id: item.id, inciName: item.name, matchType: 'name', currentAliases: item.aliases });
+                const payload = { id: item.id, inciName: item.name, matchType: 'name', currentAliases: item.aliases };
+                const nameKey = toCompactInciKey(item.name);
+                const strippedNameKey = toStrippedCompactKey(item.name);
+                if (nameKey) freshMap.set(nameKey, payload);
+                if (strippedNameKey && !freshMap.has(strippedNameKey)) freshMap.set(strippedNameKey, payload);
                 if (item.aliases) {
                   splitAliases(item.aliases).forEach(cleanAlias => {
-                    freshMap.set(cleanAlias, { id: item.id, inciName: item.name, matchType: 'alias', currentAliases: item.aliases });
+                    if (isGenericAliasDescriptor(cleanAlias)) return;
+                    const aliasKey = toCompactInciKey(cleanAlias);
+                    const aliasStrippedKey = toStrippedCompactKey(cleanAlias);
+                    const aliasPayload = { id: item.id, inciName: item.name, matchType: 'alias', currentAliases: item.aliases };
+                    if (aliasKey && !freshMap.has(aliasKey)) freshMap.set(aliasKey, aliasPayload);
+                    if (aliasStrippedKey && !freshMap.has(aliasStrippedKey)) freshMap.set(aliasStrippedKey, aliasPayload);
                   });
                 }
               });
 
-              // Cek finalName
-              const nameConflict = freshMap.get(normalizeString(finalName));
+              // Cek finalName (baik compact maupun tanpa tanda kurung)
+              const nameConflict =
+                freshMap.get(toCompactInciKey(finalName)) ||
+                freshMap.get(toStrippedCompactKey(finalName));
 
-              // Cek setiap alias dari AI
-              const aiAliases: string[] = Array.isArray(data.aliases)
-                ? data.aliases.map((a: string) => a.trim()).filter((a: string) => a.length > 0)
-                : typeof data.aliases === 'string'
-                  ? data.aliases.split(/[;,]/).map((a: string) => a.trim()).filter((a: string) => a.length > 0)
-                  : [];
+              // Cek setiap alias dari AI (saring juga alias generik seperti "rheology modifier")
+              const aiAliases: string[] = (
+                Array.isArray(data.aliases)
+                  ? data.aliases.map((a: string) => String(a).trim()).filter((a: string) => a.length > 0)
+                  : typeof data.aliases === 'string'
+                    ? splitAliases(data.aliases)
+                    : []
+              ).filter((a: string) => !isGenericAliasDescriptor(a));
 
               const aliasConflicts: { alias: string; existingInci: string }[] = [];
               aiAliases.forEach((alias: string) => {
-                const norm = normalizeString(alias);
-                const conflict = freshMap.get(norm);
+                const norm = toCompactInciKey(alias);
+                const strippedNorm = toStrippedCompactKey(alias);
+                const conflict = freshMap.get(norm) || freshMap.get(strippedNorm);
                 if (conflict) {
                   aliasConflicts.push({ alias, existingInci: conflict.inciName });
                 }
@@ -775,15 +803,15 @@ export async function POST(req: Request) {
 
               if (nameConflict) {
                 // AUTO-ADD ALIAS: Tambahkan nama yang dicari sebagai alias baru ke bahan existing
-                const searchedName = ingredientName.toLowerCase().trim();
-                const existingEntry = freshMap.get(normalizeString(nameConflict.inciName));
+                const searchedName = canonicalizeInci(ingredientName);
+                const existingEntry = freshMap.get(toCompactInciKey(nameConflict.inciName));
 
-                if (existingEntry && normalizeString(searchedName) !== normalizeString(nameConflict.inciName)) {
-                  // Cek apakah alias belum ada
+                if (existingEntry && toCompactInciKey(searchedName) !== toCompactInciKey(nameConflict.inciName)) {
+                  // Cek apakah alias belum ada (menggunakan compact key konsisten)
                   const currentAliasesList = existingEntry.currentAliases
-                    ? splitAliases(existingEntry.currentAliases)
+                    ? splitAliases(existingEntry.currentAliases).map(toCompactInciKey)
                     : [];
-                  const alreadyHasAlias = currentAliasesList.includes(normalizeString(searchedName));
+                  const alreadyHasAlias = currentAliasesList.includes(toCompactInciKey(searchedName));
 
                   if (!alreadyHasAlias) {
                     // Tambahkan alias baru
@@ -849,8 +877,9 @@ export async function POST(req: Request) {
 
               // Jika ada alias yang konflik, filter keluar alias yang konflik (tapi tetap simpan bahan)
               const cleanAliases = aiAliases.filter((alias: string) => {
-                const norm = normalizeString(alias);
-                return !freshMap.has(norm);
+                const norm = toCompactInciKey(alias);
+                const strippedNorm = toStrippedCompactKey(alias);
+                return !freshMap.has(norm) && !freshMap.has(strippedNorm);
               });
 
               // ========================================================
@@ -1002,20 +1031,23 @@ export async function POST(req: Request) {
               // ========================================================
               // AUTO-CLEANUP: Hapus laporan yang cocok (nama + alias + nama asli pencarian)
               // ========================================================
-              const namesToMatch = [normalizeString(finalName)];
-              // Tambahkan nama asli yang dicari (bisa beda dari finalName AI)
-              if (normalizeString(ingredientName) !== normalizeString(finalName)) {
-                namesToMatch.push(normalizeString(ingredientName));
+              const namesToMatch = new Set<string>([
+                toCompactInciKey(finalName),
+                toStrippedCompactKey(finalName),
+              ]);
+              if (toCompactInciKey(ingredientName) !== toCompactInciKey(finalName)) {
+                namesToMatch.add(toCompactInciKey(ingredientName));
+                namesToMatch.add(toStrippedCompactKey(ingredientName));
               }
               if (aliasesString) {
                 splitAliases(aliasesString).forEach(cleanAlias => {
-                  if (!namesToMatch.includes(cleanAlias)) {
-                    namesToMatch.push(cleanAlias);
-                  }
+                  if (isGenericAliasDescriptor(cleanAlias)) return;
+                  const ak = toCompactInciKey(cleanAlias);
+                  if (ak) namesToMatch.add(ak);
                 });
               }
 
-              const aliasCount = namesToMatch.length - 1;
+              const aliasCount = cleanAliases.length;
               totalAliasesFound += aliasCount;
 
               // Hapus dari UnknownIngredient
@@ -1025,7 +1057,10 @@ export async function POST(req: Request) {
 
               let cleanedCount = 0;
               for (const report of unknownReports) {
-                if (namesToMatch.includes(normalizeString(report.name))) {
+                if (
+                  namesToMatch.has(toCompactInciKey(report.name)) ||
+                  namesToMatch.has(toStrippedCompactKey(report.name))
+                ) {
                   try {
                     await prisma.unknownIngredient.delete({ where: { id: report.id } });
                     cleanedCount++;

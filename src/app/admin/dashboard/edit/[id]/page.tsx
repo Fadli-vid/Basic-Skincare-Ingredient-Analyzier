@@ -5,13 +5,7 @@ import { useState, useEffect, use } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { motion } from "framer-motion";
-import { splitAliases } from "@/lib/splitAliases";
-
-// FUNGSI NORMALISASI TEKS: Menghapus semua spasi, dash, dan underscore untuk pencocokan yang akurat
-const normalizeString = (str: string) => {
-  if (!str) return "";
-  return str.toLowerCase().replace(/[\s\-_]+/g, "");
-};
+import type { DuplicateConflict, NearMatchWarning } from "@/lib/inciNormalizer";
 
 export default function EditIngredientPage({ params }: { params: Promise<{ id: string }> }) {
   const router = useRouter();
@@ -25,10 +19,10 @@ export default function EditIngredientPage({ params }: { params: Promise<{ id: s
 
   const [isViewer, setIsViewer] = useState(false);
 
-  // STATE VALIDASI NAMA & ALIAS
-  const [existingNamesMap, setExistingNamesMap] = useState<Record<string, string>>({});
-  const [nameError, setNameError] = useState("");
-  const [aliasError, setAliasError] = useState("");
+  // STATE VALIDASI ANTI-DUPLIKASI LIVE (Debounced server check)
+  const [hardConflicts, setHardConflicts] = useState<DuplicateConflict[]>([]);
+  const [softWarnings, setSoftWarnings] = useState<NearMatchWarning[]>([]);
+  const [isCheckingDup, setIsCheckingDup] = useState(false);
 
   const [blacklistedTypes, setBlacklistedTypes] = useState({
     Normal: false,
@@ -65,7 +59,7 @@ export default function EditIngredientPage({ params }: { params: Promise<{ id: s
     isVerified: false, 
   });
 
-  const [initialData, setInitialData] = useState<any>(null);
+  const [initialData, setInitialData] = useState<Record<string, unknown> | null>(null);
 
   // ========================================================
   // 1. PENGAMANAN HALAMAN (ROUTE GUARD) & TARIK DATA
@@ -90,19 +84,14 @@ export default function EditIngredientPage({ params }: { params: Promise<{ id: s
         return;
       }
 
-      setIsViewer(isViewOnly);
-
       const fetchData = async () => {
         try {
-          // Tarik data bahan saat ini DAN seluruh daftar bahan untuk validasi
-          const [singleRes, allRes] = await Promise.all([
-            fetch(`/api/ingredients/${ingredientId}`),
-            fetch("/api/ingredients")
-          ]);
+          // Tarik hanya 1 data bahan saat ini (hemat bandwidth, cek duplikasi dilakukan via API ringan)
+          const singleRes = await fetch(`/api/ingredients/${ingredientId}`);
+          setIsViewer(isViewOnly);
 
-          if (singleRes.ok && allRes.ok) {
+          if (singleRes.ok) {
             const data = await singleRes.json();
-            const allData = await allRes.json();
             
             // 1. Set Data Form
             setInitialData(data);
@@ -149,25 +138,10 @@ export default function EditIngredientPage({ params }: { params: Promise<{ id: s
               });
             }
 
-            // 2. Kumpulkan Semua Nama/Alias untuk Pengecekan Duplikasi (KECUALI bahan ini sendiri)
-            let map: Record<string, string> = {};
-            allData.forEach((item: any) => {
-              if (item.id !== ingredientId) {
-                const parentName = item.name;
-                map[normalizeString(parentName)] = parentName;
-                if (item.aliases) {
-                  splitAliases(item.aliases).forEach(cleanAlias => {
-                    map[cleanAlias] = parentName;
-                  });
-                }
-              }
-            });
-            setExistingNamesMap(map);
-
           } else {
             setMessage({ type: "error", text: "Bahan tidak ditemukan." });
           }
-        } catch (error) {
+        } catch {
           setMessage({ type: "error", text: "Gagal menarik data dari server." });
         } finally {
           setIsFetching(false);
@@ -176,53 +150,64 @@ export default function EditIngredientPage({ params }: { params: Promise<{ id: s
       
       fetchData();
 
-    } catch (error) {
+    } catch {
       sessionStorage.clear();
       router.push("/admin/login");
     }
   }, [ingredientId, router]); 
 
-  // LOGIKA VALIDASI NAMA (INCI) DENGAN NORMALISASI
-  const handleNameChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const val = e.target.value;
-    setFormData({ ...formData, name: val });
+  const trimmedName = formData.name.trim();
+  const trimmedAliases = formData.aliases.trim();
+  const hasDupInput = Boolean(trimmedName || trimmedAliases);
 
-    const normalizedVal = normalizeString(val);
-    if (existingNamesMap[normalizedVal]) {
-      setNameError(`⚠️ Nama "${val}" sudah terdaftar sebagai bahan/alias dari INCI: ${existingNamesMap[normalizedVal]}!`);
-    } else {
-      setNameError("");
-    }
+  // DEBOUNCED LIVE CHECK ANTI-DUPLIKASI (mengecualikan bahan ini sendiri)
+  useEffect(() => {
+    if (isFetching || !hasDupInput) return;
+
+    const controller = new AbortController();
+    const timer = setTimeout(async () => {
+      setIsCheckingDup(true);
+      try {
+        const res = await fetch("/api/ingredients/check-duplicate", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            name: trimmedName,
+            aliases: trimmedAliases,
+            excludeId: ingredientId,
+          }),
+          signal: controller.signal,
+        });
+        if (res.ok) {
+          const data = await res.json();
+          setHardConflicts(Array.isArray(data.hardConflicts) ? data.hardConflicts : []);
+          setSoftWarnings(Array.isArray(data.softWarnings) ? data.softWarnings : []);
+        }
+      } catch (err: unknown) {
+        if (err instanceof DOMException && err.name === "AbortError") return;
+      } finally {
+        if (!controller.signal.aborted) setIsCheckingDup(false);
+      }
+    }, 350);
+
+    return () => {
+      clearTimeout(timer);
+      controller.abort();
+    };
+  }, [trimmedName, trimmedAliases, hasDupInput, ingredientId, isFetching]);
+
+  const activeHardConflicts = hasDupInput ? hardConflicts : [];
+  const activeSoftWarnings = hasDupInput ? softWarnings : [];
+  const nameConflicts = activeHardConflicts.filter((c) => c.field === "name");
+  const aliasConflicts = activeHardConflicts.filter((c) => c.field === "alias");
+  const hasHardConflicts = activeHardConflicts.length > 0;
+
+  const handleNameChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    setFormData({ ...formData, name: e.target.value });
   };
 
-  // LOGIKA VALIDASI ALIAS DENGAN NORMALISASI
   const handleAliasesChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const val = e.target.value;
-    setFormData({ ...formData, aliases: val });
-
-    if (!val.trim()) {
-      setAliasError("");
-      return;
-    }
-
-    const rawParts = val.includes(';') ? val.split(';') : val.split(/,(?![^()]*\))/g);
-    const duplicateList = rawParts
-      .map(p => p.trim())
-      .filter(p => {
-        const clean = normalizeString(p.replace(/[\(\)]/g, ''));
-        return clean && existingNamesMap[clean];
-      });
-
-    if (duplicateList.length > 0) {
-      const conflicts = duplicateList.map(p => {
-        const clean = normalizeString(p.replace(/[\(\)]/g, ''));
-        return existingNamesMap[clean];
-      });
-      const uniqueConflicts = Array.from(new Set(conflicts));
-      setAliasError(`⚠️ Alias "${duplicateList.join(", ")}" sudah terpakai oleh bahan INCI: ${uniqueConflicts.join(", ")}`);
-    } else {
-      setAliasError("");
-    }
+    setFormData({ ...formData, aliases: e.target.value });
   };
 
   const handleTypeChange = (e: React.ChangeEvent<HTMLSelectElement>) => {
@@ -273,18 +258,18 @@ export default function EditIngredientPage({ params }: { params: Promise<{ id: s
       return;
     }
 
-    if (nameError || aliasError) return;
+    if (hasHardConflicts) return;
 
     setIsLoading(true);
     setMessage({ type: "", text: "" });
 
     const blacklistedSkinTypes = Object.entries(blacklistedTypes)
-      .filter(([_, isChecked]) => isChecked)
+      .filter(([, isChecked]) => isChecked)
       .map(([key]) => key)
       .join(",");
 
     const targetFocus = Object.entries(focuses)
-      .filter(([_, isChecked]) => isChecked)
+      .filter(([, isChecked]) => isChecked)
       .map(([key]) => key)
       .join(",");
 
@@ -370,8 +355,9 @@ export default function EditIngredientPage({ params }: { params: Promise<{ id: s
         const data = await res.json();
         throw new Error(data.message || "Gagal mengupdate data.");
       }
-    } catch (error: any) {
-      setMessage({ type: "error", text: error.message });
+    } catch (error: unknown) {
+      const msg = error instanceof Error ? error.message : "Terjadi kesalahan.";
+      setMessage({ type: "error", text: msg });
     } finally {
       setIsLoading(false);
     }
@@ -409,7 +395,12 @@ export default function EditIngredientPage({ params }: { params: Promise<{ id: s
             
             <div className="grid grid-cols-1 md:grid-cols-4 gap-6">
               <div className="space-y-2 md:col-span-1">
-                <label htmlFor="name" className="text-xs font-bold text-slate-700 uppercase">Nama (INCI)</label>
+                <div className="flex items-center justify-between">
+                  <label htmlFor="name" className="text-xs font-bold text-slate-700 uppercase">Nama (INCI)</label>
+                  {isCheckingDup && (
+                    <span className="text-[10px] font-bold text-indigo-500 animate-pulse">Cek duplikasi...</span>
+                  )}
+                </div>
                 <input 
                   id="name" 
                   required 
@@ -418,14 +409,46 @@ export default function EditIngredientPage({ params }: { params: Promise<{ id: s
                   value={formData.name} 
                   onChange={handleNameChange} 
                   className={`w-full px-4 py-3 rounded-xl border focus:ring-2 outline-none transition-all text-sm font-medium bg-white disabled:bg-slate-50 disabled:text-slate-500 ${
-                    nameError 
-                      ? 'border-rose-300 text-rose-900 focus:ring-rose-500 bg-rose-50' 
-                      : 'border-slate-200 text-slate-900 focus:ring-blue-600'
+                    nameConflicts.length > 0
+                      ? 'border-rose-300 text-rose-900 focus:ring-rose-500 bg-rose-50'
+                      : activeSoftWarnings.length > 0
+                        ? 'border-amber-300 text-slate-900 focus:ring-amber-500 bg-amber-50/50'
+                        : 'border-slate-200 text-slate-900 focus:ring-blue-600'
                   }`} 
                   title="Peringatan: Hati-hati saat mengubah nama INCI" 
                 />
-                {nameError && (
-                  <p className="text-[11px] font-bold text-rose-600 mt-1 animate-pulse">{nameError}</p>
+                {nameConflicts.length > 0 && (
+                  <div className="p-2.5 rounded-xl bg-rose-50 border border-rose-200 space-y-1">
+                    {nameConflicts.map((c, idx) => (
+                      <div key={idx} className="text-[11px] font-bold text-rose-700 leading-snug">
+                        <p>🚫 {c.message}</p>
+                        <Link
+                          href={`/admin/dashboard/edit/${c.existingId}`}
+                          className="inline-block mt-1 text-indigo-700 underline hover:text-indigo-900"
+                        >
+                          Buka &quot;{c.existingName}&quot; →
+                        </Link>
+                      </div>
+                    ))}
+                  </div>
+                )}
+                {nameConflicts.length === 0 && activeSoftWarnings.length > 0 && (
+                  <div className="p-2.5 rounded-xl bg-amber-50 border border-amber-200 space-y-1">
+                    <p className="text-[10px] font-black uppercase tracking-wider text-amber-700">
+                      ⚠️ Mirip dengan bahan eksisting:
+                    </p>
+                    {activeSoftWarnings.map((w) => (
+                      <div key={w.existingId} className="text-[11px] font-semibold text-amber-800 flex flex-wrap items-center justify-between gap-1">
+                        <span className="capitalize">{w.existingName} ({w.reason})</span>
+                        <Link
+                          href={`/admin/dashboard/edit/${w.existingId}`}
+                          className="text-[10px] font-bold text-indigo-700 underline"
+                        >
+                          Lihat →
+                        </Link>
+                      </div>
+                    ))}
+                  </div>
                 )}
               </div>
               <div className="space-y-2">
@@ -496,13 +519,28 @@ export default function EditIngredientPage({ params }: { params: Promise<{ id: s
                   value={formData.aliases} 
                   onChange={handleAliasesChange} 
                   className={`w-full px-4 py-3 rounded-xl border outline-none text-sm font-medium focus:ring-2 transition-all disabled:bg-slate-50 disabled:text-slate-500 ${
-                    aliasError 
-                      ? 'bg-amber-50 border-amber-300 text-amber-900 focus:ring-amber-500' 
+                    aliasConflicts.length > 0
+                      ? 'bg-rose-50 border-rose-300 text-rose-900 focus:ring-rose-500' 
                       : 'bg-white border-slate-200 text-slate-900 focus:ring-blue-600'
                   }`} 
                 />
-                {aliasError && (
-                  <p className="text-[11px] font-bold text-amber-600 mt-1 animate-pulse">{aliasError}</p>
+                <p className="text-[10px] text-slate-500 font-medium">
+                  Pisahkan dengan titik koma (;). Gunakan sinonim/nama dagang spesifik — hindari label fungsi umum seperti &quot;rheology modifier&quot;.
+                </p>
+                {aliasConflicts.length > 0 && (
+                  <div className="p-2.5 rounded-xl bg-rose-50 border border-rose-200 space-y-1">
+                    {aliasConflicts.map((c, idx) => (
+                      <p key={idx} className="text-[11px] font-bold text-rose-700">
+                        🚫 {c.message}{" "}
+                        <Link
+                          href={`/admin/dashboard/edit/${c.existingId}`}
+                          className="underline text-indigo-700"
+                        >
+                          Buka →
+                        </Link>
+                      </p>
+                    ))}
+                  </div>
                 )}
               </div>
               <div className={`md:col-span-1 pt-4 ${isToxic ? 'opacity-50 pointer-events-none' : ''}`}>
@@ -637,7 +675,7 @@ export default function EditIngredientPage({ params }: { params: Promise<{ id: s
 
             <button 
               type="submit" 
-              disabled={isLoading || isViewer || nameError !== "" || aliasError !== ""} 
+              disabled={isLoading || isViewer || isCheckingDup || hasHardConflicts} 
               className={`w-full py-4 mt-4 font-bold rounded-2xl transition-all active:scale-95 disabled:bg-slate-200 disabled:text-slate-500 disabled:cursor-not-allowed shadow-md text-lg ${isToxic ? 'bg-rose-600 hover:bg-rose-700 text-white' : 'bg-slate-900 hover:bg-black text-white'}`}
             >
               {isLoading ? "Menyimpan..." : isViewer ? "Hanya Pantau (Read-Only) 👁️" : isToxic ? "Simpan Bahan Berbahaya 🚨" : "Simpan Perubahan 💾"}
