@@ -4,6 +4,8 @@ import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { motion, AnimatePresence } from "framer-motion";
+import { ArrowLeft, ArrowRight, Bookmark, RotateCcw, Trash2 } from "lucide-react";
+import AppIcon, { type AppIconName } from "@/components/ui/AppIcon";
 import { ProductType } from "@prisma/client";
 
 interface AnalysisHistory {
@@ -17,10 +19,10 @@ interface AnalysisHistory {
   createdAt: string;
 }
 
-const TYPE_INFO: Record<string, { label: string; emoji: string; gradient: string }> = {
-  FACEWASH: { label: "Face Wash", emoji: "🫧", gradient: "from-teal-400 to-cyan-400" },
-  MOISTURIZER: { label: "Moisturizer", emoji: "💧", gradient: "from-indigo-400 to-violet-400" },
-  SUNSCREEN: { label: "Sunscreen", emoji: "☀️", gradient: "from-amber-400 to-orange-400" },
+const TYPE_INFO: Record<string, { label: string; icon: AppIconName; gradient: string }> = {
+  FACEWASH: { label: "Face Wash", icon: "bubbles", gradient: "from-teal-400 to-cyan-400" },
+  MOISTURIZER: { label: "Moisturizer", icon: "droplet", gradient: "from-indigo-400 to-violet-400" },
+  SUNSCREEN: { label: "Sunscreen", icon: "sun", gradient: "from-amber-400 to-orange-400" },
 };
 
 // --- KOMPONEN KARTU ---
@@ -32,7 +34,7 @@ function HistoryCard({ history, onToggleSave, onDelete, onAnalyze }: {
 }) {
   const date = new Date(history.createdAt).toLocaleDateString("id-ID", { day: 'numeric', month: 'short', year: 'numeric' });
   const time = new Date(history.createdAt).toLocaleTimeString("id-ID", { hour: '2-digit', minute: '2-digit' });
-  const typeInfo = TYPE_INFO[history.productType] || { label: history.productType, emoji: "🧴", gradient: "from-slate-400 to-slate-500" };
+  const typeInfo = TYPE_INFO[history.productType] || { label: history.productType, icon: "lotion" as AppIconName, gradient: "from-slate-400 to-slate-500" };
 
   const scoreColor = (s: number) => s >= 80 ? "text-emerald-600" : s >= 60 ? "text-amber-500" : "text-rose-500";
 
@@ -55,8 +57,8 @@ function HistoryCard({ history, onToggleSave, onDelete, onAnalyze }: {
               {history.productName || "Produk Tanpa Nama"}
             </h3>
             <div className="flex items-center gap-1.5 mt-1.5 flex-wrap">
-              <span className="text-[10px] font-medium text-slate-500 bg-slate-100 px-1.5 py-0.5 rounded">
-                {typeInfo.emoji} {typeInfo.label}
+              <span className="inline-flex items-center gap-1 text-[10px] font-medium text-slate-500 bg-slate-100 px-1.5 py-0.5 rounded">
+                <AppIcon name={typeInfo.icon} size={12} /> {typeInfo.label}
               </span>
               <span className="text-[10px] text-slate-400">{date}, {time}</span>
             </div>
@@ -74,12 +76,12 @@ function HistoryCard({ history, onToggleSave, onDelete, onAnalyze }: {
           >
             {history.isSaved ? (
               <>
-                <svg xmlns="http://www.w3.org/2000/svg" className="h-3 w-3" viewBox="0 0 20 20" fill="currentColor"><path d="M5 4a2 2 0 012-2h6a2 2 0 012 2v14l-5-2.5L5 18V4z" /></svg>
+                <Bookmark className="h-3 w-3 fill-current" />
                 Tersimpan
               </>
             ) : (
               <>
-                <svg xmlns="http://www.w3.org/2000/svg" className="h-3 w-3" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 5a2 2 0 012-2h10a2 2 0 012 2v16l-7-3.5L5 21V5z" /></svg>
+                <Bookmark className="h-3 w-3" />
                 Simpan
               </>
             )}
@@ -104,7 +106,7 @@ function HistoryCard({ history, onToggleSave, onDelete, onAnalyze }: {
             onClick={onAnalyze}
             className="flex-1 py-2.5 gradient-btn rounded-xl text-[11px] font-bold flex items-center justify-center gap-1.5 btn-press"
           >
-            <svg xmlns="http://www.w3.org/2000/svg" className="h-3.5 w-3.5 relative z-10" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" /></svg>
+            <RotateCcw className="h-3.5 w-3.5 relative z-10" strokeWidth={2.5} />
             <span className="relative z-10">Analisis Ulang</span>
           </button>
           <button
@@ -112,7 +114,7 @@ function HistoryCard({ history, onToggleSave, onDelete, onAnalyze }: {
             className="px-3 py-2.5 bg-white border border-slate-200 text-slate-400 hover:border-rose-200 hover:text-rose-500 hover:bg-rose-50 rounded-xl transition-all active:scale-95 btn-press"
             title="Hapus Permanen"
           >
-            <svg xmlns="http://www.w3.org/2000/svg" className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" /></svg>
+            <Trash2 className="h-4 w-4" />
           </button>
         </div>
       </div>
@@ -225,9 +227,9 @@ export default function HistoryPage() {
           <div className="flex items-center gap-3">
             <Link
               href="/dashboard"
-              className="w-10 h-10 rounded-xl flex items-center justify-center text-lg transition-all border bg-white border-slate-200 hover:bg-slate-50 hover:border-teal-200 text-teal-600 btn-press shrink-0"
+              className="w-10 h-10 rounded-xl flex items-center justify-center transition-all border bg-white border-slate-200 hover:bg-slate-50 hover:border-teal-200 text-teal-600 btn-press shrink-0"
             >
-              ←
+              <ArrowLeft className="w-5 h-5" />
             </Link>
             <div className="flex-1 min-w-0">
               <h1 className="text-xl font-bold text-gray-900">Riwayat <span className="gradient-text">Analisis</span></h1>
@@ -246,7 +248,9 @@ export default function HistoryPage() {
                 : "text-slate-400 hover:text-slate-600"
             }`}
           >
-            <span className={activeTab === "recent" ? "relative z-10" : ""}>🕒</span>
+            <span className={activeTab === "recent" ? "relative z-10 inline-flex" : "inline-flex"}>
+              <AppIcon name="clock" size={15} />
+            </span>
             <span className={activeTab === "recent" ? "relative z-10" : ""}>Terbaru ({recentHistories.length})</span>
           </button>
           <button
@@ -257,7 +261,9 @@ export default function HistoryPage() {
                 : "text-slate-400 hover:text-slate-600"
             }`}
           >
-            <span className={activeTab === "saved" ? "relative z-10" : ""}>📌</span>
+            <span className={activeTab === "saved" ? "relative z-10 inline-flex" : "inline-flex"}>
+              <AppIcon name="pin" size={15} />
+            </span>
             <span className={activeTab === "saved" ? "relative z-10" : ""}>Disimpan ({savedHistories.length}/5)</span>
           </button>
         </div>
@@ -291,7 +297,9 @@ export default function HistoryPage() {
               exit={{ opacity: 0 }}
               className="glass-card rounded-3xl border border-slate-200/50 py-16 text-center"
             >
-              <p className="text-4xl mb-4">{activeTab === "saved" ? "📌" : "🔬"}</p>
+              <div className="mb-4 flex justify-center">
+                <AppIcon name={activeTab === "saved" ? "pin" : "microscope"} size={42} />
+              </div>
               <p className="text-sm font-semibold text-slate-500">
                 {activeTab === "saved" ? "Belum ada riwayat yang disimpan" : "Belum ada riwayat analisis"}
               </p>
@@ -301,8 +309,9 @@ export default function HistoryPage() {
                   : "Mulai analisis produk pertamamu di Dashboard."}
               </p>
               {activeTab === "recent" && (
-                <Link href="/dashboard" className="inline-flex items-center gap-2 mt-6 gradient-btn px-6 py-2.5 rounded-xl text-xs font-bold btn-press">
-                  <span className="relative z-10">Mulai Analisis →</span>
+                <Link href="/dashboard" className="inline-flex items-center gap-1.5 mt-6 gradient-btn px-6 py-2.5 rounded-xl text-xs font-bold btn-press">
+                  <span className="relative z-10">Mulai Analisis</span>
+                  <ArrowRight className="w-3.5 h-3.5 relative z-10" />
                 </Link>
               )}
             </motion.div>

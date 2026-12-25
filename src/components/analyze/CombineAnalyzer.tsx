@@ -1,6 +1,7 @@
 "use client";
 
 import { motion } from "framer-motion";
+import AppIcon from "@/components/ui/AppIcon";
 
 export default function CombineAnalyzer() {
   return (
@@ -35,13 +36,13 @@ export default function CombineAnalyzer() {
         <motion.div 
           animate={{ y: [0, -8, 0], rotate: [-5, 5, -5] }}
           transition={{ duration: 4, repeat: Infinity, ease: "easeInOut" }}
-          className="absolute top-6 left-8 text-3xl opacity-20 select-none pointer-events-none"
-        >🧴</motion.div>
+          className="absolute top-6 left-8 opacity-20 select-none pointer-events-none"
+        ><AppIcon name="lotion" size={34} /></motion.div>
         <motion.div 
           animate={{ y: [0, 8, 0], rotate: [5, -5, 5] }}
           transition={{ duration: 5, repeat: Infinity, ease: "easeInOut", delay: 1 }}
-          className="absolute bottom-6 right-8 text-3xl opacity-20 select-none pointer-events-none"
-        >🧪</motion.div>
+          className="absolute bottom-6 right-8 opacity-20 select-none pointer-events-none"
+        ><AppIcon name="testTube" size={34} /></motion.div>
 
         <div className="relative z-10">
           <motion.div 
@@ -49,7 +50,7 @@ export default function CombineAnalyzer() {
             transition={{ duration: 3, repeat: Infinity, ease: "easeInOut" }}
             className="w-20 h-20 bg-gradient-to-br from-indigo-100 to-violet-100 rounded-2xl flex items-center justify-center mx-auto mb-5 ring-2 ring-indigo-200/50 shadow-lg shadow-indigo-100/50"
           >
-            <span className="text-4xl">🚧</span>
+            <AppIcon name="construction" size={40} />
           </motion.div>
           <h3 className="text-xl font-bold text-slate-800 mb-2">Fitur sedang dalam pengembangan</h3>
           <p className="text-slate-500 mt-2 max-w-md mx-auto leading-relaxed">

@@ -4,6 +4,8 @@
 import { useState, useEffect } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { useSession } from "next-auth/react";
+import { ChevronDown, ChevronUp, MessageCircle, Star, ThumbsUp, X } from "lucide-react";
+import AppIcon from "@/components/ui/AppIcon";
 import { ekstrakDaftarBahan } from "@/lib/pemisahBahan";
 import type { AnalyzeAgainPayload } from "./types";
 
@@ -164,7 +166,9 @@ export default function ProductDetailModal({ product, userIngredients, onClose, 
       >
         <div className="px-4 sm:px-6 py-4 border-b border-slate-200 dark:border-slate-800 flex justify-between items-center bg-white dark:bg-slate-900 sticky top-0 z-20 shadow-sm">
           <div className="flex items-center gap-3 min-w-0 flex-1 mr-4">
-            <button onClick={onClose} className="w-8 h-8 sm:w-10 sm:h-10 flex items-center justify-center bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-300 hover:bg-rose-50 dark:hover:bg-rose-950/50 hover:text-rose-600 dark:hover:text-rose-400 rounded-full font-black transition-all shrink-0 text-sm">✕</button>
+            <button onClick={onClose} className="w-8 h-8 sm:w-10 sm:h-10 flex items-center justify-center bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-300 hover:bg-rose-50 dark:hover:bg-rose-950/50 hover:text-rose-600 dark:hover:text-rose-400 rounded-full transition-all shrink-0">
+              <X className="w-4 h-4" />
+            </button>
             <div className="min-w-0 flex-1">
               <h2 className="font-black text-slate-900 dark:text-slate-100 text-sm sm:text-base leading-tight truncate" title={product.namaProduk}>{product.namaProduk}</h2>
               <p className="text-[10px] font-bold text-slate-400 dark:text-slate-500 uppercase tracking-widest">{product.tipeProduk}</p>
@@ -172,7 +176,7 @@ export default function ProductDetailModal({ product, userIngredients, onClose, 
           </div>
           {showSimilarity && product.similarity === 100 && (
             <div className="bg-gradient-to-r from-emerald-500 via-teal-500 to-emerald-600 border border-emerald-400 px-3 py-1.5 rounded-xl flex items-center gap-2 shadow-md shadow-emerald-500/25 text-white animate-pulse">
-              <span className="text-xl">✨</span>
+              <AppIcon name="sparkles" size={18} />
               <span className="text-xs font-black">Formulasi Identik (100%) dengan analisis bahanmu</span>
             </div>
           )}
@@ -184,7 +188,9 @@ export default function ProductDetailModal({ product, userIngredients, onClose, 
             <div className="md:col-span-5 flex flex-col gap-4">
               <div className="aspect-square bg-white dark:bg-slate-900 rounded-[1.5rem] border border-slate-200 dark:border-slate-800 shadow-sm p-3 sm:p-6 flex items-center justify-center relative overflow-hidden group">
                 {product.isPinKreator && (
-                  <div className="absolute top-4 left-4 bg-gradient-to-r from-amber-400 to-orange-500 text-white text-[9px] font-black px-3 py-1.5 rounded-lg shadow-md z-20">👑 VIP KREATOR</div>
+                  <div className="absolute top-4 left-4 bg-gradient-to-r from-amber-400 to-orange-500 text-white text-[9px] font-black px-3 py-1.5 rounded-lg shadow-md z-20 inline-flex items-center gap-1">
+                    <AppIcon name="crown" size={12} /> VIP KREATOR
+                  </div>
                 )}
 
                 <AnimatePresence mode="wait">
@@ -200,7 +206,7 @@ export default function ProductDetailModal({ product, userIngredients, onClose, 
                       className="max-w-full max-h-full object-contain group-hover:scale-110 transition-transform duration-500 mix-blend-multiply"
                     />
                   ) : (
-                    <div className="text-4xl text-slate-300">📦</div>
+                    <AppIcon name="package" size={44} className="opacity-35 grayscale" />
                   )}
                 </AnimatePresence>
 
@@ -222,7 +228,7 @@ export default function ProductDetailModal({ product, userIngredients, onClose, 
               <div className="flex flex-col gap-2.5 w-full">
                 {purchaseLinks.length === 0 ? (
                   <button disabled className="w-full py-3 bg-slate-200 dark:bg-slate-800 text-slate-400 dark:text-slate-500 text-center text-xs font-black rounded-xl cursor-not-allowed flex items-center justify-center gap-2 border border-slate-300 dark:border-slate-700">
-                    <span>🚫</span> Tautan Pembelian Tidak Tersedia
+                    <AppIcon name="prohibited" size={14} /> Tautan Pembelian Tidak Tersedia
                   </button>
                 ) : (
                   <div className={`grid gap-2 ${purchaseLinks.length === 1 ? 'grid-cols-1' : 'grid-cols-1 sm:grid-cols-2'}`}>
@@ -239,7 +245,7 @@ export default function ProductDetailModal({ product, userIngredients, onClose, 
                           {store.iconImg ? (
                             <img src={store.iconImg} alt={store.name} className={`${store.logoHeight || 'h-7'} w-auto object-contain`} />
                           ) : (
-                            <span className="text-lg">{store.icon}</span>
+                            <AppIcon name="cart" size={18} />
                           )}
                           {purchaseLinks.length === 1 && (
                             <span className="text-xs font-black text-slate-700 dark:text-slate-200">
@@ -261,9 +267,9 @@ export default function ProductDetailModal({ product, userIngredients, onClose, 
                     });
                     onClose();
                   }}
-                  className="w-full py-3 bg-slate-900 dark:bg-teal-600 hover:bg-slate-800 dark:hover:bg-teal-500 text-white text-center text-xs font-black rounded-xl transition-all shadow-md"
+                  className="w-full py-3 bg-slate-900 dark:bg-teal-600 hover:bg-slate-800 dark:hover:bg-teal-500 text-white text-center text-xs font-black rounded-xl transition-all shadow-md inline-flex items-center justify-center gap-2"
                 >
-                  🔬 Analisis Ulang
+                  <AppIcon name="microscope" size={15} /> Analisis Ulang
                 </button>
               </div>
             </div>
@@ -273,16 +279,22 @@ export default function ProductDetailModal({ product, userIngredients, onClose, 
                 <h3 className="text-[10px] font-black text-slate-400 dark:text-slate-500 uppercase tracking-widest mb-2.5">Fokus Perawatan Produk</h3>
                 <div className="flex flex-wrap gap-2">
                   {focusList.map((fokus: string, idx: number) => (
-                    <span key={idx} className="bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800 text-[10px] font-black uppercase px-3 py-1.5 rounded-lg shadow-xs">✨ {fokus}</span>
+                    <span key={idx} className="inline-flex items-center gap-1 bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800 text-[10px] font-black uppercase px-3 py-1.5 rounded-lg shadow-xs">
+                      <AppIcon name="sparkles" size={12} /> {fokus}
+                    </span>
                   ))}
                 </div>
                 {/* Tag Khusus & Target Kulit */}
                 <div className="flex flex-wrap gap-2 mt-2.5">
                   {product.targetSkinTypes && product.targetSkinTypes.split(",").map((st: string) => st.trim()).filter(Boolean).map((st: string, i: number) => (
-                    <span key={`st-${i}`} className="text-[9px] font-bold text-teal-700 dark:text-teal-300 bg-teal-50 dark:bg-teal-950/50 border border-teal-200 dark:border-teal-800 px-2 py-1 rounded-lg shadow-xs">🎯 {st}</span>
+                    <span key={`st-${i}`} className="inline-flex items-center gap-1 text-[9px] font-bold text-teal-700 dark:text-teal-300 bg-teal-50 dark:bg-teal-950/50 border border-teal-200 dark:border-teal-800 px-2 py-1 rounded-lg shadow-xs">
+                      <AppIcon name="target" size={11} /> {st}
+                    </span>
                   ))}
                   {product.tagKhusus && product.tagKhusus.split(",").map((tag: string) => tag.trim()).filter(Boolean).map((tag: string, i: number) => (
-                    <span key={`tag-${i}`} className="text-[9px] font-bold text-violet-600 dark:text-violet-300 bg-violet-50 dark:bg-violet-950/50 border border-violet-200 dark:border-violet-800 px-2 py-1 rounded-lg shadow-xs capitalize">🏷️ {tag}</span>
+                    <span key={`tag-${i}`} className="inline-flex items-center gap-1 text-[9px] font-bold text-violet-600 dark:text-violet-300 bg-violet-50 dark:bg-violet-950/50 border border-violet-200 dark:border-violet-800 px-2 py-1 rounded-lg shadow-xs capitalize">
+                      <AppIcon name="label" size={11} /> {tag}
+                    </span>
                   ))}
                 </div>
               </div>
@@ -290,7 +302,7 @@ export default function ProductDetailModal({ product, userIngredients, onClose, 
               {product.isPinKreator && product.catatanKreator && (
                 <div className="bg-gradient-to-br from-amber-50 to-orange-50 dark:from-amber-950/30 dark:to-orange-950/20 p-4 rounded-2xl border border-amber-200 dark:border-amber-800/60 relative shadow-xs">
                   <div className="flex items-center gap-2 mb-1.5">
-                    <span className="text-amber-500 text-base">📌</span>
+                    <AppIcon name="pin" size={15} />
                     <span className="text-[10px] font-black text-amber-800 dark:text-amber-300 uppercase tracking-widest">Catatan Ahli Kreator</span>
                   </div>
                   <p className="text-sm italic text-amber-900 dark:text-amber-200 font-medium leading-relaxed">&ldquo;{product.catatanKreator}&rdquo;</p>
@@ -327,11 +339,14 @@ export default function ProductDetailModal({ product, userIngredients, onClose, 
                   <button
                     type="button"
                     onClick={() => setShowAllComposition((v) => !v)}
-                    className="mt-3.5 w-full py-2 rounded-xl text-[11px] font-bold bg-slate-50 hover:bg-slate-100 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-700 transition-colors"
+                    className="mt-3.5 w-full py-2 rounded-xl text-[11px] font-bold bg-slate-50 hover:bg-slate-100 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-700 transition-colors inline-flex items-center justify-center gap-1.5"
                   >
-                    {showAllComposition
-                      ? "Ringkas Daftar Bahan ▲"
-                      : `Tampilkan Semua (${catalogIngs.length - 12} bahan lainnya) ▼`}
+                    <span>
+                      {showAllComposition
+                        ? "Ringkas Daftar Bahan"
+                        : `Tampilkan Semua (${catalogIngs.length - 12} bahan lainnya)`}
+                    </span>
+                    {showAllComposition ? <ChevronUp className="w-3.5 h-3.5" /> : <ChevronDown className="w-3.5 h-3.5" />}
                   </button>
                 )}
               </div>
@@ -343,9 +358,7 @@ export default function ProductDetailModal({ product, userIngredients, onClose, 
           <div className="space-y-5">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
               <h3 className="font-bold text-slate-900 dark:text-slate-100 text-base sm:text-lg flex items-center gap-2">
-                <svg className="w-5 h-5 text-slate-800 dark:text-slate-200" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z" />
-                </svg>
+                <MessageCircle className="w-5 h-5 text-slate-800 dark:text-slate-200" />
                 Diskusi &amp; Ulasan Komunitas ({localReviews.length})
               </h3>
               <div className="flex items-center gap-3">
@@ -357,15 +370,15 @@ export default function ProductDetailModal({ product, userIngredients, onClose, 
                   className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 text-[10px] font-bold px-3 py-1.5 rounded-xl shadow-xs outline-none cursor-pointer focus:border-rose-400"
                 >
                   <option value={0}>Semua Bintang</option>
-                  <option value={5}>⭐⭐⭐⭐⭐ (5)</option>
-                  <option value={4}>⭐⭐⭐⭐ (4)</option>
-                  <option value={3}>⭐⭐⭐ (3)</option>
-                  <option value={2}>⭐⭐ (2)</option>
-                  <option value={1}>⭐ (1)</option>
+                  <option value={5}>★★★★★ (5)</option>
+                  <option value={4}>★★★★ (4)</option>
+                  <option value={3}>★★★ (3)</option>
+                  <option value={2}>★★ (2)</option>
+                  <option value={1}>★ (1)</option>
                 </select>
 
-                <div className="flex items-center gap-1 bg-amber-50 dark:bg-amber-950/40 px-3 py-1.5 rounded-xl border border-amber-200 dark:border-amber-800 shadow-xs">
-                  <span className="text-amber-500 text-base font-black">★</span>
+                <div className="flex items-center gap-1.5 bg-amber-50 dark:bg-amber-950/40 px-3 py-1.5 rounded-xl border border-amber-200 dark:border-amber-800 shadow-xs">
+                  <Star className="w-4 h-4 fill-amber-400 text-amber-400" />
                   <span className="font-black text-amber-800 dark:text-amber-300 text-sm">
                     {localReviews.length > 0 ? (localReviews.reduce((acc: number, r: any) => acc + r.rating, 0) / localReviews.length).toFixed(1) : "0.0"}
                   </span>
@@ -381,17 +394,22 @@ export default function ProductDetailModal({ product, userIngredients, onClose, 
                   <p className="text-[10px] text-slate-500 dark:text-slate-400 font-medium">Bantu orang lain dengan membagikan efeknya di kulitmu.</p>
                 </div>
 
-                <div className="flex gap-2 relative z-10 bg-slate-50 dark:bg-slate-800 p-2.5 rounded-xl border border-slate-200 dark:border-slate-700 w-fit shadow-xs">
+                <div className="flex gap-1.5 relative z-10 bg-slate-50 dark:bg-slate-800 p-2.5 rounded-xl border border-slate-200 dark:border-slate-700 w-fit shadow-xs">
                   {[1, 2, 3, 4, 5].map(s => (
                     <button 
                       key={s} 
                       type="button" 
                       onClick={() => setRating(s)} 
-                      className={`text-2xl transition-all hover:scale-110 active:scale-95 ${
-                        s <= rating ? "text-amber-400 drop-shadow-[0_0_4px_rgba(251,191,36,0.3)]" : "text-slate-300 dark:text-slate-600"
-                      }`}
+                      aria-label={`Beri ${s} bintang`}
+                      className="transition-all hover:scale-110 active:scale-95"
                     >
-                      {s <= rating ? "★" : "☆"}
+                      <Star
+                        className={`w-6 h-6 ${
+                          s <= rating
+                            ? "fill-amber-400 text-amber-400 drop-shadow-[0_0_4px_rgba(251,191,36,0.3)]"
+                            : "text-slate-300 dark:text-slate-600"
+                        }`}
+                      />
                     </button>
                   ))}
                 </div>
@@ -409,8 +427,9 @@ export default function ProductDetailModal({ product, userIngredients, onClose, 
                   </span>
                   <div className="flex gap-2">
                     {session?.user?.name && localReviews.find(r => r.user?.name === session.user?.name && !r.isDeleted) ? (
-                      <button type="button" onClick={() => handleDeleteReview(localReviews.find(r => r.user?.name === session.user?.name && !r.isDeleted).id)} className="px-4 py-2 bg-white dark:bg-slate-800 hover:bg-rose-50 dark:hover:bg-rose-950/50 text-rose-600 dark:text-rose-400 border border-rose-200 dark:border-rose-800 font-black rounded-xl text-xs transition-all active:scale-95 shadow-xs">
-                        Hapus Ulasan 🗑️
+                      <button type="button" onClick={() => handleDeleteReview(localReviews.find(r => r.user?.name === session.user?.name && !r.isDeleted).id)} className="px-4 py-2 bg-white dark:bg-slate-800 hover:bg-rose-50 dark:hover:bg-rose-950/50 text-rose-600 dark:text-rose-400 border border-rose-200 dark:border-rose-800 font-black rounded-xl text-xs transition-all active:scale-95 shadow-xs inline-flex items-center gap-1.5">
+                        <span>Hapus Ulasan</span>
+                        <AppIcon name="trash" size={14} />
                       </button>
                     ) : null}
                     <button 
@@ -422,7 +441,7 @@ export default function ProductDetailModal({ product, userIngredients, onClose, 
                       }`}
                     >
                       <span>{isSubmitting ? "Mengirim..." : "Kirim Ulasan"}</span>
-                      <span className="text-xs">✏️</span>
+                      <AppIcon name="pencil" size={14} />
                     </button>
                   </div>
                 </div>
@@ -444,14 +463,14 @@ export default function ProductDetailModal({ product, userIngredients, onClose, 
                         )}
                       </div>
                       <div className="flex-1 flex flex-col justify-start min-w-0">
-                        <div className="flex text-sm mb-1 drop-shadow-sm gap-0.5">
+                        <div className="flex mb-1.5 drop-shadow-sm gap-0.5">
                           {[...Array(5)].map((_, star) => (
-                            <span 
-                              key={star} 
-                              className={star < rev.rating ? "text-amber-400" : "text-slate-300 dark:text-slate-700"}
-                            >
-                              {star < rev.rating ? "★" : "☆"}
-                            </span>
+                            <Star
+                              key={star}
+                              className={`w-3.5 h-3.5 ${
+                                star < rev.rating ? "fill-amber-400 text-amber-400" : "text-slate-300 dark:text-slate-700"
+                              }`}
+                            />
                           ))}
                         </div>
                         <p className="text-xs text-slate-600 dark:text-slate-300 font-medium leading-relaxed break-words whitespace-pre-wrap">&ldquo;{rev.komentar}&rdquo;</p>
@@ -460,9 +479,7 @@ export default function ProductDetailModal({ product, userIngredients, onClose, 
                   ))
                 ) : (
                   <div className="h-full min-h-[220px] flex flex-col items-center justify-center text-center p-6 bg-white dark:bg-slate-900 rounded-2xl border border-dashed border-slate-200 dark:border-slate-800 shadow-xs">
-                    <svg className="w-10 h-10 text-slate-300 dark:text-slate-700 mb-2.5" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="1.5" d="M10 14H5.236a2 2 0 01-1.789-2.894l3.5-7A2 2 0 018.736 3h4.018a2 2 0 011.9 2.535l-.74 2.96H19a2 2 0 012 2v1.586a1 1 0 01-.293.707l-6.414 6.414a1 1 0 01-.707.293h-3.586V14z" />
-                    </svg>
+                    <ThumbsUp className="w-10 h-10 text-slate-300 dark:text-slate-700 mb-2.5" strokeWidth={1.5} />
                     <p className="text-slate-800 dark:text-slate-200 text-sm font-bold mb-1">
                       {filterStar === 0 ? "Jadilah yang pertama!" : "Tidak ada ulasan"}
                     </p>

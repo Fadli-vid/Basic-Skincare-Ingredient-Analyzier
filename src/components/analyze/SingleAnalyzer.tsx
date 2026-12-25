@@ -3,6 +3,8 @@
 
 import { useState, useEffect, useRef } from "react";
 import dynamic from "next/dynamic";
+import { Check, ChevronUp, ChevronsDown, ChevronsUp, X } from "lucide-react";
+import AppIcon, { type AppIconName } from "@/components/ui/AppIcon";
 // Type-only import (stripped at compile time, no bundle cost)
 import type {
   AnalysisSectionKey,
@@ -43,10 +45,10 @@ interface ProductSuggestion {
 
 const PRODUCT_SEARCH_DEBOUNCE_MS = 500;
 
-const PRODUCT_TYPE_LABELS: Record<string, string> = {
-  FACEWASH: "💧 Face Wash",
-  MOISTURIZER: "✨ Moisturizer",
-  SUNSCREEN: "🌞 Sunscreen",
+const PRODUCT_TYPE_META: Record<string, { label: string; shortLabel: string; icon: AppIconName }> = {
+  FACEWASH: { label: "Face Wash", shortLabel: "Wash", icon: "droplet" },
+  MOISTURIZER: { label: "Moisturizer", shortLabel: "Moist", icon: "sparkles" },
+  SUNSCREEN: { label: "Sunscreen", shortLabel: "SPF", icon: "sun" },
 };
 
 const DEFAULT_EXPANDED_SECTIONS: ExpandedSectionsMap = {
@@ -446,8 +448,17 @@ export default function SingleAnalyzer({ points, onPointsChange }: SingleAnalyze
             <div className="min-w-0">
               <h2 className="text-sm sm:text-lg font-bold text-slate-900 dark:text-slate-100 truncate">Formulir Analisis Klinis</h2>
               {isFormCollapsed ? (
-                <p className="text-[11px] sm:text-xs text-slate-500 dark:text-slate-400 mt-0.5 font-medium truncate">
-                  {productName.trim() || "Produk Tanpa Nama"} · {PRODUCT_TYPE_LABELS[productType] || productType} · {displayIngredientCount} bahan
+                <p className="text-[11px] sm:text-xs text-slate-500 dark:text-slate-400 mt-0.5 font-medium truncate flex items-center gap-1">
+                  <span className="truncate">{productName.trim() || "Produk Tanpa Nama"}</span>
+                  <span>·</span>
+                  <span className="inline-flex items-center gap-1 shrink-0">
+                    {PRODUCT_TYPE_META[productType] && (
+                      <AppIcon name={PRODUCT_TYPE_META[productType].icon} size={13} />
+                    )}
+                    {PRODUCT_TYPE_META[productType]?.label || productType}
+                  </span>
+                  <span>·</span>
+                  <span className="shrink-0">{displayIngredientCount} bahan</span>
                 </p>
               ) : (
                 <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-0.5 font-medium hidden sm:block">Masukkan komposisi produk untuk dievaluasi sistem</p>
@@ -462,20 +473,22 @@ export default function SingleAnalyzer({ points, onPointsChange }: SingleAnalyze
                   <button
                     type="button"
                     onClick={() => setAnalysisMode("FAST")}
-                    className={`flex-1 sm:flex-none px-2.5 sm:px-3 py-1.5 text-[10px] sm:text-xs font-bold rounded-lg transition-all ${analysisMode === "FAST" ? "bg-white dark:bg-slate-900 text-blue-600 dark:text-blue-400 shadow-sm border border-slate-200 dark:border-slate-700" : "text-slate-400 dark:text-slate-400 hover:text-slate-600 dark:hover:text-slate-200"}`}
+                    className={`flex-1 sm:flex-none px-2.5 sm:px-3 py-1.5 text-[10px] sm:text-xs font-bold rounded-lg transition-all inline-flex items-center justify-center gap-1 ${analysisMode === "FAST" ? "bg-white dark:bg-slate-900 text-blue-600 dark:text-blue-400 shadow-sm border border-slate-200 dark:border-slate-700" : "text-slate-400 dark:text-slate-400 hover:text-slate-600 dark:hover:text-slate-200"}`}
                     title={`Biaya: ${costFast} Kredit`}
                   >
-                    <span className="sm:hidden">⚡ Cepat ({costFast})</span>
-                    <span className="hidden sm:inline">⚡ Sistem Cepat ({costFast} Poin)</span>
+                    <AppIcon name="bolt" size={14} />
+                    <span className="sm:hidden">Cepat ({costFast})</span>
+                    <span className="hidden sm:inline">Sistem Cepat ({costFast} Poin)</span>
                   </button>
                   <button
                     type="button"
                     onClick={() => setAnalysisMode("HYBRID")}
-                    className={`flex-1 sm:flex-none px-2.5 sm:px-3 py-1.5 text-[10px] sm:text-xs font-bold rounded-lg transition-all ${analysisMode === "HYBRID" ? "bg-white dark:bg-slate-900 text-purple-600 dark:text-purple-400 shadow-sm border border-slate-200 dark:border-slate-700" : "text-slate-400 dark:text-slate-400 hover:text-slate-600 dark:hover:text-slate-200"}`}
+                    className={`flex-1 sm:flex-none px-2.5 sm:px-3 py-1.5 text-[10px] sm:text-xs font-bold rounded-lg transition-all inline-flex items-center justify-center gap-1 ${analysisMode === "HYBRID" ? "bg-white dark:bg-slate-900 text-purple-600 dark:text-purple-400 shadow-sm border border-slate-200 dark:border-slate-700" : "text-slate-400 dark:text-slate-400 hover:text-slate-600 dark:hover:text-slate-200"}`}
                     title={`Biaya: ${costHybrid} Kredit`}
                   >
-                    <span className="sm:hidden">🤖 Hybrid ({costHybrid})</span>
-                    <span className="hidden sm:inline">🤖 AI Hybrid ({costHybrid} Poin)</span>
+                    <AppIcon name="robot" size={14} />
+                    <span className="sm:hidden">Hybrid ({costHybrid})</span>
+                    <span className="hidden sm:inline">AI Hybrid ({costHybrid} Poin)</span>
                   </button>
                 </div>
               )}
@@ -488,17 +501,10 @@ export default function SingleAnalyzer({ points, onPointsChange }: SingleAnalyze
                   aria-label={isFormCollapsed ? "Buka Form" : "Ringkas Form"}
                   className="w-9 h-9 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-700 transition-colors flex items-center justify-center shrink-0"
                 >
-                  <svg
+                  <ChevronUp
                     className={`w-4 h-4 transition-transform duration-200 ${isFormCollapsed ? "rotate-180" : ""}`}
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    strokeWidth="2.5"
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                  >
-                    <path d="m18 15-6-6-6 6" />
-                  </svg>
+                    strokeWidth={2.5}
+                  />
                 </button>
               )}
             </div>
@@ -541,16 +547,16 @@ export default function SingleAnalyzer({ points, onPointsChange }: SingleAnalyze
                       }}
                       title="Lepas pilihan produk katalog"
                       aria-label="Lepas pilihan produk katalog"
-                      className="absolute right-3.5 top-1/2 -translate-y-1/2 w-6 h-6 flex items-center justify-center rounded-full bg-slate-200/80 dark:bg-slate-700 text-slate-500 dark:text-slate-300 hover:bg-slate-300 dark:hover:bg-slate-600 text-xs font-bold transition-colors"
+                      className="absolute right-3.5 top-1/2 -translate-y-1/2 w-6 h-6 flex items-center justify-center rounded-full bg-slate-200/80 dark:bg-slate-700 text-slate-500 dark:text-slate-300 hover:bg-slate-300 dark:hover:bg-slate-600 transition-colors"
                     >
-                      ✕
+                      <X className="w-3.5 h-3.5" />
                     </button>
                   )}
                 </div>
 
                 {selectedCatalogProduct && (
                   <p className="mt-2 text-[11px] font-bold text-teal-600 dark:text-teal-400 flex items-center gap-1.5">
-                    <span>✓</span> Klasifikasi &amp; komposisi diisi otomatis dari katalog
+                    <Check className="w-3.5 h-3.5 shrink-0" /> Klasifikasi &amp; komposisi diisi otomatis dari katalog
                   </p>
                 )}
 
@@ -589,20 +595,25 @@ export default function SingleAnalyzer({ points, onPointsChange }: SingleAnalyze
                                   className="max-w-full max-h-full object-contain"
                                 />
                               ) : (
-                                <span className="text-base">🧴</span>
+                                <AppIcon name="lotion" size={20} />
                               )}
                             </div>
                             <div className="min-w-0 flex-1">
                               <p className="text-xs sm:text-sm font-bold text-slate-900 dark:text-slate-100 truncate flex items-center gap-1.5">
                                 <span className="truncate">{item.namaProduk}</span>
                                 {item.isPinKreator && (
-                                  <span className="shrink-0 text-[9px] font-black bg-amber-100 dark:bg-amber-950/60 text-amber-700 dark:text-amber-300 px-1.5 py-0.5 rounded border border-amber-200/70 dark:border-amber-800">
-                                    📌
+                                  <span className="shrink-0 inline-flex items-center bg-amber-100 dark:bg-amber-950/60 text-amber-700 dark:text-amber-300 px-1.5 py-0.5 rounded border border-amber-200/70 dark:border-amber-800">
+                                    <AppIcon name="pin" size={11} />
                                   </span>
                                 )}
                               </p>
                               <div className="flex items-center gap-2 mt-0.5 text-[10px] font-bold text-slate-500 dark:text-slate-400">
-                                <span>{PRODUCT_TYPE_LABELS[item.tipeProduk] || item.tipeProduk}</span>
+                                <span className="inline-flex items-center gap-1">
+                                  {PRODUCT_TYPE_META[item.tipeProduk] && (
+                                    <AppIcon name={PRODUCT_TYPE_META[item.tipeProduk].icon} size={12} />
+                                  )}
+                                  {PRODUCT_TYPE_META[item.tipeProduk]?.label || item.tipeProduk}
+                                </span>
                                 <span>•</span>
                                 <span>{item.ingredientCount} bahan</span>
                               </div>
@@ -617,13 +628,16 @@ export default function SingleAnalyzer({ points, onPointsChange }: SingleAnalyze
               <div>
                 <label className="block text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-widest mb-3">Klasifikasi Produk</label>
                 <div className="flex bg-slate-50 dark:bg-slate-800 p-1 sm:p-1.5 rounded-2xl border-2 border-slate-100 dark:border-slate-700 shadow-inner gap-0.5 sm:gap-0">
-                  {[{ id: "FACEWASH", label: "Face Wash", shortLabel: "Wash", icon: "💧" }, { id: "MOISTURIZER", label: "Moisturizer", shortLabel: "Moist", icon: "✨" }, { id: "SUNSCREEN", label: "Sunscreen", shortLabel: "SPF", icon: "🌞" }].map((type) => (
-                    <button key={type.id} type="button" onClick={() => setProductType(type.id)} className={`flex-1 py-2 sm:py-3 text-[9px] sm:text-sm font-bold rounded-xl flex items-center justify-center gap-0.5 sm:gap-2 transition-all duration-300 ${productType === type.id ? "bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 shadow-md border border-slate-200 dark:border-slate-700" : "text-slate-400 dark:text-slate-400 hover:text-slate-700 dark:hover:text-slate-200"}`}>
-                      <span className="text-xs sm:text-base">{type.icon}</span>
-                      <span className="sm:hidden">{type.shortLabel}</span>
-                      <span className="hidden sm:inline">{type.label}</span>
-                    </button>
-                  ))}
+                  {(["FACEWASH", "MOISTURIZER", "SUNSCREEN"] as const).map((typeId) => {
+                    const type = PRODUCT_TYPE_META[typeId];
+                    return (
+                      <button key={typeId} type="button" onClick={() => setProductType(typeId)} className={`flex-1 py-2 sm:py-3 text-[9px] sm:text-sm font-bold rounded-xl flex items-center justify-center gap-1 sm:gap-2 transition-all duration-300 ${productType === typeId ? "bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 shadow-md border border-slate-200 dark:border-slate-700" : "text-slate-400 dark:text-slate-400 hover:text-slate-700 dark:hover:text-slate-200"}`}>
+                        <AppIcon name={type.icon} size={16} />
+                        <span className="sm:hidden">{type.shortLabel}</span>
+                        <span className="hidden sm:inline">{type.label}</span>
+                      </button>
+                    );
+                  })}
                 </div>
               </div>
             </div>
@@ -640,8 +654,8 @@ export default function SingleAnalyzer({ points, onPointsChange }: SingleAnalyze
                     </div>
                   </div>
                 </div>
-                <button type="button" onClick={handleOCRClick} className="text-[10px] sm:text-xs flex items-center gap-1 sm:gap-2 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 px-2.5 sm:px-4 py-1.5 sm:py-2 rounded-xl hover:bg-slate-50 dark:hover:bg-slate-700 font-bold shadow-sm transition-all active:scale-95 shrink-0">
-                  <span>📷</span> <span className="hidden sm:inline">Pindai Label</span><span className="sm:hidden">Pindai</span>
+                <button type="button" onClick={handleOCRClick} className="text-[10px] sm:text-xs flex items-center gap-1.5 sm:gap-2 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 px-2.5 sm:px-4 py-1.5 sm:py-2 rounded-xl hover:bg-slate-50 dark:hover:bg-slate-700 font-bold shadow-sm transition-all active:scale-95 shrink-0">
+                  <AppIcon name="camera" size={15} /> <span className="hidden sm:inline">Pindai Label</span><span className="sm:hidden">Pindai</span>
                 </button>
               </div>
               <textarea rows={6} required value={ingredients} onChange={(e) => setIngredients(e.target.value)} placeholder="Paste daftar ingredients di sini, pisahkan dengan koma..." className="w-full px-5 py-4 rounded-2xl border-2 border-slate-100 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-800 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 font-medium focus:bg-white dark:focus:bg-slate-800/90 focus:outline-none focus:border-slate-800 dark:focus:border-teal-500 transition-all text-sm resize-none shadow-inner leading-relaxed" />
@@ -663,7 +677,7 @@ export default function SingleAnalyzer({ points, onPointsChange }: SingleAnalyze
                   <span className="hidden sm:inline">Memproses Data Lab...</span>
                 </>
               ) : (
-                <><span>🧪</span> <span className="sm:hidden">Jalankan Analisis</span><span className="hidden sm:inline">Jalankan Analisis Laboratorium</span></>
+                <><AppIcon name="testTube" size={18} /> <span className="sm:hidden">Jalankan Analisis</span><span className="hidden sm:inline">Jalankan Analisis Laboratorium</span></>
               )}
             </button>
           </form>
@@ -681,69 +695,69 @@ export default function SingleAnalyzer({ points, onPointsChange }: SingleAnalyze
               <button
                 type="button"
                 onClick={() => scrollToSection("section-scorecard")}
-                className="shrink-0 px-2 py-1 sm:px-2.5 sm:py-1.5 rounded-lg text-[10px] sm:text-[11px] font-bold bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 transition-colors"
+                className="shrink-0 px-2 py-1 sm:px-2.5 sm:py-1.5 rounded-lg text-[10px] sm:text-[11px] font-bold bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 transition-colors inline-flex items-center gap-1"
               >
-                📊 Skor
+                <AppIcon name="chart" size={14} /> Skor
               </button>
               {hasFormulationFocus && (
                 <button
                   type="button"
                   onClick={() => scrollToSection("section-formulation", "formulation")}
-                  className="shrink-0 px-2 py-1 sm:px-2.5 sm:py-1.5 rounded-lg text-[10px] sm:text-[11px] font-bold bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 transition-colors"
+                  className="shrink-0 px-2 py-1 sm:px-2.5 sm:py-1.5 rounded-lg text-[10px] sm:text-[11px] font-bold bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 transition-colors inline-flex items-center gap-1"
                 >
-                  🎯 Formulasi
+                  <AppIcon name="target" size={14} /> Formulasi
                 </button>
               )}
               {hasClinicalInsights && (
                 <button
                   type="button"
                   onClick={() => scrollToSection("section-clinical-insights", "clinicalInsights")}
-                  className="shrink-0 px-2 py-1 sm:px-2.5 sm:py-1.5 rounded-lg text-[10px] sm:text-[11px] font-bold bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 transition-colors"
+                  className="shrink-0 px-2 py-1 sm:px-2.5 sm:py-1.5 rounded-lg text-[10px] sm:text-[11px] font-bold bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 transition-colors inline-flex items-center gap-1"
                 >
-                  🧪 <span className="sm:hidden">Klinis</span><span className="hidden sm:inline">Insight Klinis</span>
+                  <AppIcon name="testTube" size={14} /> <span className="sm:hidden">Klinis</span><span className="hidden sm:inline">Insight Klinis</span>
                 </button>
               )}
               {hasHighlights && (
                 <button
                   type="button"
                   onClick={() => scrollToSection("section-highlights", "highlights")}
-                  className="shrink-0 px-2 py-1 sm:px-2.5 sm:py-1.5 rounded-lg text-[10px] sm:text-[11px] font-bold bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 transition-colors"
+                  className="shrink-0 px-2 py-1 sm:px-2.5 sm:py-1.5 rounded-lg text-[10px] sm:text-[11px] font-bold bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 transition-colors inline-flex items-center gap-1"
                 >
-                  ⚖️ <span className="sm:hidden">Sorotan</span><span className="hidden sm:inline">Sorotan Bahan</span>
+                  <AppIcon name="scale" size={14} /> <span className="sm:hidden">Sorotan</span><span className="hidden sm:inline">Sorotan Bahan</span>
                 </button>
               )}
               {result.aiHybridData && (
                 <button
                   type="button"
                   onClick={() => scrollToSection("ai-hybrid-dashboard", "aiHybrid")}
-                  className="shrink-0 px-2 py-1 sm:px-2.5 sm:py-1.5 rounded-lg text-[10px] sm:text-[11px] font-bold bg-indigo-50 hover:bg-indigo-100 dark:bg-indigo-950/60 dark:hover:bg-indigo-900/60 text-indigo-700 dark:text-indigo-300 border border-indigo-200/70 dark:border-indigo-800/60 transition-colors"
+                  className="shrink-0 px-2 py-1 sm:px-2.5 sm:py-1.5 rounded-lg text-[10px] sm:text-[11px] font-bold bg-indigo-50 hover:bg-indigo-100 dark:bg-indigo-950/60 dark:hover:bg-indigo-900/60 text-indigo-700 dark:text-indigo-300 border border-indigo-200/70 dark:border-indigo-800/60 transition-colors inline-flex items-center gap-1"
                 >
-                  🔬 <span className="sm:hidden">AI</span><span className="hidden sm:inline">AI Hybrid</span>
+                  <AppIcon name="microscope" size={14} /> <span className="sm:hidden">AI</span><span className="hidden sm:inline">AI Hybrid</span>
                 </button>
               )}
               <button
                 type="button"
                 onClick={() => scrollToSection("section-detected-ingredients", "detectedIngredients")}
-                className="shrink-0 px-2 py-1 sm:px-2.5 sm:py-1.5 rounded-lg text-[10px] sm:text-[11px] font-bold bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 transition-colors"
+                className="shrink-0 px-2 py-1 sm:px-2.5 sm:py-1.5 rounded-lg text-[10px] sm:text-[11px] font-bold bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 transition-colors inline-flex items-center gap-1"
               >
-                📋 <span className="sm:hidden">INCI</span><span className="hidden sm:inline">Daftar INCI</span>
+                <AppIcon name="clipboard" size={14} /> <span className="sm:hidden">INCI</span><span className="hidden sm:inline">Daftar INCI</span>
               </button>
               {result.engineResult.citations && result.engineResult.citations.length > 0 && (
                 <button
                   type="button"
                   onClick={() => scrollToSection("section-citations", "citations")}
-                  className="shrink-0 px-2 py-1 sm:px-2.5 sm:py-1.5 rounded-lg text-[10px] sm:text-[11px] font-bold bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 transition-colors"
+                  className="shrink-0 px-2 py-1 sm:px-2.5 sm:py-1.5 rounded-lg text-[10px] sm:text-[11px] font-bold bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 transition-colors inline-flex items-center gap-1"
                 >
-                  📚 {result.engineResult.citations.length}
+                  <AppIcon name="books" size={14} /> {result.engineResult.citations.length}
                 </button>
               )}
               {recommendations.length > 0 && (
                 <button
                   type="button"
                   onClick={() => scrollToSection("section-recommendations", "recommendations")}
-                  className="shrink-0 px-2 py-1 sm:px-2.5 sm:py-1.5 rounded-lg text-[10px] sm:text-[11px] font-bold bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 transition-colors"
+                  className="shrink-0 px-2 py-1 sm:px-2.5 sm:py-1.5 rounded-lg text-[10px] sm:text-[11px] font-bold bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 transition-colors inline-flex items-center gap-1"
                 >
-                  🛍️ <span className="sm:hidden">Produk</span><span className="hidden sm:inline">Rekomendasi</span>
+                  <AppIcon name="shoppingBags" size={14} /> <span className="sm:hidden">Produk</span><span className="hidden sm:inline">Rekomendasi</span>
                 </button>
               )}
             </div>
@@ -753,10 +767,11 @@ export default function SingleAnalyzer({ points, onPointsChange }: SingleAnalyze
               onClick={handleToggleAllSections}
               title={allSectionsOpen ? "Ringkas semua bagian" : "Buka semua detail"}
               aria-label={allSectionsOpen ? "Ringkas semua bagian" : "Buka semua detail"}
-              className="shrink-0 px-2.5 py-1.5 sm:px-3 rounded-xl text-[10px] sm:text-[11px] font-black bg-teal-50 hover:bg-teal-100 dark:bg-teal-950/50 dark:hover:bg-teal-900/60 text-teal-700 dark:text-teal-300 border border-teal-200/80 dark:border-teal-800/70 transition-colors"
+              className="shrink-0 px-2.5 py-1.5 sm:px-3 rounded-xl text-[10px] sm:text-[11px] font-black bg-teal-50 hover:bg-teal-100 dark:bg-teal-950/50 dark:hover:bg-teal-900/60 text-teal-700 dark:text-teal-300 border border-teal-200/80 dark:border-teal-800/70 transition-colors inline-flex items-center gap-1"
             >
-              <span className="sm:hidden">{allSectionsOpen ? "🔼 Ringkas" : "🔽 Semua"}</span>
-              <span className="hidden sm:inline">{allSectionsOpen ? "🔼 Mode Ringkas" : "🔽 Buka Semua Detail"}</span>
+              {allSectionsOpen ? <ChevronsUp className="w-3.5 h-3.5" /> : <ChevronsDown className="w-3.5 h-3.5" />}
+              <span className="sm:hidden">{allSectionsOpen ? "Ringkas" : "Semua"}</span>
+              <span className="hidden sm:inline">{allSectionsOpen ? "Mode Ringkas" : "Buka Semua Detail"}</span>
             </button>
           </div>
 

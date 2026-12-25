@@ -5,15 +5,17 @@ import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { motion, Variants } from "framer-motion";
+import { Check, Plus } from "lucide-react";
+import AppIcon, { type AppIconName } from "@/components/ui/AppIcon";
 import { QUICK_ALLERGY_CHIPS } from "@/lib/clinicalEvidence/ruleTokenMap";
 
 type PregnancyStatus = "NONE" | "PREGNANT" | "NURSING" | "BOTH";
 
-const PREGNANCY_OPTIONS: { id: PregnancyStatus; label: string; emoji: string }[] = [
-  { id: "NONE", label: "Tidak Keduanya", emoji: "✨" },
-  { id: "PREGNANT", label: "Sedang Hamil", emoji: "🤰" },
-  { id: "NURSING", label: "Sedang Menyusui", emoji: "🤱" },
-  { id: "BOTH", label: "Hamil & Menyusui", emoji: "💜" },
+const PREGNANCY_OPTIONS: { id: PregnancyStatus; label: string; icon: AppIconName }[] = [
+  { id: "NONE", label: "Tidak Keduanya", icon: "sparkles" },
+  { id: "PREGNANT", label: "Sedang Hamil", icon: "pregnant" },
+  { id: "NURSING", label: "Sedang Menyusui", icon: "nursing" },
+  { id: "BOTH", label: "Hamil & Menyusui", icon: "heartPurple" },
 ];
 
 function parseAllergyList(raw: string): string[] {
@@ -67,13 +69,13 @@ function splitSkinType(skinType?: string): { baseSkin: string; isSensitive: bool
 }
 
 // DAFTAR FOKUS V3 (Sesuai dengan Dasbor Admin & Scoring Engine)
-const FOCUS_OPTIONS = [
-  { id: "Mencerahkan & Bekas Jerawat", icon: "✨" },
-  { id: "Mengatasi Jerawat & Mengontrol Sebum", icon: "🛡️" },
-  { id: "Mengencangkan & Menyamarkan Garis Halus", icon: "⏳" },
-  { id: "Memperbaiki Skin Barrier & Hidrasi", icon: "🧱" },
-  { id: "Menenangkan Kemerahan (Soothing)", icon: "🌿" },
-  { id: "Eksfoliasi & Mengurangi Tampilan Pori-pori", icon: "🌪️" },
+const FOCUS_OPTIONS: { id: string; icon: AppIconName }[] = [
+  { id: "Mencerahkan & Bekas Jerawat", icon: "sparkles" },
+  { id: "Mengatasi Jerawat & Mengontrol Sebum", icon: "shield" },
+  { id: "Mengencangkan & Menyamarkan Garis Halus", icon: "hourglass" },
+  { id: "Memperbaiki Skin Barrier & Hidrasi", icon: "brick" },
+  { id: "Menenangkan Kemerahan (Soothing)", icon: "herb" },
+  { id: "Eksfoliasi & Mengurangi Tampilan Pori-pori", icon: "tornado" },
 ];
 
 const VALID_FOCUS_IDS = new Set(FOCUS_OPTIONS.map((item) => item.id));
@@ -251,13 +253,13 @@ export default function ProfileForm({ initialData }: ProfileFormProps) {
     <div className="relative w-full max-w-5xl mx-auto flex justify-center origin-top mb-12 mt-2">
       {/* --- DEKORASI BACKGROUND ANIMASI --- */}
       <div className="absolute inset-0 pointer-events-none z-0 overflow-hidden md:overflow-visible flex justify-center">
-        <motion.div animate={{ y: [0, -20, 0], rotate: [-5, 5, -5] }} transition={{ duration: 6, repeat: Infinity, ease: "easeInOut" }} className="absolute top-4 -left-8 md:-left-28 text-[80px] md:text-[140px] opacity-[0.12] filter blur-[2px]">🧴</motion.div>
-        <motion.div animate={{ scale: [1, 1.3, 1], opacity: [0.08, 0.2, 0.08], rotate: [0, 90, 180] }} transition={{ duration: 4, repeat: Infinity, ease: "easeInOut" }} className="absolute top-12 right-0 md:-right-10 text-[60px] md:text-[90px] filter blur-[1px] text-teal-500">✨</motion.div>
-        <motion.div animate={{ y: [0, 25, 0], rotate: [10, -5, 10] }} transition={{ duration: 7, repeat: Infinity, ease: "easeInOut", delay: 1 }} className="absolute top-64 -right-10 md:-right-24 text-[80px] md:text-[150px] opacity-[0.12] filter blur-[2px]">🧪</motion.div>
-        <motion.div animate={{ y: [0, -40, 0], x: [0, 15, 0] }} transition={{ duration: 5, repeat: Infinity, ease: "easeInOut", delay: 2 }} className="absolute top-80 -left-6 md:-left-16 text-[60px] md:text-[110px] opacity-[0.15] filter blur-[1px]">🫧</motion.div>
-        <motion.div animate={{ y: [0, 15, 0], rotate: [-10, 10, -10] }} transition={{ duration: 5, repeat: Infinity, ease: "easeInOut", delay: 0.5 }} className="absolute bottom-40 -left-10 md:-left-20 text-[70px] md:text-[130px] opacity-[0.12] filter blur-[2px]">🌿</motion.div>
-        <motion.div animate={{ y: [0, -30, 0] }} transition={{ duration: 4, repeat: Infinity, ease: "easeInOut", delay: 1.5 }} className="absolute bottom-16 -right-8 md:-right-16 text-[70px] md:text-[120px] opacity-[0.15] filter blur-[2px]">💧</motion.div>
-        <motion.div animate={{ rotate: [0, 360] }} transition={{ duration: 50, repeat: Infinity, ease: "linear" }} className="absolute -bottom-20 right-1/4 text-[90px] md:text-[180px] opacity-[0.07] filter blur-[3px]">🔬</motion.div>
+        <motion.div animate={{ y: [0, -20, 0], rotate: [-5, 5, -5] }} transition={{ duration: 6, repeat: Infinity, ease: "easeInOut" }} className="absolute top-4 -left-8 md:-left-28 opacity-[0.12] filter blur-[2px]"><AppIcon name="lotion" size={110} /></motion.div>
+        <motion.div animate={{ scale: [1, 1.3, 1], opacity: [0.08, 0.2, 0.08], rotate: [0, 90, 180] }} transition={{ duration: 4, repeat: Infinity, ease: "easeInOut" }} className="absolute top-12 right-0 md:-right-10 filter blur-[1px]"><AppIcon name="sparkles" size={76} /></motion.div>
+        <motion.div animate={{ y: [0, 25, 0], rotate: [10, -5, 10] }} transition={{ duration: 7, repeat: Infinity, ease: "easeInOut", delay: 1 }} className="absolute top-64 -right-10 md:-right-24 opacity-[0.12] filter blur-[2px]"><AppIcon name="testTube" size={115} /></motion.div>
+        <motion.div animate={{ y: [0, -40, 0], x: [0, 15, 0] }} transition={{ duration: 5, repeat: Infinity, ease: "easeInOut", delay: 2 }} className="absolute top-80 -left-6 md:-left-16 opacity-[0.15] filter blur-[1px]"><AppIcon name="bubbles" size={90} /></motion.div>
+        <motion.div animate={{ y: [0, 15, 0], rotate: [-10, 10, -10] }} transition={{ duration: 5, repeat: Infinity, ease: "easeInOut", delay: 0.5 }} className="absolute bottom-40 -left-10 md:-left-20 opacity-[0.12] filter blur-[2px]"><AppIcon name="herb" size={105} /></motion.div>
+        <motion.div animate={{ y: [0, -30, 0] }} transition={{ duration: 4, repeat: Infinity, ease: "easeInOut", delay: 1.5 }} className="absolute bottom-16 -right-8 md:-right-16 opacity-[0.15] filter blur-[2px]"><AppIcon name="droplet" size={96} /></motion.div>
+        <motion.div animate={{ rotate: [0, 360] }} transition={{ duration: 50, repeat: Infinity, ease: "linear" }} className="absolute -bottom-20 right-1/4 opacity-[0.07] filter blur-[3px]"><AppIcon name="microscope" size={135} /></motion.div>
       </div>
 
       {/* --- KOTAK FORM UTAMA --- */}
@@ -287,8 +289,8 @@ export default function ProfileForm({ initialData }: ProfileFormProps) {
         <motion.div variants={itemVariants} className="space-y-3">
           <div className="flex justify-between items-end mb-2">
             <label className="block text-sm font-bold text-gray-900 dark:text-slate-100">3. Apa jenis kulitmu?</label>
-            <Link href="/quiz" className="text-xs font-bold text-teal-700 dark:text-teal-300 bg-teal-50 dark:bg-teal-950/50 px-3 py-1.5 rounded-lg border border-teal-200 dark:border-teal-800 hover:bg-teal-100 dark:hover:bg-teal-900/60 hover:shadow-md transition-all flex items-center gap-1 group btn-press">
-              <span className="group-hover:animate-bounce">🤔</span> Bingung? Lakukan Tes !!!
+            <Link href="/quiz" className="text-xs font-bold text-teal-700 dark:text-teal-300 bg-teal-50 dark:bg-teal-950/50 px-3 py-1.5 rounded-lg border border-teal-200 dark:border-teal-800 hover:bg-teal-100 dark:hover:bg-teal-900/60 hover:shadow-md transition-all flex items-center gap-1.5 group btn-press">
+              <span className="group-hover:animate-bounce inline-flex"><AppIcon name="thinking" size={16} /></span> Bingung? Lakukan Tes !!!
             </Link>
           </div>
 
@@ -302,15 +304,19 @@ export default function ProfileForm({ initialData }: ProfileFormProps) {
 
           <div className={`flex items-center gap-3 p-4 rounded-xl mt-3 transition-all border-2 ${isSensitive ? "bg-amber-50/80 dark:bg-amber-950/40 border-amber-300 dark:border-amber-700/70 shadow-sm" : "bg-white dark:bg-slate-800/80 border-slate-300 dark:border-slate-700 shadow-sm hover:bg-amber-50/30 dark:hover:bg-amber-950/20 hover:border-amber-300 dark:hover:border-amber-700/60"}`}>
             <input type="checkbox" id="sensitive" checked={isSensitive} onChange={(e) => handleSensitiveToggle(e.target.checked)} className="w-5 h-5 text-amber-600 bg-white dark:bg-slate-800 border-gray-300 dark:border-slate-600 rounded focus:ring-amber-500 cursor-pointer accent-amber-500" />
-            <label htmlFor="sensitive" className="text-sm font-bold text-slate-800 dark:text-slate-200 cursor-pointer select-none">Kulit saya rentan Kemerahan / Sensitif 🌡️</label>
+            <label htmlFor="sensitive" className="text-sm font-bold text-slate-800 dark:text-slate-200 cursor-pointer select-none inline-flex items-center gap-1.5">
+              <span>Kulit saya rentan Kemerahan / Sensitif</span>
+              <AppIcon name="thermometer" size={16} />
+            </label>
           </div>
         </motion.div>
 
         {/* Kondisi Khusus: Status Kehamilan / Menyusui (4-Opsi) */}
         <motion.div variants={itemVariants} className="space-y-3">
           <div>
-            <label className="block text-sm font-bold text-gray-900 dark:text-slate-100">
-              Status Kehamilan &amp; Menyusui 🤰
+            <label className="text-sm font-bold text-gray-900 dark:text-slate-100 inline-flex items-center gap-1.5">
+              <span>Status Kehamilan &amp; Menyusui</span>
+              <AppIcon name="pregnant" size={16} />
             </label>
             <p className="text-[11px] font-medium text-gray-500 dark:text-slate-400 mt-0.5">
               Beberapa bahan aktif (seperti Retinoid atau Salicylic Acid dosis tinggi) memiliki aturan keamanan berbeda antara masa hamil dan menyusui.
@@ -338,7 +344,7 @@ export default function ProfileForm({ initialData }: ProfileFormProps) {
                       : "bg-white dark:bg-slate-800/80 text-gray-600 dark:text-slate-300 border-slate-300 dark:border-slate-700 shadow-sm hover:border-indigo-400 dark:hover:border-indigo-500 hover:bg-indigo-50/40 dark:hover:bg-slate-800"
                   }`}
                 >
-                  <span>{opt.emoji}</span>
+                  <AppIcon name={opt.icon} size={16} />
                   <span>{opt.label}</span>
                 </button>
               );
@@ -370,8 +376,9 @@ export default function ProfileForm({ initialData }: ProfileFormProps) {
                 className="w-5 h-5 mt-0.5 text-rose-600 bg-white dark:bg-slate-800 border-gray-300 dark:border-slate-600 rounded focus:ring-rose-500 cursor-pointer accent-rose-500 shrink-0"
               />
               <div>
-                <div className="text-sm font-bold text-slate-800 dark:text-slate-200">
-                  Saya memiliki riwayat Eksim / Dermatitis Atopik / Rosacea 🩹
+                <div className="text-sm font-bold text-slate-800 dark:text-slate-200 inline-flex items-center gap-1.5 flex-wrap">
+                  <span>Saya memiliki riwayat Eksim / Dermatitis Atopik / Rosacea</span>
+                  <AppIcon name="bandage" size={16} />
                 </div>
                 <p className="text-[11px] font-medium text-slate-500 dark:text-slate-400 mt-0.5">
                   Memperketat deteksi iritan, pewangi alergenik, minyak atsiri, dan eksfolian kuat pada skin barrier rentan.
@@ -397,8 +404,9 @@ export default function ProfileForm({ initialData }: ProfileFormProps) {
                 className="w-5 h-5 mt-0.5 text-violet-600 bg-white dark:bg-slate-800 border-gray-300 dark:border-slate-600 rounded focus:ring-violet-500 cursor-pointer accent-violet-500 shrink-0"
               />
               <div>
-                <div className="text-sm font-bold text-slate-800 dark:text-slate-200">
-                  Saya sedang memakai obat jerawat resep dokter 💊
+                <div className="text-sm font-bold text-slate-800 dark:text-slate-200 inline-flex items-center gap-1.5 flex-wrap">
+                  <span>Saya sedang memakai obat jerawat resep dokter</span>
+                  <AppIcon name="pill" size={16} />
                 </div>
                 <p className="text-[11px] font-medium text-slate-500 dark:text-slate-400 mt-0.5">
                   Seperti Tretinoin, Adapalene, Benzoyl Peroxide, atau Antibiotik topikal — membantu mencegah iritasi tumpuk (over-exfoliation).
@@ -450,7 +458,8 @@ export default function ProfileForm({ initialData }: ProfileFormProps) {
                     ${isDisabled ? "opacity-50 cursor-not-allowed" : "hover:border-teal-400 dark:hover:border-teal-500 hover:bg-teal-50/50 dark:hover:bg-slate-800 hover:shadow-md"}
                   `}
                 >
-                  <span className="text-base">{item.icon}</span> {item.id}
+                  <AppIcon name={item.icon} size={18} />
+                  <span>{item.id}</span>
                 </button>
               );
             })}
@@ -488,7 +497,7 @@ export default function ProfileForm({ initialData }: ProfileFormProps) {
                       : "bg-white dark:bg-slate-800/80 text-slate-700 dark:text-slate-300 border-slate-300 dark:border-slate-700 hover:border-amber-400 dark:hover:border-amber-500 hover:bg-amber-50/60 dark:hover:bg-amber-950/30"
                   }`}
                 >
-                  <span>{active ? "✓" : "+"}</span>
+                  {active ? <Check className="w-3.5 h-3.5" strokeWidth={3} /> : <Plus className="w-3.5 h-3.5" strokeWidth={2.5} />}
                   <span>{chip.label}</span>
                 </button>
               );
@@ -510,14 +519,20 @@ export default function ProfileForm({ initialData }: ProfileFormProps) {
             href="/profile/firstprofile"
             className="w-full py-3 border-2 border-teal-200 dark:border-teal-800/70 bg-gradient-to-r from-teal-50 to-cyan-50 dark:from-teal-950/50 dark:to-cyan-950/50 text-teal-600 dark:text-teal-300 font-bold rounded-xl hover:from-teal-100 hover:to-cyan-100 dark:hover:from-teal-900/60 dark:hover:to-cyan-900/60 transition-all text-sm flex justify-center items-center gap-2 hover:border-teal-300 dark:hover:border-teal-700 btn-press"
           >
-            ✨ Isi Ulang Profil lewat Kuesioner
+            <AppIcon name="sparkles" size={16} />
+            <span>Isi Ulang Profil lewat Kuesioner</span>
           </Link>
           <button type="submit" disabled={isLoading || !formData.age || !formData.name} className="w-full py-4 gradient-btn rounded-xl text-lg flex justify-center items-center disabled:opacity-40 disabled:cursor-not-allowed disabled:shadow-none">
             {isLoading ? (
               <span className="flex items-center gap-3 relative z-10">
                 <div className="w-5 h-5 border-2 border-white border-t-transparent rounded-full animate-spin"></div> Menyimpan...
               </span>
-            ) : <span className="relative z-10">Simpan Profil Kulit ✨</span>}
+            ) : (
+              <span className="relative z-10 inline-flex items-center gap-2">
+                <span>Simpan Profil Kulit</span>
+                <AppIcon name="sparkles" size={20} />
+              </span>
+            )}
           </button>
         </motion.div>
       </motion.form>

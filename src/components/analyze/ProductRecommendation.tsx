@@ -3,6 +3,8 @@
 
 import { useState, useMemo, useCallback } from "react";
 import { motion, AnimatePresence } from "framer-motion";
+import { ArrowLeft, ArrowRight, ChevronRight, Star } from "lucide-react";
+import AppIcon, { type AppIconName } from "@/components/ui/AppIcon";
 import ProductDetailModal from "./viewproduk";
 import CollapsibleSection from "./CollapsibleSection";
 import type { AnalyzeAgainPayload } from "./types";
@@ -50,11 +52,11 @@ interface ProductRecommendationProps {
 
 type FilterTab = "LAB" | "SKIN" | "VIP" | "RATING";
 
-const FILTER_TABS: { key: FilterTab; label: string; icon: string; desc: string }[] = [
-  { key: "VIP", label: "Pilihan Kreator", icon: "👑", desc: "Rekomendasi langsung dari kreator" },
-  { key: "LAB", label: "Kemiripan Bahan", icon: "🧬", desc: "Diurutkan dari komposisi paling mirip" },
-  { key: "SKIN", label: "Sesuai Tipe Kulitmu", icon: "🎯", desc: "Produk yang paling aman & cocok untuk profil kulitmu" },
-  { key: "RATING", label: "Rating Tertinggi", icon: "⭐", desc: "Produk dengan ulasan terbaik dari komunitas" },
+const FILTER_TABS: { key: FilterTab; label: string; icon: AppIconName; desc: string }[] = [
+  { key: "VIP", label: "Pilihan Kreator", icon: "crown", desc: "Rekomendasi langsung dari kreator" },
+  { key: "LAB", label: "Kemiripan Bahan", icon: "dna", desc: "Diurutkan dari komposisi paling mirip" },
+  { key: "SKIN", label: "Sesuai Tipe Kulitmu", icon: "target", desc: "Produk yang paling aman & cocok untuk profil kulitmu" },
+  { key: "RATING", label: "Rating Tertinggi", icon: "star", desc: "Produk dengan ulasan terbaik dari komunitas" },
 ];
 
 export default function ProductRecommendation({
@@ -183,7 +185,7 @@ export default function ProductRecommendation({
 
   const RenderStars = ({ rating, reviewCount }: { rating: number; reviewCount?: number }) => (
     <div className="flex items-center gap-1 bg-amber-50 dark:bg-amber-950/30 px-2 py-0.5 rounded border border-amber-100 dark:border-amber-800/50 w-fit">
-      <span className="text-amber-500 text-[10px]">★</span>
+      <Star className="w-2.5 h-2.5 fill-amber-400 text-amber-400" />
       <span className="text-[10px] font-black text-amber-700 dark:text-amber-300">{rating > 0 ? rating.toFixed(1) : "0.0"}</span>
       {reviewCount !== undefined && reviewCount > 0 && (
         <span className="text-[9px] font-bold text-amber-500/70 dark:text-amber-400/60">({reviewCount})</span>
@@ -195,8 +197,8 @@ export default function ProductRecommendation({
   const SimilarityBadge = ({ similarity }: { similarity: number }) => {
     if (similarity === 100) {
       return (
-        <span className="text-[9px] font-black px-2.5 py-1 rounded border shadow-md bg-gradient-to-r from-emerald-500 via-teal-500 to-emerald-600 text-white border-emerald-400 animate-pulse shadow-emerald-500/25">
-          ✨ Formulasi Identik (100%)
+        <span className="inline-flex items-center gap-1 text-[9px] font-black px-2.5 py-1 rounded border shadow-md bg-gradient-to-r from-emerald-500 via-teal-500 to-emerald-600 text-white border-emerald-400 animate-pulse shadow-emerald-500/25">
+          <AppIcon name="sparkles" size={12} /> Formulasi Identik (100%)
         </span>
       );
     }
@@ -250,7 +252,7 @@ export default function ProductRecommendation({
         id="section-recommendations"
         title="Rekomendasi & Alternatif Produk"
         subtitle={`${filteredProducts.length} produk ditemukan · ${FILTER_TABS.find((t) => t.key === activeTab)?.desc}`}
-        icon="🛍️"
+        icon={<AppIcon name="shoppingBags" size={20} />}
         isOpen={sectionOpen}
         onToggle={handleToggle}
         tone="neutral"
@@ -296,7 +298,7 @@ export default function ProductRecommendation({
                     : "bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-700 hover:border-slate-300"
                 }`}
               >
-                <span>{tab.icon}</span>
+                <AppIcon name={tab.icon} size={15} />
                 <span>{tab.label}</span>
                 <span className={`text-[9px] font-black px-1.5 py-0.5 rounded-md ${
                   isActive 
@@ -313,7 +315,7 @@ export default function ProductRecommendation({
         {/* Content: Product Grid / Empty State */}
         {currentItems.length === 0 ? (
           <div className="flex flex-col items-center justify-center py-16 text-center">
-            <span className="text-4xl mb-3 grayscale opacity-40">📦</span>
+            <AppIcon name="package" size={40} className="mb-3 grayscale opacity-40" />
             <p className="text-slate-500 dark:text-slate-400 text-sm font-bold">
               {activeTab === "VIP" 
                 ? "Belum ada rekomendasi kreator untuk kategori ini."
@@ -349,18 +351,22 @@ export default function ProductRecommendation({
                   {/* VIP Badge */}
                   {isVipMode && (
                     <div className="absolute top-0 left-0 z-10 bg-gradient-to-br from-amber-400 to-orange-500 text-white text-[9px] font-black px-3 py-1.5 rounded-br-2xl shadow-md flex items-center gap-1">
-                      👑 VIP
+                      <AppIcon name="crown" size={12} /> VIP
                     </div>
                   )}
 
                   {/* Rank Badge (non-VIP, tab LAB/SKIN/RATING only, first 3) */}
                   {!isVipMode && activeTab !== "VIP" && globalRank < 3 && (
-                    <div className={`absolute top-0 left-0 z-10 text-white text-[10px] font-black px-3 py-1.5 rounded-br-2xl shadow-md ${
+                    <div className={`absolute top-0 left-0 z-10 text-white text-[10px] font-black px-2.5 py-1.5 rounded-br-2xl shadow-md flex items-center gap-1 ${
                       globalRank === 0 ? "bg-gradient-to-br from-amber-300 to-amber-500" :
                       globalRank === 1 ? "bg-gradient-to-br from-slate-300 to-slate-400" :
                       "bg-gradient-to-br from-orange-400 to-orange-500"
                     }`}>
-                      {globalRank === 0 ? "🥇" : globalRank === 1 ? "🥈" : "🥉"} #{globalRank + 1}
+                      <AppIcon
+                        name={globalRank === 0 ? "medalGold" : globalRank === 1 ? "medalSilver" : "medalBronze"}
+                        size={13}
+                      />
+                      <span>#{globalRank + 1}</span>
                     </div>
                   )}
 
@@ -411,10 +417,11 @@ export default function ProductRecommendation({
                       isVipMode ? "border-amber-100/50 dark:border-amber-800/30" : "border-slate-100 dark:border-slate-800"
                     }`}>
                       <RenderStars rating={product.rating} reviewCount={product.reviews?.length} />
-                      <span className={`text-[10px] font-bold group-hover:underline ${
+                      <span className={`inline-flex items-center gap-0.5 text-[10px] font-bold group-hover:underline ${
                         isVipMode ? "text-amber-600 dark:text-amber-400" : "text-blue-600 dark:text-blue-400"
                       }`}>
-                        Detail ›
+                        Detail
+                        <ChevronRight className="w-3 h-3" />
                       </span>
                     </div>
                   </div>
@@ -430,8 +437,8 @@ export default function ProductRecommendation({
             <button 
               disabled={currentPage === 1} 
               onClick={() => setCurrentPage(p => p - 1)} 
-              className="w-10 h-10 flex items-center justify-center rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 disabled:opacity-40 text-sm font-black hover:bg-slate-50 dark:hover:bg-slate-700 transition-colors shadow-sm"
-            >←</button>
+              className="w-10 h-10 flex items-center justify-center rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 disabled:opacity-40 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-700 transition-colors shadow-sm"
+            ><ArrowLeft className="w-4 h-4" /></button>
             <div className="flex items-center gap-1 bg-slate-50 dark:bg-slate-800 p-1 rounded-xl border border-slate-200 dark:border-slate-700 shadow-inner">
               {[...Array(totalPages)].map((_, i) => (
                 <button 
@@ -450,8 +457,8 @@ export default function ProductRecommendation({
             <button 
               disabled={currentPage === totalPages} 
               onClick={() => setCurrentPage(p => p + 1)} 
-              className="w-10 h-10 flex items-center justify-center rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 disabled:opacity-40 text-sm font-black hover:bg-slate-50 dark:hover:bg-slate-700 transition-colors shadow-sm"
-            >→</button>
+              className="w-10 h-10 flex items-center justify-center rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 disabled:opacity-40 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-700 transition-colors shadow-sm"
+            ><ArrowRight className="w-4 h-4" /></button>
           </div>
         )}
       </CollapsibleSection>

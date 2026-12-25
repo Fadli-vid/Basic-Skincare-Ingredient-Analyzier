@@ -2,6 +2,8 @@
 "use client";
 
 import { useState, useRef, useEffect } from "react";
+import { Camera, Trash2, X } from "lucide-react";
+import AppIcon from "@/components/ui/AppIcon";
 
 interface OcrModeProps {
   isOpen: boolean;
@@ -187,8 +189,8 @@ export default function OcrMode({ isOpen, onClose, onResult }: OcrModeProps) {
         
         {/* Header */}
         <div className="p-4 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between bg-teal-50/30 dark:bg-teal-950/20">
-          <div className="flex items-center gap-2">
-            <span className="text-xl">📷</span>
+          <div className="flex items-center gap-2.5">
+            <AppIcon name="camera" size={22} />
             <div>
               <h3 className="font-black text-slate-900 dark:text-slate-100 text-sm md:text-base">Pindai Bahan Skincare (OCR)</h3>
               <p className="text-[10px] md:text-xs text-slate-400 font-semibold">Foto label komposisi produk untuk analisis otomatis</p>
@@ -196,19 +198,18 @@ export default function OcrMode({ isOpen, onClose, onResult }: OcrModeProps) {
           </div>
           <button 
             onClick={onClose}
-            className="p-1 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 rounded-lg transition-colors hover:bg-slate-100 dark:hover:bg-slate-800"
+            className="p-1.5 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 rounded-lg transition-colors hover:bg-slate-100 dark:hover:bg-slate-800"
           >
-            <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5" viewBox="0 0 20 20" fill="currentColor">
-              <path fillRule="evenodd" d="M4.293 4.293a1 1 0 011.414 0L10 8.586l4.293-4.293a1 1 0 111.414 1.414L11.414 10l4.293 4.293a1 1 0 01-1.414 1.414L10 11.414l-4.293 4.293a1 1 0 01-1.414-1.414L8.586 10 4.293 5.707a1 1 0 010-1.414z" clipRule="evenodd" />
-            </svg>
+            <X className="h-5 w-5" />
           </button>
         </div>
 
         {/* Modal Content - Scrollable */}
         <div className="p-5 overflow-y-auto custom-scrollbar flex-1 space-y-4">
           {error && (
-            <div className="bg-rose-50 dark:bg-rose-950/20 border border-rose-200 dark:border-rose-800 text-rose-700 dark:text-rose-300 p-3 rounded-xl text-xs font-semibold">
-              ⚠️ {error}
+            <div className="bg-rose-50 dark:bg-rose-950/20 border border-rose-200 dark:border-rose-800 text-rose-700 dark:text-rose-300 p-3 rounded-xl text-xs font-semibold flex items-start gap-2">
+              <AppIcon name="warning" size={15} className="mt-0.5" />
+              <span>{error}</span>
             </div>
           )}
 
@@ -218,24 +219,28 @@ export default function OcrMode({ isOpen, onClose, onResult }: OcrModeProps) {
               <button
                 type="button"
                 onClick={() => { setMode("single"); setImages([]); }}
-                className={`flex-1 py-2 text-xs font-bold rounded-lg transition-all ${
+                className={`flex-1 py-2 text-xs font-bold rounded-lg transition-all inline-flex items-center justify-center gap-1.5 ${
                   mode === "single"
                     ? "bg-white dark:bg-slate-700 text-teal-700 dark:text-teal-400 shadow-sm"
                     : "text-slate-500 hover:text-slate-700 dark:hover:text-slate-300"
                 }`}
               >
-                📸 1 Foto
+                <AppIcon name="cameraFlash" size={15} /> 1 Foto
               </button>
               <button
                 type="button"
                 onClick={() => { setMode("dual"); setImages([]); }}
-                className={`flex-1 py-2 text-xs font-bold rounded-lg transition-all ${
+                className={`flex-1 py-2 text-xs font-bold rounded-lg transition-all inline-flex items-center justify-center gap-1.5 ${
                   mode === "dual"
                     ? "bg-white dark:bg-slate-700 text-teal-700 dark:text-teal-400 shadow-sm"
                     : "text-slate-500 hover:text-slate-700 dark:hover:text-slate-300"
                 }`}
               >
-                📸📸 2 Foto (Botol Melengkung)
+                <span className="inline-flex items-center -space-x-1">
+                  <AppIcon name="cameraFlash" size={14} />
+                  <AppIcon name="cameraFlash" size={14} />
+                </span>
+                <span>2 Foto (Botol Melengkung)</span>
               </button>
             </div>
           )}
@@ -260,10 +265,7 @@ export default function OcrMode({ isOpen, onClose, onResult }: OcrModeProps) {
                     className="w-14 h-14 bg-teal-500 hover:bg-teal-600 text-white rounded-full flex items-center justify-center border-4 border-white dark:border-slate-800 shadow-lg transition-all active:scale-90"
                     title="Ambil Foto"
                   >
-                    <svg xmlns="http://www.w3.org/2000/svg" className="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z" />
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M15 13a3 3 0 11-6 0 3 3 0 016 0z" />
-                    </svg>
+                    <Camera className="h-6 w-6" strokeWidth={2.3} />
                   </button>
                   <button
                     type="button"
@@ -271,9 +273,7 @@ export default function OcrMode({ isOpen, onClose, onResult }: OcrModeProps) {
                     className="w-14 h-14 bg-slate-800 hover:bg-slate-700 text-slate-300 rounded-full flex items-center justify-center border-4 border-slate-900 shadow-lg transition-all active:scale-90"
                     title="Batal"
                   >
-                    <svg xmlns="http://www.w3.org/2000/svg" className="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M6 18L18 6M6 6l12 12" />
-                    </svg>
+                    <X className="h-6 w-6" strokeWidth={2.5} />
                   </button>
                 </div>
               </div>
@@ -288,7 +288,7 @@ export default function OcrMode({ isOpen, onClose, onResult }: OcrModeProps) {
                 onClick={startCamera}
                 className="flex flex-col items-center justify-center p-4 border-2 border-dashed border-teal-200 dark:border-teal-800/40 hover:border-teal-500 hover:bg-teal-50/50 dark:hover:bg-teal-950/20 rounded-2xl transition-all cursor-pointer text-slate-600 dark:text-slate-300 font-bold group"
               >
-                <span className="text-3xl mb-2 group-hover:scale-110 transition-transform">📷</span>
+                <AppIcon name="camera" size={32} className="mb-2 group-hover:scale-110 transition-transform" />
                 <span className="text-xs">Buka Kamera</span>
               </button>
               
@@ -297,7 +297,7 @@ export default function OcrMode({ isOpen, onClose, onResult }: OcrModeProps) {
                 onClick={() => fileInputRef.current?.click()}
                 className="flex flex-col items-center justify-center p-4 border-2 border-dashed border-slate-200 dark:border-slate-800/40 hover:border-teal-500 hover:bg-teal-50/50 dark:hover:bg-teal-950/20 rounded-2xl transition-all cursor-pointer text-slate-600 dark:text-slate-300 font-bold group"
               >
-                <span className="text-3xl mb-2 group-hover:scale-110 transition-transform">📁</span>
+                <AppIcon name="folder" size={32} className="mb-2 group-hover:scale-110 transition-transform" />
                 <span className="text-xs">Unggah Foto</span>
               </button>
               <input
@@ -314,8 +314,8 @@ export default function OcrMode({ isOpen, onClose, onResult }: OcrModeProps) {
           {/* Captured/Uploaded Images Preview List */}
           {images.length > 0 && !extractedText && !isProcessing && (
             <div className="space-y-3">
-              <label className="block text-xs font-bold text-slate-500 dark:text-slate-400">
-                🖼️ Preview Foto ({images.length}/{mode === "single" ? 1 : 2})
+              <label className="text-xs font-bold text-slate-500 dark:text-slate-400 flex items-center gap-1.5">
+                <AppIcon name="picture" size={15} /> Preview Foto ({images.length}/{mode === "single" ? 1 : 2})
               </label>
               <div className="grid grid-cols-2 gap-3">
                 {images.map((img, idx) => (
@@ -327,12 +327,10 @@ export default function OcrMode({ isOpen, onClose, onResult }: OcrModeProps) {
                     <button
                       type="button"
                       onClick={() => removeImage(idx)}
-                      className="absolute top-1.5 right-1.5 p-1 bg-rose-600 hover:bg-rose-700 text-white rounded-lg shadow-md transition-colors"
+                      className="absolute top-1.5 right-1.5 p-1.5 bg-rose-600 hover:bg-rose-700 text-white rounded-lg shadow-md transition-colors"
                       title="Hapus"
                     >
-                      <svg xmlns="http://www.w3.org/2000/svg" className="h-4.5 w-4.5" viewBox="0 0 20 20" fill="currentColor">
-                        <path fillRule="evenodd" d="M9 2a1 1 0 00-.894.553L7.382 4H4a1 1 0 000 2v10a2 2 0 002 2h8a2 2 0 002-2V6a1 1 0 100-2h-3.382l-.724-1.447A1 1 0 0011 2H9zM7 8a1 1 0 012 0v6a1 1 0 11-2 0V8zm5-1a1 1 0 00-1 1v6a1 1 0 102 0V8a1 1 0 00-1-1z" clipRule="evenodd" />
-                      </svg>
+                      <Trash2 className="h-4 w-4" />
                     </button>
                   </div>
                 ))}
@@ -343,7 +341,7 @@ export default function OcrMode({ isOpen, onClose, onResult }: OcrModeProps) {
                     onClick={startCamera}
                     className="border-2 border-dashed border-teal-200 dark:border-teal-800/40 rounded-xl flex flex-col items-center justify-center text-slate-400 dark:text-slate-600 hover:border-teal-500 cursor-pointer h-32 bg-teal-50/10"
                   >
-                    <span className="text-xl mb-1">📸</span>
+                    <AppIcon name="cameraFlash" size={24} className="mb-1" />
                     <span className="text-[10px] font-bold">Ambil Foto Kedua</span>
                   </div>
                 )}
@@ -364,15 +362,15 @@ export default function OcrMode({ isOpen, onClose, onResult }: OcrModeProps) {
           {extractedText && (
             <div className="space-y-3">
               <div className="flex items-center justify-between">
-                <label className="block text-xs font-bold text-teal-700 dark:text-teal-400 flex items-center gap-1">
-                  <span>📝</span> Hasil Pemindaian AI (Dapat Diedit)
+                <label className="text-xs font-bold text-teal-700 dark:text-teal-400 flex items-center gap-1.5">
+                  <AppIcon name="memo" size={15} /> Hasil Pemindaian AI (Dapat Diedit)
                 </label>
                 <button
                   type="button"
                   onClick={() => { setExtractedText(""); setImages([]); }}
-                  className="text-[10px] font-bold text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 transition-colors"
+                  className="text-[10px] font-bold text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 transition-colors inline-flex items-center gap-1"
                 >
-                  🔄 Ulangi Pindai
+                  <AppIcon name="refresh" size={13} /> Ulangi Pindai
                 </button>
               </div>
               <textarea
@@ -381,8 +379,9 @@ export default function OcrMode({ isOpen, onClose, onResult }: OcrModeProps) {
                 className="w-full px-4 py-3 rounded-xl border border-teal-200 dark:border-teal-800 bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 text-xs focus:ring-2 focus:ring-teal-500 outline-none transition-all h-40 custom-scrollbar font-mono leading-relaxed"
                 placeholder="Hasil teks ocr..."
               />
-              <p className="text-[10px] text-slate-400 dark:text-slate-500 italic">
-                💡 Silakan periksa kembali daftar bahan di atas. Anda bisa mengedit ejaan secara manual jika ada yang salah sebelum menggunakannya.
+              <p className="text-[10px] text-slate-400 dark:text-slate-500 italic flex items-start gap-1.5">
+                <AppIcon name="bulb" size={13} className="mt-0.5" />
+                <span>Silakan periksa kembali daftar bahan di atas. Anda bisa mengedit ejaan secara manual jika ada yang salah sebelum menggunakannya.</span>
               </p>
             </div>
           )}
@@ -405,7 +404,7 @@ export default function OcrMode({ isOpen, onClose, onResult }: OcrModeProps) {
               onClick={handleProcessOcr}
               className="px-4 py-2 bg-teal-600 hover:bg-teal-700 text-white font-bold text-xs rounded-xl shadow-md transition-colors flex items-center gap-1.5"
             >
-              <span>🔍</span> Ekstrak Bahan
+              <AppIcon name="search" size={14} /> Ekstrak Bahan
             </button>
           )}
 
@@ -415,7 +414,7 @@ export default function OcrMode({ isOpen, onClose, onResult }: OcrModeProps) {
               onClick={handleApplyResult}
               className="px-5 py-2.5 bg-teal-600 hover:bg-teal-700 text-white font-bold text-xs rounded-xl shadow-md transition-colors flex items-center gap-1.5"
             >
-              <span>✅</span> Gunakan Hasil Ini
+              <AppIcon name="check" size={14} /> Gunakan Hasil Ini
             </button>
           )}
         </div>

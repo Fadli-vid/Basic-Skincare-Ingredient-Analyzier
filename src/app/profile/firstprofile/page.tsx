@@ -5,15 +5,17 @@ import { useState, useEffect } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
+import { ArrowLeft, ArrowRight, Check, Plus } from "lucide-react";
+import AppIcon, { type AppIconName } from "@/components/ui/AppIcon";
 import { QUICK_ALLERGY_CHIPS } from "@/lib/clinicalEvidence/ruleTokenMap";
 
 type PregnancyStatus = "NONE" | "PREGNANT" | "NURSING" | "BOTH";
 
-const PREGNANCY_OPTIONS: { id: PregnancyStatus; label: string; emoji: string }[] = [
-    { id: "NONE", label: "Tidak Keduanya", emoji: "✨" },
-    { id: "PREGNANT", label: "Sedang Hamil", emoji: "🤰" },
-    { id: "NURSING", label: "Sedang Menyusui", emoji: "🤱" },
-    { id: "BOTH", label: "Hamil & Menyusui", emoji: "💜" },
+const PREGNANCY_OPTIONS: { id: PregnancyStatus; label: string; icon: AppIconName }[] = [
+    { id: "NONE", label: "Tidak Keduanya", icon: "sparkles" },
+    { id: "PREGNANT", label: "Sedang Hamil", icon: "pregnant" },
+    { id: "NURSING", label: "Sedang Menyusui", icon: "nursing" },
+    { id: "BOTH", label: "Hamil & Menyusui", icon: "heartPurple" },
 ];
 
 function parseAllergyList(raw: string): string[] {
@@ -40,38 +42,38 @@ function hasAllergyToken(currentRaw: string, tokenValue: string): boolean {
     );
 }
 
-const STEPS = [
-    { id: 1, title: "Halo! Siapa kamu?", subtitle: "Yuk, mulai kenalan dulu ✨", emoji: "👋" },
-    { id: 2, title: "Kenali Kulitmu", subtitle: "Setiap kulit itu unik, seperti dirimu 🌿", emoji: "🧴" },
-    { id: 3, title: "Kondisi Jerawat", subtitle: "Jujur ya, ini rahasia kita 🤫", emoji: "🔬" },
-    { id: 4, title: "Target & Alergi", subtitle: "Biar AI-mu makin pintar rekomendasinya 💡", emoji: "🎯" },
+const STEPS: { id: number; title: string; subtitle: string; icon: AppIconName }[] = [
+    { id: 1, title: "Halo! Siapa kamu?", subtitle: "Yuk, mulai kenalan dulu", icon: "wave" },
+    { id: 2, title: "Kenali Kulitmu", subtitle: "Setiap kulit itu unik, seperti dirimu", icon: "lotion" },
+    { id: 3, title: "Kondisi Jerawat", subtitle: "Jujur ya, ini rahasia kita", icon: "microscope" },
+    { id: 4, title: "Target & Alergi", subtitle: "Biar AI-mu makin pintar rekomendasinya", icon: "target" },
 ];
 
-const SKIN_TYPES = [
-    { id: "Normal", label: "Normal", icon: "😊", desc: "Seimbang, tidak terlalu berminyak atau kering" },
-    { id: "Kering", label: "Kering", icon: "🏜️", desc: "Terasa ketarik, kusam, atau mengelupas" },
-    { id: "Berminyak", label: "Berminyak", icon: "💧", desc: "Kilap di seluruh wajah, pori besar" },
-    { id: "Kombinasi", label: "Kombinasi", icon: "☯️", desc: "T-zone berminyak, pipi normal/kering" },
+const SKIN_TYPES: { id: string; label: string; icon: AppIconName; desc: string }[] = [
+    { id: "Normal", label: "Normal", icon: "smile", desc: "Seimbang, tidak terlalu berminyak atau kering" },
+    { id: "Kering", label: "Kering", icon: "desert", desc: "Terasa ketarik, kusam, atau mengelupas" },
+    { id: "Berminyak", label: "Berminyak", icon: "droplet", desc: "Kilap di seluruh wajah, pori besar" },
+    { id: "Kombinasi", label: "Kombinasi", icon: "yinYang", desc: "T-zone berminyak, pipi normal/kering" },
 ];
 
-const SEVERITY_OPTIONS = [
-    { id: "BIASA", label: "Biasa / Bersih", icon: "✅", desc: "Tidak ada masalah berarti", sel: "border-emerald-400 dark:border-emerald-500 bg-emerald-50/80 dark:bg-emerald-950/40 ring-2 ring-emerald-200 dark:ring-emerald-900/60", dot: "bg-emerald-500", hover: "hover:border-emerald-200 dark:hover:border-emerald-800" },
-    { id: "SEDANG", label: "Sedang", icon: "⚠️", desc: "Ada beruntusan atau jerawat kecil", sel: "border-amber-400 dark:border-amber-500 bg-amber-50/80 dark:bg-amber-950/40 ring-2 ring-amber-200 dark:ring-amber-900/60", dot: "bg-amber-500", hover: "hover:border-amber-200 dark:hover:border-amber-800" },
-    { id: "PARAH", label: "Parah / Meradang", icon: "🔴", desc: "Banyak jerawat aktif / meradang", sel: "border-red-400 dark:border-red-500 bg-red-50/80 dark:bg-red-950/40 ring-2 ring-red-200 dark:ring-red-900/60", dot: "bg-red-500", hover: "hover:border-red-200 dark:hover:border-red-800" },
+const SEVERITY_OPTIONS: { id: string; label: string; icon: AppIconName; desc: string; sel: string; dot: string; hover: string }[] = [
+    { id: "BIASA", label: "Biasa / Bersih", icon: "check", desc: "Tidak ada masalah berarti", sel: "border-emerald-400 dark:border-emerald-500 bg-emerald-50/80 dark:bg-emerald-950/40 ring-2 ring-emerald-200 dark:ring-emerald-900/60", dot: "bg-emerald-500", hover: "hover:border-emerald-200 dark:hover:border-emerald-800" },
+    { id: "SEDANG", label: "Sedang", icon: "warning", desc: "Ada beruntusan atau jerawat kecil", sel: "border-amber-400 dark:border-amber-500 bg-amber-50/80 dark:bg-amber-950/40 ring-2 ring-amber-200 dark:ring-amber-900/60", dot: "bg-amber-500", hover: "hover:border-amber-200 dark:hover:border-amber-800" },
+    { id: "PARAH", label: "Parah / Meradang", icon: "redCircle", desc: "Banyak jerawat aktif / meradang", sel: "border-red-400 dark:border-red-500 bg-red-50/80 dark:bg-red-950/40 ring-2 ring-red-200 dark:ring-red-900/60", dot: "bg-red-500", hover: "hover:border-red-200 dark:hover:border-red-800" },
 ];
 
-const FOCUS_OPTIONS = [
-    { id: "Mencerahkan & Bekas Jerawat", icon: "✨" },
-    { id: "Mengatasi Jerawat & Mengontrol Sebum", icon: "🛡️" },
-    { id: "Mengencangkan & Menyamarkan Garis Halus", icon: "⏳" },
-    { id: "Memperbaiki Skin Barrier & Hidrasi", icon: "🧱" },
-    { id: "Menenangkan Kemerahan (Soothing)", icon: "🌿" },
-    { id: "Eksfoliasi & Mengurangi Tampilan Pori-pori", icon: "🌪️" },
+const FOCUS_OPTIONS: { id: string; icon: AppIconName }[] = [
+    { id: "Mencerahkan & Bekas Jerawat", icon: "sparkles" },
+    { id: "Mengatasi Jerawat & Mengontrol Sebum", icon: "shield" },
+    { id: "Mengencangkan & Menyamarkan Garis Halus", icon: "hourglass" },
+    { id: "Memperbaiki Skin Barrier & Hidrasi", icon: "brick" },
+    { id: "Menenangkan Kemerahan (Soothing)", icon: "herb" },
+    { id: "Eksfoliasi & Mengurangi Tampilan Pori-pori", icon: "tornado" },
 ];
 
 interface FloaterItem {
-    emoji: string;
-    size: string;
+    icon: AppIconName;
+    px: number;
     top?: string;
     bottom?: string;
     left?: string;
@@ -82,14 +84,14 @@ interface FloaterItem {
 }
 
 const FLOATERS: FloaterItem[] = [
-    { emoji: "🌿", size: "text-4xl md:text-6xl", top: "8%", left: "5%", duration: 6, delay: 0 },
-    { emoji: "✨", size: "text-3xl md:text-4xl", top: "15%", right: "8%", duration: 4, delay: 0.5 },
-    { emoji: "🧴", size: "text-4xl md:text-5xl", top: "40%", left: "3%", duration: 7, delay: 1 },
-    { emoji: "💧", size: "text-4xl md:text-5xl", top: "65%", right: "5%", duration: 5, delay: 0.8 },
-    { emoji: "🔬", size: "text-3xl md:text-4xl", bottom: "10%", left: "8%", duration: 6, delay: 1.5, mobileHidden: true },
-    { emoji: "🫧", size: "text-2xl md:text-3xl", bottom: "20%", right: "10%", duration: 5, delay: 0.3, mobileHidden: true },
-    { emoji: "🧬", size: "text-2xl md:text-3xl", top: "55%", left: "1%", duration: 8, delay: 2, mobileHidden: true },
-    { emoji: "🌱", size: "text-3xl md:text-4xl", top: "30%", right: "3%", duration: 9, delay: 1.2, mobileHidden: true },
+    { icon: "herb", px: 52, top: "8%", left: "5%", duration: 6, delay: 0 },
+    { icon: "sparkles", px: 38, top: "15%", right: "8%", duration: 4, delay: 0.5 },
+    { icon: "lotion", px: 46, top: "40%", left: "3%", duration: 7, delay: 1 },
+    { icon: "droplet", px: 46, top: "65%", right: "5%", duration: 5, delay: 0.8 },
+    { icon: "microscope", px: 38, bottom: "10%", left: "8%", duration: 6, delay: 1.5, mobileHidden: true },
+    { icon: "bubbles", px: 32, bottom: "20%", right: "10%", duration: 5, delay: 0.3, mobileHidden: true },
+    { icon: "dna", px: 32, top: "55%", left: "1%", duration: 8, delay: 2, mobileHidden: true },
+    { icon: "seedling", px: 38, top: "30%", right: "3%", duration: 9, delay: 1.2, mobileHidden: true },
 ];
 
 export default function FirstProfilePage() {
@@ -232,16 +234,16 @@ export default function FirstProfilePage() {
             <motion.div animate={{ scale: [1, 1.1, 1] }} transition={{ duration: 7, repeat: Infinity, ease: "easeInOut", delay: 1 }}
                 className="hidden sm:block absolute top-1/2 left-1/2 w-48 md:w-72 h-48 md:h-72 bg-amber-100 rounded-full blur-[60px] md:blur-[80px] -translate-x-1/2 -translate-y-1/2 pointer-events-none" />
 
-            {/* === FLOATING SKINCARE EMOJIS === */}
+            {/* === FLOATING SKINCARE ICONS === */}
             {FLOATERS.map((f, i) => (
                 <motion.div
                     key={i}
                     animate={{ y: [0, -18, 0], rotate: [-4, 4, -4], opacity: [0.10, 0.20, 0.10] }}
                     transition={{ duration: f.duration, repeat: Infinity, ease: "easeInOut", delay: f.delay }}
-                    className={`absolute ${f.size} select-none pointer-events-none filter blur-[1px] ${f.mobileHidden ? 'hidden sm:block' : ''}`}
+                    className={`absolute select-none pointer-events-none filter blur-[1px] ${f.mobileHidden ? 'hidden sm:block' : ''}`}
                     style={{ top: f.top, bottom: f.bottom, left: f.left, right: f.right }}
                 >
-                    {f.emoji}
+                    <AppIcon name={f.icon} size={f.px} />
                 </motion.div>
             ))}
 
@@ -254,7 +256,7 @@ export default function FirstProfilePage() {
                         className="inline-flex items-center gap-2 glass-card px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold text-teal-700 dark:text-teal-300 border border-slate-200/80 dark:border-slate-700/70 hover:border-teal-300 dark:hover:border-teal-600 transition-all shadow-sm btn-press"
                         title="Kembali ke Halaman Profil"
                     >
-                        <span className="text-base leading-none">←</span>
+                        <ArrowLeft className="w-4 h-4" />
                         <span>Kembali</span>
                     </Link>
                 </div>
@@ -282,7 +284,7 @@ export default function FirstProfilePage() {
                                 transition={{ duration: 0.3 }}
                                 className="w-8 h-8 rounded-full flex items-center justify-center text-xs font-black shadow-sm"
                             >
-                                {i < step ? "✓" : i + 1}
+                                {i < step ? <Check className="w-4 h-4" strokeWidth={3} /> : i + 1}
                             </motion.div>
                             {i < STEPS.length - 1 && (
                                 <div className="w-12 h-1 rounded-full bg-teal-100 overflow-hidden">
@@ -301,8 +303,8 @@ export default function FirstProfilePage() {
                         {/* Subtle pattern overlay */}
                         <div className="absolute inset-0 bg-[radial-gradient(circle_at_30%_50%,rgba(255,255,255,0.1),transparent_70%)]" />
                         <motion.div key={step + "-hdr"} initial={{ opacity: 0, scale: 0.85 }} animate={{ opacity: 1, scale: 1 }} className="flex items-center gap-4 relative z-10">
-                            <div className="w-14 h-14 bg-white/20 backdrop-blur-sm rounded-2xl flex items-center justify-center text-3xl shadow-inner shrink-0">
-                                {currentStep.emoji}
+                            <div className="w-14 h-14 bg-white/20 backdrop-blur-sm rounded-2xl flex items-center justify-center shadow-inner shrink-0">
+                                <AppIcon name={currentStep.icon} size={32} />
                             </div>
                             <div>
                                 <p className="text-white/70 text-[11px] font-bold uppercase tracking-widest">Langkah {step + 1} dari 4</p>
@@ -320,17 +322,26 @@ export default function FirstProfilePage() {
                             {step === 0 && (
                                 <motion.div key="s0" custom={direction} variants={variants} initial="enter" animate="center" exit="exit" transition={{ duration: 0.3 }} className="flex flex-col gap-5 flex-1">
                                     <div className="space-y-2">
-                                        <label className="block text-sm font-bold text-slate-700 dark:text-slate-200">Nama Panggilanmu 😊</label>
+                                        <label className="text-sm font-bold text-slate-700 dark:text-slate-200 flex items-center gap-1.5">
+                                            <span>Nama Panggilanmu</span>
+                                            <AppIcon name="smile" size={16} />
+                                        </label>
                                         <input type="text" value={name} onChange={(e) => handleNameChange(e.target.value)} placeholder="Contoh: Sarah, Dika, Nana..."
                                             className="w-full px-4 py-3.5 rounded-2xl premium-input text-slate-800 dark:text-slate-100 font-medium text-sm placeholder:text-slate-400 dark:placeholder:text-slate-500" />
                                     </div>
                                     <div className="space-y-2">
-                                        <label className="block text-sm font-bold text-slate-700 dark:text-slate-200">Umurmu 🎂</label>
+                                        <label className="text-sm font-bold text-slate-700 dark:text-slate-200 flex items-center gap-1.5">
+                                            <span>Umurmu</span>
+                                            <AppIcon name="cake" size={16} />
+                                        </label>
                                         <input type="number" value={age} onChange={(e) => handleAgeChange(e.target.value)} placeholder="Contoh: 22" min="10" max="100"
                                             className="w-full px-4 py-3.5 rounded-2xl premium-input text-slate-800 dark:text-slate-100 font-medium text-sm placeholder:text-slate-400 dark:placeholder:text-slate-500" />
                                     </div>
                                     <div className="mt-auto p-4 bg-gradient-to-r from-teal-50/80 to-cyan-50/80 dark:from-teal-950/40 dark:to-cyan-950/40 rounded-2xl border border-teal-100 dark:border-teal-800/60">
-                                        <p className="text-xs text-slate-500 dark:text-slate-400 font-medium">🔒 Data ini hanya digunakan untuk mempersonalisasi analisis bahan skincare-mu.</p>
+                                        <p className="text-xs text-slate-500 dark:text-slate-400 font-medium flex items-center gap-2">
+                                            <AppIcon name="lock" size={15} />
+                                            <span>Data ini hanya digunakan untuk mempersonalisasi analisis bahan skincare-mu.</span>
+                                        </p>
                                     </div>
                                 </motion.div>
                             )}
@@ -342,14 +353,17 @@ export default function FirstProfilePage() {
                                         <p className="text-sm font-bold text-slate-700 dark:text-slate-200">Pilih jenis kulitmu:</p>
                                         <Link href="/quiz?from=firstprofile"
                                             className="flex items-center gap-1.5 text-xs font-bold text-teal-600 dark:text-teal-300 bg-teal-50 dark:bg-teal-950/50 border border-teal-200 dark:border-teal-800 px-3 py-1.5 rounded-xl hover:bg-teal-100 dark:hover:bg-teal-900/60 hover:shadow-md transition-all btn-press">
-                                            🤔 Bingung? Lakukan Tes!!!
+                                            <AppIcon name="thinking" size={15} />
+                                            <span>Bingung? Lakukan Tes!!!</span>
                                         </Link>
                                     </div>
                                     <div className="grid grid-cols-2 gap-3">
                                         {SKIN_TYPES.map((t) => (
                                             <button key={t.id} type="button" onClick={() => setBaseSkin(t.id)}
                                                 className={`p-3 rounded-2xl border-2 text-left transition-all active:scale-95 ${baseSkin === t.id ? "border-teal-400 bg-gradient-to-br from-teal-50 to-cyan-50 dark:from-teal-950/50 dark:to-cyan-950/50 shadow-md ring-1 ring-teal-200 dark:ring-teal-800" : "border-slate-100 dark:border-slate-700 bg-white/60 dark:bg-slate-800/70 hover:border-teal-200 dark:hover:border-teal-600 hover:bg-teal-50/30 dark:hover:bg-slate-800"}`}>
-                                                <div className="text-2xl mb-1">{t.icon}</div>
+                                                <div className="mb-1.5">
+                                                    <AppIcon name={t.icon} size={26} />
+                                                </div>
                                                 <div className="font-bold text-sm text-slate-800 dark:text-slate-100">{t.label}</div>
                                                 <div className="text-[10px] text-slate-500 dark:text-slate-400 leading-tight mt-0.5">{t.desc}</div>
                                             </button>
@@ -358,19 +372,28 @@ export default function FirstProfilePage() {
                                     <button type="button" onClick={() => setIsSensitive(!isSensitive)}
                                         className={`w-full flex items-center gap-3 p-3.5 rounded-2xl border-2 text-left transition-all ${isSensitive ? "border-amber-300 dark:border-amber-600 bg-amber-50/80 dark:bg-amber-950/40 ring-1 ring-amber-200 dark:ring-amber-800" : "border-slate-100 dark:border-slate-700 bg-white/60 dark:bg-slate-800/70 hover:border-amber-200 dark:hover:border-amber-700"}`}>
                                         <div className={`w-5 h-5 rounded-md border-2 flex items-center justify-center shrink-0 transition-all ${isSensitive ? "bg-amber-500 border-amber-500" : "border-slate-300 dark:border-slate-600"}`}>
-                                            {isSensitive && <span className="text-white text-[10px] font-bold">✓</span>}
+                                            {isSensitive && <Check className="w-3.5 h-3.5 text-white" strokeWidth={3} />}
                                         </div>
-                                        <span className="text-sm font-semibold text-slate-700 dark:text-slate-200">Kulit saya rentan Kemerahan / Sensitif 🌡️</span>
+                                        <span className="text-sm font-semibold text-slate-700 dark:text-slate-200 inline-flex items-center gap-1.5">
+                                            <span>Kulit saya rentan Kemerahan / Sensitif</span>
+                                            <AppIcon name="thermometer" size={16} />
+                                        </span>
                                     </button>
                                     <button type="button" onClick={() => setHasBarrierCondition(!hasBarrierCondition)}
                                         className={`w-full flex items-center gap-3 p-3.5 rounded-2xl border-2 text-left transition-all ${hasBarrierCondition ? "border-rose-300 dark:border-rose-600 bg-rose-50/80 dark:bg-rose-950/40 ring-1 ring-rose-200 dark:ring-rose-800" : "border-slate-100 dark:border-slate-700 bg-white/60 dark:bg-slate-800/70 hover:border-rose-200 dark:hover:border-rose-700"}`}>
                                         <div className={`w-5 h-5 rounded-md border-2 flex items-center justify-center shrink-0 transition-all ${hasBarrierCondition ? "bg-rose-500 border-rose-500" : "border-slate-300 dark:border-slate-600"}`}>
-                                            {hasBarrierCondition && <span className="text-white text-[10px] font-bold">✓</span>}
+                                            {hasBarrierCondition && <Check className="w-3.5 h-3.5 text-white" strokeWidth={3} />}
                                         </div>
-                                        <span className="text-sm font-semibold text-slate-700 dark:text-slate-200">Riwayat Eksim / Dermatitis Atopik / Rosacea 🩹</span>
+                                        <span className="text-sm font-semibold text-slate-700 dark:text-slate-200 inline-flex items-center gap-1.5">
+                                            <span>Riwayat Eksim / Dermatitis Atopik / Rosacea</span>
+                                            <AppIcon name="bandage" size={16} />
+                                        </span>
                                     </button>
                                     <div className="space-y-2 pt-1">
-                                        <p className="text-xs font-bold text-slate-600 dark:text-slate-300">Status Kehamilan &amp; Menyusui 🤰</p>
+                                        <p className="text-xs font-bold text-slate-600 dark:text-slate-300 flex items-center gap-1.5">
+                                            <span>Status Kehamilan &amp; Menyusui</span>
+                                            <AppIcon name="pregnant" size={15} />
+                                        </p>
                                         <div className="grid grid-cols-2 gap-2">
                                             {PREGNANCY_OPTIONS.map((opt) => {
                                                 const isSelected = pregnancyStatus === opt.id;
@@ -387,7 +410,7 @@ export default function FirstProfilePage() {
                                                                 : "border-slate-100 dark:border-slate-700 bg-white/60 dark:bg-slate-800/70 text-slate-600 dark:text-slate-300 hover:border-indigo-200 dark:hover:border-indigo-700"
                                                         }`}
                                                     >
-                                                        <span>{opt.emoji}</span>
+                                                        <AppIcon name={opt.icon} size={15} />
                                                         <span>{opt.label}</span>
                                                     </button>
                                                 );
@@ -407,7 +430,7 @@ export default function FirstProfilePage() {
                                             return (
                                                 <button key={opt.id} type="button" onClick={() => setSeverity(opt.id)}
                                                     className={`w-full flex items-center gap-4 p-4 rounded-2xl border-2 transition-all active:scale-95 ${isSelected ? `${opt.sel} shadow-md` : `border-slate-100 dark:border-slate-700 bg-white/60 dark:bg-slate-800/70 ${opt.hover}`}`}>
-                                                    <span className="text-2xl">{opt.icon}</span>
+                                                    <AppIcon name={opt.icon} size={26} />
                                                     <div className="text-left flex-1">
                                                         <div className="font-bold text-slate-800 dark:text-slate-100 text-sm">{opt.label}</div>
                                                         <div className="text-xs text-slate-500 dark:text-slate-400">{opt.desc}</div>
@@ -422,10 +445,13 @@ export default function FirstProfilePage() {
                                     <button type="button" onClick={() => setUsingPrescriptionAcneMed(!usingPrescriptionAcneMed)}
                                         className={`w-full flex items-start gap-3 p-3.5 rounded-2xl border-2 text-left transition-all ${usingPrescriptionAcneMed ? "border-violet-300 dark:border-violet-600 bg-violet-50/80 dark:bg-violet-950/40 ring-1 ring-violet-200 dark:ring-violet-800" : "border-slate-100 dark:border-slate-700 bg-white/60 dark:bg-slate-800/70 hover:border-violet-200 dark:hover:border-violet-700"}`}>
                                         <div className={`w-5 h-5 mt-0.5 rounded-md border-2 flex items-center justify-center shrink-0 transition-all ${usingPrescriptionAcneMed ? "bg-violet-500 border-violet-500" : "border-slate-300 dark:border-slate-600"}`}>
-                                            {usingPrescriptionAcneMed && <span className="text-white text-[10px] font-bold">✓</span>}
+                                            {usingPrescriptionAcneMed && <Check className="w-3.5 h-3.5 text-white" strokeWidth={3} />}
                                         </div>
                                         <div>
-                                            <div className="text-sm font-semibold text-slate-700 dark:text-slate-200">Sedang memakai obat jerawat resep dokter 💊</div>
+                                            <div className="text-sm font-semibold text-slate-700 dark:text-slate-200 inline-flex items-center gap-1.5">
+                                                <span>Sedang memakai obat jerawat resep dokter</span>
+                                                <AppIcon name="pill" size={16} />
+                                            </div>
                                             <div className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">Tretinoin, Adapalene, Benzoyl Peroxide, atau Antibiotik topikal</div>
                                         </div>
                                     </button>
@@ -447,7 +473,9 @@ export default function FirstProfilePage() {
                                             return (
                                                 <button key={f.id} type="button" disabled={isDisabled} onClick={() => toggleFocus(f.id)}
                                                     className={`p-3 rounded-2xl border-2 text-left transition-all active:scale-95 ${isSelected ? "border-teal-400 bg-gradient-to-br from-teal-50 to-cyan-50 dark:from-teal-950/50 dark:to-cyan-950/50 shadow-md ring-1 ring-teal-200 dark:ring-teal-800" : isDisabled ? "border-slate-100 dark:border-slate-800 bg-white/40 dark:bg-slate-800/40 opacity-40 cursor-not-allowed" : "border-slate-100 dark:border-slate-700 bg-white/60 dark:bg-slate-800/70 hover:border-teal-200 dark:hover:border-teal-600 hover:bg-teal-50/30 dark:hover:bg-slate-800"}`}>
-                                                    <div className="text-xl mb-1">{f.icon}</div>
+                                                    <div className="mb-1.5">
+                                                        <AppIcon name={f.icon} size={22} />
+                                                    </div>
                                                     <div className="text-[11px] font-bold text-slate-700 dark:text-slate-200 leading-tight">{f.id}</div>
                                                 </button>
                                             );
@@ -470,7 +498,7 @@ export default function FirstProfilePage() {
                                                                 : "bg-white/80 dark:bg-slate-800/80 text-slate-700 dark:text-slate-300 border-slate-200 dark:border-slate-700 hover:border-amber-400"
                                                         }`}
                                                     >
-                                                        <span>{active ? "✓" : "+"}</span>
+                                                        {active ? <Check className="w-3 h-3" strokeWidth={3} /> : <Plus className="w-3 h-3" strokeWidth={2.5} />}
                                                         <span>{chip.label}</span>
                                                     </button>
                                                 );
@@ -488,19 +516,28 @@ export default function FirstProfilePage() {
                         {/* Navigation Buttons */}
                         <div className={`flex gap-3 mt-6 ${step === 0 ? "justify-end" : "justify-between"}`}>
                             {step > 0 && (
-                                <button onClick={goPrev} className="px-5 py-3 rounded-2xl border-2 border-teal-100 text-teal-500 font-bold text-sm hover:border-teal-300 hover:bg-teal-50 transition-all btn-press">
-                                    ← Kembali
+                                <button onClick={goPrev} className="px-5 py-3 rounded-2xl border-2 border-teal-100 text-teal-500 font-bold text-sm hover:border-teal-300 hover:bg-teal-50 transition-all btn-press inline-flex items-center gap-1.5">
+                                    <ArrowLeft className="w-4 h-4" />
+                                    <span>Kembali</span>
                                 </button>
                             )}
                             {step < STEPS.length - 1 ? (
                                 <button onClick={goNext} disabled={!canProceed}
-                                    className="flex-1 py-3 rounded-2xl gradient-btn text-sm disabled:opacity-40 disabled:cursor-not-allowed disabled:shadow-none">
-                                    <span>Lanjutkan →</span>
+                                    className="flex-1 py-3 rounded-2xl gradient-btn text-sm disabled:opacity-40 disabled:cursor-not-allowed disabled:shadow-none inline-flex items-center justify-center gap-1.5">
+                                    <span className="relative z-10">Lanjutkan</span>
+                                    <ArrowRight className="w-4 h-4 relative z-10" />
                                 </button>
                             ) : (
                                 <button onClick={handleSubmit} disabled={isLoading || !canProceed}
                                     className="flex-1 py-3 rounded-2xl gradient-btn text-sm disabled:opacity-40 disabled:cursor-not-allowed disabled:shadow-none flex items-center justify-center gap-2">
-                                    {isLoading ? <><div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin relative z-10" /> <span className="relative z-10">Menyimpan...</span></> : <span className="relative z-10">Simpan Profil Kulitku ✨</span>}
+                                    {isLoading ? (
+                                        <><div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin relative z-10" /> <span className="relative z-10">Menyimpan...</span></>
+                                    ) : (
+                                        <span className="relative z-10 inline-flex items-center gap-1.5">
+                                            <span>Simpan Profil Kulitku</span>
+                                            <AppIcon name="sparkles" size={16} />
+                                        </span>
+                                    )}
                                 </button>
                             )}
                         </div>

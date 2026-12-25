@@ -3,6 +3,8 @@
 
 import { useState, useMemo } from "react";
 import { motion, AnimatePresence } from "framer-motion";
+import { ChevronDown, ChevronUp, ExternalLink, X } from "lucide-react";
+import AppIcon, { type AppIconName } from "@/components/ui/AppIcon";
 import CollapsibleSection from "./CollapsibleSection";
 
 export interface CitationEntry {
@@ -165,7 +167,7 @@ export function CitationBadgeList({
               key={code}
               className={`inline-flex items-center gap-1 rounded-full font-bold bg-indigo-50/70 dark:bg-indigo-950/40 text-indigo-700 dark:text-indigo-300 border border-indigo-200/70 dark:border-indigo-800/60 ${sizeCls}`}
             >
-              <span>📚</span>
+              <AppIcon name="books" size={size === "xs" ? 11 : 12} />
               <span>{label}</span>
             </span>
           );
@@ -182,7 +184,7 @@ export function CitationBadgeList({
             title={`Klik untuk melihat detail rujukan: ${entry.title}`}
             className={`inline-flex items-center gap-1 rounded-full font-bold bg-indigo-50 dark:bg-indigo-950/50 text-indigo-700 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-700/70 hover:bg-indigo-100 dark:hover:bg-indigo-900/60 hover:border-indigo-400 transition-all cursor-pointer active:scale-95 ${sizeCls}`}
           >
-            <span>📚</span>
+            <AppIcon name="books" size={size === "xs" ? 11 : 12} />
             <span>{label}</span>
           </button>
         );
@@ -200,12 +202,13 @@ export function CitationDetailModal({
 }) {
   const href = citation ? resolveDoiLink(citation.doiOrUrl) : null;
 
-  const jurisdictionBadge: Record<string, string> = {
-    ID: "🇮🇩 Indonesia",
-    EU: "🇪🇺 Uni Eropa",
-    US: "🇺🇸 Amerika Serikat",
-    GLOBAL: "🌍 Global",
+  const jurisdictionBadge: Record<string, { icon: AppIconName; label: string }> = {
+    ID: { icon: "flagID", label: "Indonesia" },
+    EU: { icon: "flagEU", label: "Uni Eropa" },
+    US: { icon: "flagUS", label: "Amerika Serikat" },
+    GLOBAL: { icon: "globe", label: "Global" },
   };
+  const jurInfo = citation ? jurisdictionBadge[citation.jurisdiction] : undefined;
 
   return (
     <AnimatePresence>
@@ -236,8 +239,15 @@ export function CitationDetailModal({
                   >
                     {citation.evidenceTier === "PRIMARY" ? "Bukti Utama" : "Bukti Pendukung"}
                   </span>
-                  <span className="text-[10px] font-bold px-2 py-0.5 rounded-md bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300">
-                    {jurisdictionBadge[citation.jurisdiction] || citation.jurisdiction}
+                  <span className="inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded-md bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300">
+                    {jurInfo ? (
+                      <>
+                        <AppIcon name={jurInfo.icon} size={12} />
+                        <span>{jurInfo.label}</span>
+                      </>
+                    ) : (
+                      citation.jurisdiction
+                    )}
                   </span>
                 </div>
                 <h4 className="font-black text-sm sm:text-base text-slate-900 dark:text-slate-100 leading-snug">
@@ -247,9 +257,9 @@ export function CitationDetailModal({
               <button
                 type="button"
                 onClick={onClose}
-                className="w-8 h-8 flex items-center justify-center rounded-full bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700 font-bold shrink-0"
+                className="w-8 h-8 flex items-center justify-center rounded-full bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700 shrink-0"
               >
-                ✕
+                <X className="w-4 h-4" />
               </button>
             </div>
 
@@ -300,7 +310,7 @@ export function CitationDetailModal({
                   rel="noopener noreferrer"
                   className="flex-1 py-2.5 px-4 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs text-center transition-colors flex items-center justify-center gap-1.5"
                 >
-                  <span>🔗</span> Buka Tautan Resmi / DOI ↗
+                  <AppIcon name="link" size={14} /> Buka Tautan Resmi / DOI <ExternalLink className="w-3.5 h-3.5" />
                 </a>
               )}
               <button
@@ -320,48 +330,48 @@ export function CitationDetailModal({
 
 const ALERT_CATEGORY_STYLE: Record<
   RegulatoryAlert["category"],
-  { badge: string; box: string; icon: string; label: string }
+  { badge: string; box: string; icon: AppIconName; label: string }
 > = {
   BPOM_BANNED: {
     badge: "bg-rose-600 text-white",
     box: "bg-rose-50/80 dark:bg-rose-950/30 border-rose-200 dark:border-rose-800/70",
-    icon: "🚫",
+    icon: "prohibited",
     label: "Terlarang BPOM",
   },
   BPOM_DRUG_STATUS: {
     badge: "bg-indigo-600 text-white",
     box: "bg-indigo-50/80 dark:bg-indigo-950/30 border-indigo-200 dark:border-indigo-800/70",
-    icon: "💊",
+    icon: "pill",
     label: "Status Obat RI (Non-Kosmetik)",
   },
   BPOM_RINSE_OFF_VIOLATION: {
     badge: "bg-rose-600 text-white",
     box: "bg-rose-50/80 dark:bg-rose-950/30 border-rose-200 dark:border-rose-800/70",
-    icon: "🚿",
+    icon: "shower",
     label: "Khusus Bilas",
   },
   BPOM_LABEL_REQUIRED: {
     badge: "bg-amber-600 text-white",
     box: "bg-amber-50/80 dark:bg-amber-950/30 border-amber-200 dark:border-amber-800/70",
-    icon: "🏷️",
+    icon: "label",
     label: "Peringatan Label Wajib",
   },
   BPOM_LIMIT_INFO: {
     badge: "bg-teal-600 text-white",
     box: "bg-teal-50/80 dark:bg-teal-950/30 border-teal-200 dark:border-teal-800/70",
-    icon: "📏",
+    icon: "ruler",
     label: "Batas Kadar BPOM",
   },
   AGE_RESTRICTION: {
     badge: "bg-orange-600 text-white",
     box: "bg-orange-50/80 dark:bg-orange-950/30 border-orange-200 dark:border-orange-800/70",
-    icon: "👶",
+    icon: "baby",
     label: "Batasan Usia",
   },
   PREGNANCY_LACTATION: {
     badge: "bg-pink-600 text-white",
     box: "bg-pink-50/80 dark:bg-pink-950/30 border-pink-200 dark:border-pink-800/70",
-    icon: "🤰",
+    icon: "pregnant",
     label: "Hamil / Menyusui",
   },
 };
@@ -399,7 +409,7 @@ function CriticalAlertCard({
   return (
     <div className={`p-3 sm:p-3.5 rounded-xl border ${st.box} space-y-2`}>
       <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
-        <span>{st.icon}</span>
+        <AppIcon name={st.icon} size={16} />
         <span className={`text-[10px] font-black px-2 py-0.5 rounded-md ${st.badge}`}>
           {st.label}
         </span>
@@ -419,9 +429,10 @@ function CriticalAlertCard({
           <button
             type="button"
             onClick={() => setExpanded((v) => !v)}
-            className="sm:hidden mt-1 text-[11px] font-bold text-teal-700 dark:text-teal-300 hover:underline"
+            className="sm:hidden mt-1 text-[11px] font-bold text-teal-700 dark:text-teal-300 hover:underline inline-flex items-center gap-1"
           >
-            {expanded ? "Ringkas ▲" : "Baca lengkap ▼"}
+            <span>{expanded ? "Ringkas" : "Baca lengkap"}</span>
+            {expanded ? <ChevronUp className="w-3 h-3" /> : <ChevronDown className="w-3 h-3" />}
           </button>
         )}
       </div>
@@ -502,7 +513,7 @@ export function CriticalClinicalBanner({
           }`}
         >
           <div className="flex items-start gap-3">
-            <span className="text-2xl shrink-0">🩺</span>
+            <AppIcon name="stethoscope" size={26} className="mt-0.5" />
             <div className="flex-1 space-y-2">
               <div className="flex flex-wrap items-center gap-2">
                 <h3
@@ -545,7 +556,7 @@ export function CriticalClinicalBanner({
         <div className="bg-white dark:bg-slate-900 p-3 sm:p-5 rounded-2xl shadow-sm border-2 border-rose-200 dark:border-rose-800/70 space-y-2.5 sm:space-y-3">
           <div className="flex flex-wrap items-center justify-between gap-2 border-b border-rose-100 dark:border-rose-900/50 pb-2">
             <h3 className="text-[13px] sm:text-sm font-black text-rose-800 dark:text-rose-200 flex items-center gap-1.5 sm:gap-2">
-              <span>🇮🇩</span> Peringatan Kritis Regulasi BPOM RI
+              <AppIcon name="flagID" size={16} /> Peringatan Kritis Regulasi BPOM RI
             </h3>
             <span className="text-[10px] font-black px-2 py-0.5 rounded-full bg-rose-100 dark:bg-rose-950/60 text-rose-700 dark:text-rose-300 border border-rose-200 dark:border-rose-800">
               {criticalAlerts.length} Wajib Diperhatikan
@@ -631,34 +642,42 @@ export function ClinicalInsightsGrid({
         id="section-clinical-insights"
         title="Insight Klinis & Regulasi Pendukung"
         subtitle="Profil filter UV, deteksi alergen kontak EU 2023/1545, fakta pengawet, & catatan batas kadar BPOM"
-        icon="🧪"
+        icon={<AppIcon name="testTube" size={20} />}
         isOpen={isOpen}
         onToggle={onToggle}
         tone="neutral"
         badges={
           <>
             {showUvCard && uvFilterSummary && (
-              <span className="text-[10px] font-bold px-2 py-0.5 rounded-md bg-sky-50 dark:bg-sky-950/50 text-sky-700 dark:text-sky-300 border border-sky-200 dark:border-sky-800">
-                ☀️ {uvFilterSummary.totalDetected} Filter UV
+              <span className="inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded-md bg-sky-50 dark:bg-sky-950/50 text-sky-700 dark:text-sky-300 border border-sky-200 dark:border-sky-800">
+                <AppIcon name="sun" size={12} /> {uvFilterSummary.totalDetected} Filter UV
                 {uvFilterSummary.isBroadSpectrum ? " (Broad-Spectrum)" : ""}
               </span>
             )}
             {showAllergenCard && allergenSummary && (
               <span
-                className={`text-[10px] font-bold px-2 py-0.5 rounded-md border ${
+                className={`inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded-md border ${
                   allergenSummary.hasHighSensitizer
                     ? "bg-amber-50 dark:bg-amber-950/50 text-amber-700 dark:text-amber-300 border-amber-200 dark:border-amber-800"
                     : "bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-300 border-emerald-200 dark:border-emerald-800"
                 }`}
               >
-                {allergenSummary.hasHighSensitizer
-                  ? `⚠️ ${allergenSummary.totalHighSensitizerCount} Sensitiser Terdeteksi`
-                  : "✅ Minim Sensitiser Tinggi"}
+                {allergenSummary.hasHighSensitizer ? (
+                  <>
+                    <AppIcon name="warning" size={12} />
+                    <span>{allergenSummary.totalHighSensitizerCount} Sensitiser Terdeteksi</span>
+                  </>
+                ) : (
+                  <>
+                    <AppIcon name="check" size={12} />
+                    <span>Minim Sensitiser Tinggi</span>
+                  </>
+                )}
               </span>
             )}
             {nonCriticalAlerts.length > 0 && (
-              <span className="text-[10px] font-bold px-2 py-0.5 rounded-md bg-teal-50 dark:bg-teal-950/50 text-teal-700 dark:text-teal-300 border border-teal-200 dark:border-teal-800">
-                🇮🇩 {nonCriticalAlerts.length} Catatan Regulasi
+              <span className="inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded-md bg-teal-50 dark:bg-teal-950/50 text-teal-700 dark:text-teal-300 border border-teal-200 dark:border-teal-800">
+                <AppIcon name="flagID" size={12} /> {nonCriticalAlerts.length} Catatan Regulasi
               </span>
             )}
           </>
@@ -677,7 +696,7 @@ export function ClinicalInsightsGrid({
                 <div className="bg-slate-50/70 dark:bg-slate-800/40 p-4 sm:p-5 rounded-2xl border border-slate-200/80 dark:border-slate-700/80 space-y-3">
                   <div className="flex items-center justify-between gap-2 border-b border-slate-200/70 dark:border-slate-700/70 pb-2.5">
                     <h4 className="text-sm font-black text-slate-800 dark:text-slate-100 flex items-center gap-2">
-                      <span>☀️</span> Profil Filter UV ({uvFilterSummary.totalDetected})
+                      <AppIcon name="sun" size={16} /> Profil Filter UV ({uvFilterSummary.totalDetected})
                     </h4>
                     <span
                       className={`text-[10px] font-black px-2 py-0.5 rounded-full ${
@@ -767,7 +786,7 @@ export function ClinicalInsightsGrid({
                 <div className="bg-slate-50/70 dark:bg-slate-800/40 p-4 sm:p-5 rounded-2xl border border-slate-200/80 dark:border-slate-700/80 space-y-3">
                   <div className="flex items-center justify-between gap-2 border-b border-slate-200/70 dark:border-slate-700/70 pb-2.5">
                     <h4 className="text-sm font-black text-slate-800 dark:text-slate-100 flex items-center gap-2">
-                      <span>🧪</span> Alergen Kontak &amp; Fakta Pengawet
+                      <AppIcon name="testTube" size={16} /> Alergen Kontak &amp; Fakta Pengawet
                     </h4>
                     <span
                       className={`text-[10px] font-black px-2 py-0.5 rounded-full ${
@@ -856,8 +875,9 @@ export function ClinicalInsightsGrid({
                     )}
 
                     {allergenSummary.parabenFactNote && (
-                      <div className="p-3 rounded-xl bg-emerald-50/70 dark:bg-emerald-950/30 border border-emerald-200/70 dark:border-emerald-800/60 text-emerald-900 dark:text-emerald-200 text-[11px] font-medium leading-relaxed">
-                        ✅ {allergenSummary.parabenFactNote}
+                      <div className="p-3 rounded-xl bg-emerald-50/70 dark:bg-emerald-950/30 border border-emerald-200/70 dark:border-emerald-800/60 text-emerald-900 dark:text-emerald-200 text-[11px] font-medium leading-relaxed flex items-start gap-2">
+                        <AppIcon name="check" size={14} className="mt-0.5" />
+                        <span>{allergenSummary.parabenFactNote}</span>
                       </div>
                     )}
                   </div>
@@ -879,7 +899,7 @@ export function ClinicalInsightsGrid({
           {nonCriticalAlerts.length > 0 && (
             <div className="space-y-2.5">
               <h4 className="text-xs font-black text-slate-600 dark:text-slate-300 uppercase tracking-wider flex items-center gap-1.5">
-                <span>🇮🇩</span> Catatan Batas Kadar, Label, &amp; Regulasi BPOM RI
+                <AppIcon name="flagID" size={14} /> Catatan Batas Kadar, Label, &amp; Regulasi BPOM RI
               </h4>
               <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
                 {nonCriticalAlerts.map((alert, idx) => {
@@ -890,7 +910,7 @@ export function ClinicalInsightsGrid({
                       className={`p-3.5 rounded-xl border ${st.box} space-y-2`}
                     >
                       <div className="flex flex-wrap items-center gap-2">
-                        <span>{st.icon}</span>
+                        <AppIcon name={st.icon} size={16} />
                         <span className={`text-[10px] font-black px-2 py-0.5 rounded-md ${st.badge}`}>
                           {st.label}
                         </span>
@@ -973,7 +993,7 @@ export function CitationTransparencyPanel({
         id="section-citations"
         title="Rujukan Ilmiah & Transparansi Label INCI"
         subtitle="Klik lencana jurnal atau regulasi untuk membaca ringkasan klinis & tautan DOI resmi"
-        icon="📚"
+        icon={<AppIcon name="books" size={20} />}
         isOpen={isOpen}
         onToggle={onToggle}
         tone="slate"
@@ -991,7 +1011,8 @@ export function CitationTransparencyPanel({
             size="sm"
           />
           <p className="text-[11px] text-slate-500 dark:text-slate-400 pt-2.5 border-t border-slate-200/70 dark:border-slate-800 leading-relaxed">
-            ℹ️ <strong>Transparansi Label INCI:</strong> Evaluasi berbasis daftar INCI tidak mencantumkan persentase konsentrasi pasti maupun pH akhir produk jadi, dan masa transisi deklarasi penuh 80+ alergen pewangi (EU 2023/1545) berlangsung hingga 2028.
+            <AppIcon name="info" size={14} className="mr-1 align-text-bottom" />
+            <strong>Transparansi Label INCI:</strong> Evaluasi berbasis daftar INCI tidak mencantumkan persentase konsentrasi pasti maupun pH akhir produk jadi, dan masa transisi deklarasi penuh 80+ alergen pewangi (EU 2023/1545) berlangsung hingga 2028.
           </p>
         </div>
       </CollapsibleSection>

@@ -4,6 +4,8 @@
 import { useEffect } from "react";
 import Link from "next/link";
 import { motion, AnimatePresence } from "framer-motion";
+import { ChevronRight, LogIn, X } from "lucide-react";
+import AppIcon from "@/components/ui/AppIcon";
 
 interface MobileSidebarProps {
   isOpen: boolean;
@@ -117,7 +119,7 @@ export default function MobileSidebar({
                     : "bg-slate-50 border-slate-200 text-slate-500 hover:bg-slate-100"
                 }`}
               >
-                ✕
+                <X className="w-4 h-4" />
               </button>
             </div>
 
@@ -149,8 +151,9 @@ export default function MobileSidebar({
                       </p>
                     </div>
                   </div>
-                  <span className={`text-[11px] font-bold px-2 py-1 rounded-lg ${isDark ? "bg-amber-500/20 text-amber-200" : "bg-white text-amber-700 border border-amber-200"}`}>
-                    Info ›
+                  <span className={`text-[11px] font-bold px-2 py-1 rounded-lg inline-flex items-center gap-0.5 ${isDark ? "bg-amber-500/20 text-amber-200" : "bg-white text-amber-700 border border-amber-200"}`}>
+                    Info
+                    <ChevronRight className="w-3.5 h-3.5" />
                   </span>
                 </button>
               )}
@@ -171,7 +174,7 @@ export default function MobileSidebar({
                     activeView === "menu" ? itemActiveCls : itemBaseCls
                   }`}
                 >
-                  <span className="text-base">🏠</span>
+                  <AppIcon name="home" size={18} />
                   <span>Beranda / Menu</span>
                 </button>
 
@@ -185,7 +188,7 @@ export default function MobileSidebar({
                     activeView === "single" ? itemActiveCls : itemBaseCls
                   }`}
                 >
-                  <span className="text-base">🔬</span>
+                  <AppIcon name="microscope" size={18} />
                   <span>Single Ingredient</span>
                 </button>
 
@@ -199,7 +202,7 @@ export default function MobileSidebar({
                     activeView === "combine" ? itemActiveCls : itemBaseCls
                   }`}
                 >
-                  <span className="text-base">🧪</span>
+                  <AppIcon name="testTube" size={18} />
                   <span>Combine Skincare</span>
                 </button>
 
@@ -210,7 +213,7 @@ export default function MobileSidebar({
                       onClick={onClose}
                       className={`w-full px-3 py-2.5 rounded-xl text-sm font-bold flex items-center gap-3 transition-colors ${itemBaseCls}`}
                     >
-                      <span className="text-base">👤</span>
+                      <AppIcon name="user" size={18} />
                       <span>Profil Kulit</span>
                     </Link>
 
@@ -219,7 +222,7 @@ export default function MobileSidebar({
                       onClick={onClose}
                       className={`w-full px-3 py-2.5 rounded-xl text-sm font-bold flex items-center gap-3 transition-colors ${itemBaseCls}`}
                     >
-                      <span className="text-base">🕒</span>
+                      <AppIcon name="clock" size={18} />
                       <span>Riwayat Analisis</span>
                     </Link>
                   </>
@@ -238,7 +241,7 @@ export default function MobileSidebar({
                   className={`w-full px-3 py-2.5 rounded-xl text-sm font-bold flex items-center justify-between transition-colors ${itemBaseCls}`}
                 >
                   <span className="flex items-center gap-3">
-                    <span className="text-base">{isDark ? "☀️" : "🌙"}</span>
+                    <AppIcon name={isDark ? "sun" : "moon"} size={18} />
                     <span>Mode {isDark ? "Terang" : "Gelap"}</span>
                   </span>
                   <span className={`w-9 h-5 rounded-full p-0.5 flex items-center transition-colors ${isDark ? "bg-amber-500 justify-end" : "bg-slate-300 justify-start"}`}>
@@ -255,7 +258,7 @@ export default function MobileSidebar({
                   }}
                   className={`w-full px-3 py-2.5 rounded-xl text-sm font-bold flex items-center gap-3 transition-colors ${itemBaseCls}`}
                 >
-                  <span className="text-base">🐛</span>
+                  <AppIcon name="bug" size={18} />
                   <span>Lapor Bug</span>
                 </button>
               </div>
@@ -272,6 +275,7 @@ export default function MobileSidebar({
                   }}
                   className="w-full py-2.5 gradient-btn rounded-xl text-sm font-bold flex items-center justify-center gap-2"
                 >
+                  <LogIn className="w-4 h-4 relative z-10" />
                   <span className="relative z-10">Masuk ke Akun</span>
                 </button>
               ) : (
@@ -287,7 +291,7 @@ export default function MobileSidebar({
                       : "bg-red-50 border-red-200 text-red-600 hover:bg-red-100"
                   }`}
                 >
-                  <span>🚪</span>
+                  <AppIcon name="door" size={18} />
                   <span>Keluar</span>
                 </button>
               )}

@@ -3,6 +3,8 @@
 
 import { useState, useEffect, useRef, useMemo } from "react";
 import { motion, AnimatePresence } from "framer-motion";
+import { Check, ChevronDown, ChevronUp, Info, X } from "lucide-react";
+import AppIcon, { type AppIconName } from "@/components/ui/AppIcon";
 import CollapsibleSection from "./CollapsibleSection";
 import {
   UNKNOWN_MAX_LENGTH,
@@ -68,14 +70,14 @@ const IngredientCard = ({
   let strengthBadge = null;
   if (ing.type === "HARSH" && ing.strengthLevel) {
     strengthBadge = (
-      <span className="text-[9px] font-black uppercase tracking-wider px-1.5 py-0.5 bg-orange-100 dark:bg-orange-900/50 text-orange-800 dark:text-orange-300 rounded-md border border-orange-200 dark:border-orange-700">
-        🔥 Lvl {ing.strengthLevel}
+      <span className="inline-flex items-center gap-0.5 text-[9px] font-black uppercase tracking-wider px-1.5 py-0.5 bg-orange-100 dark:bg-orange-900/50 text-orange-800 dark:text-orange-300 rounded-md border border-orange-200 dark:border-orange-700">
+        <AppIcon name="fire" size={11} /> Lvl {ing.strengthLevel}
       </span>
     );
   } else if (ing.type === "BUFFER" && ing.strengthLevel) {
     strengthBadge = (
-      <span className="text-[9px] font-black uppercase tracking-wider px-1.5 py-0.5 bg-blue-100 dark:bg-blue-900/50 text-blue-800 dark:text-blue-300 rounded-md border border-blue-200 dark:border-blue-700">
-        💧 Lvl {ing.strengthLevel}
+      <span className="inline-flex items-center gap-0.5 text-[9px] font-black uppercase tracking-wider px-1.5 py-0.5 bg-blue-100 dark:bg-blue-900/50 text-blue-800 dark:text-blue-300 rounded-md border border-blue-200 dark:border-blue-700">
+        <AppIcon name="droplet" size={11} /> Lvl {ing.strengthLevel}
       </span>
     );
   }
@@ -132,7 +134,13 @@ const IngredientCard = ({
           }`}
         >
           <span className="block text-[8px] font-bold uppercase opacity-65">Bumil</span>
-          <span className="text-xs font-black">{ing.safeForPregnancy ? "✔" : "❌"}</span>
+          <span className="flex items-center justify-center mt-0.5">
+            {ing.safeForPregnancy ? (
+              <Check className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" strokeWidth={3} />
+            ) : (
+              <X className="w-3.5 h-3.5 text-rose-600 dark:text-rose-400" strokeWidth={3} />
+            )}
+          </span>
         </div>
         <div
           className={`p-1.5 rounded-lg text-center border ${
@@ -142,7 +150,13 @@ const IngredientCard = ({
           }`}
         >
           <span className="block text-[8px] font-bold uppercase opacity-65">Sensitif</span>
-          <span className="text-xs font-black">{ing.safeForSensitive ? "✔" : "❌"}</span>
+          <span className="flex items-center justify-center mt-0.5">
+            {ing.safeForSensitive ? (
+              <Check className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" strokeWidth={3} />
+            ) : (
+              <X className="w-3.5 h-3.5 text-rose-600 dark:text-rose-400" strokeWidth={3} />
+            )}
+          </span>
         </div>
       </div>
     </div>
@@ -484,13 +498,13 @@ export default function SingleAnalyzerHasil2({
                     </span>
                   )}
                   {activeIngredient.isLowDosePotent && (
-                    <span className="text-[10px] font-bold px-2 py-0.5 rounded-md border bg-indigo-50 dark:bg-indigo-950/40 text-indigo-700 dark:text-indigo-300 border-indigo-200 dark:border-indigo-800 inline-block">
-                      ⚡ Aktif Dosis Rendah (&lt;1%)
+                    <span className="inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded-md border bg-indigo-50 dark:bg-indigo-950/40 text-indigo-700 dark:text-indigo-300 border-indigo-200 dark:border-indigo-800">
+                      <AppIcon name="bolt" size={11} /> Aktif Dosis Rendah (&lt;1%)
                     </span>
                   )}
                   {activeIngredient.isOnePercentMarker && (
-                    <span className="text-[10px] font-bold px-2 py-0.5 rounded-md border bg-amber-50 dark:bg-amber-950/40 text-amber-700 dark:text-amber-300 border-amber-200 dark:border-amber-800 inline-block">
-                      📏 Penanda ≤1%
+                    <span className="inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded-md border bg-amber-50 dark:bg-amber-950/40 text-amber-700 dark:text-amber-300 border-amber-200 dark:border-amber-800">
+                      <AppIcon name="ruler" size={11} /> Penanda ≤1%
                     </span>
                   )}
                 </div>
@@ -498,9 +512,9 @@ export default function SingleAnalyzerHasil2({
               <button
                 type="button"
                 onClick={closeModal}
-                className="w-8 h-8 flex items-center justify-center bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400 hover:bg-slate-200 dark:hover:bg-slate-700 rounded-full transition-colors font-bold"
+                className="w-8 h-8 flex items-center justify-center bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400 hover:bg-slate-200 dark:hover:bg-slate-700 rounded-full transition-colors"
               >
-                ✕
+                <X className="w-4 h-4" />
               </button>
             </div>
 
@@ -531,7 +545,12 @@ export default function SingleAnalyzerHasil2({
               disabled={isReporting || !reportReason.trim()}
               className="w-full py-3 bg-rose-50 dark:bg-rose-950/40 hover:bg-rose-100 dark:hover:bg-rose-900/50 text-rose-600 dark:text-rose-300 text-xs font-bold rounded-xl border border-rose-200 dark:border-rose-800 transition-colors flex items-center justify-center gap-2 active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed"
             >
-              {isReporting ? "Mengirim Laporan..." : "Laporkan Ketidaksesuaian Data 🚩"}
+              {isReporting ? "Mengirim Laporan..." : (
+                <>
+                  <span>Laporkan Ketidaksesuaian Data</span>
+                  <AppIcon name="flagRed" size={14} />
+                </>
+              )}
             </button>
           </motion.div>
         </div>
@@ -553,14 +572,14 @@ export default function SingleAnalyzerHasil2({
             >
               <div className="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 pb-3.5">
                 <h4 className="font-black text-sm text-indigo-700 dark:text-indigo-400 uppercase tracking-wider flex items-center gap-2">
-                  <span>🛡️</span> Detail Netralisasi Risiko
+                  <AppIcon name="shield" size={16} /> Detail Netralisasi Risiko
                 </h4>
                 <button
                   type="button"
                   onClick={() => setActiveMitigationDetail(null)}
-                  className="w-8 h-8 flex items-center justify-center bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-500 hover:text-slate-700 dark:text-slate-400 dark:hover:text-slate-200 rounded-full transition-colors font-bold"
+                  className="w-8 h-8 flex items-center justify-center bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-500 hover:text-slate-700 dark:text-slate-400 dark:hover:text-slate-200 rounded-full transition-colors"
                 >
-                  ✕
+                  <X className="w-4 h-4" />
                 </button>
               </div>
 
@@ -629,7 +648,7 @@ export default function SingleAnalyzerHasil2({
           id="section-formulation"
           title="Profil Formulasi Produk"
           subtitle="Target utama dan manfaat sekunder berdasarkan bahan aktif yang terdeteksi"
-          icon="🎯"
+          icon={<AppIcon name="target" size={20} />}
           isOpen={sections.formulation}
           onToggle={() => handleToggleSection("formulation")}
           tone="neutral"
@@ -651,7 +670,7 @@ export default function SingleAnalyzerHasil2({
             <div className="flex flex-col md:flex-row gap-5 items-stretch">
               <div className="flex-1 bg-slate-50 dark:bg-slate-800/70 p-5 rounded-2xl border border-slate-200 dark:border-slate-700 flex flex-col items-center justify-center text-center relative overflow-hidden">
                 <div className="absolute top-0 left-0 w-28 h-28 bg-emerald-200 dark:bg-emerald-800 rounded-full blur-3xl -ml-10 -mt-10 opacity-45"></div>
-                <span className="text-2xl mb-2 relative z-10">🎯</span>
+                <AppIcon name="target" size={28} className="mb-2 relative z-10" />
                 <span className="text-[10px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-widest mb-1 relative z-10">
                   Target Utama Formulasi
                 </span>
@@ -683,7 +702,7 @@ export default function SingleAnalyzerHasil2({
                                 : "bg-white dark:bg-slate-700 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-600"
                             }`}
                           >
-                            {isKey && <span className="text-amber-500">✨</span>}
+                            {isKey && <AppIcon name="sparkles" size={11} />}
                             <span className="capitalize">{name}</span>
                           </span>
                         );
@@ -698,7 +717,7 @@ export default function SingleAnalyzerHasil2({
                   <div className="flex-1 bg-slate-50 dark:bg-slate-800/70 p-5 rounded-2xl border border-slate-200 dark:border-slate-700 relative overflow-hidden flex flex-col">
                     <div className="absolute bottom-0 right-0 w-28 h-28 bg-blue-200 dark:bg-blue-800 rounded-full blur-3xl -mr-10 -mb-10 opacity-45"></div>
                     <div className="flex items-center gap-2 mb-3.5 relative z-10">
-                      <span className="text-lg">🎁</span>
+                      <AppIcon name="gift" size={18} />
                       <span className="text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-widest">
                         Manfaat Tambahan (Sekunder)
                       </span>
@@ -730,7 +749,7 @@ export default function SingleAnalyzerHasil2({
                                         : "bg-slate-50 dark:bg-slate-800 text-slate-500 dark:text-slate-300 border-slate-100 dark:border-slate-700"
                                     }`}
                                   >
-                                    {isKey && <span className="text-amber-500">✨</span>}
+                                    {isKey && <AppIcon name="sparkles" size={11} />}
                                     <span className="capitalize">{name}</span>
                                   </span>
                                 );
@@ -747,7 +766,7 @@ export default function SingleAnalyzerHasil2({
             {result.aiHybridData?.formulationFocus?.reasoning && (
               <div className="p-4 bg-indigo-50/50 dark:bg-indigo-950/20 rounded-2xl border border-indigo-100 dark:border-indigo-800/50">
                 <h4 className="text-xs font-black text-indigo-800 dark:text-indigo-300 mb-1.5 flex items-center gap-1.5 uppercase tracking-wider">
-                  <span>🎯</span> Kecocokan Fokus (Evaluasi AI)
+                  <AppIcon name="target" size={14} /> Kecocokan Fokus (Evaluasi AI)
                 </h4>
                 <p className="text-xs font-medium text-indigo-900 dark:text-indigo-200 leading-relaxed">
                   {result.aiHybridData.formulationFocus.reasoning}
@@ -779,20 +798,20 @@ export default function SingleAnalyzerHasil2({
           id="section-highlights"
           title="Sorotan Bahan Kunci & Risiko"
           subtitle="Perbandingan berdampingan antara bahan yang perlu diwaspadai (prioritas) dan bahan unggulan/penenang"
-          icon="⚖️"
+          icon={<AppIcon name="scale" size={20} />}
           isOpen={sections.highlights}
           onToggle={() => handleToggleSection("highlights")}
           tone="neutral"
           badges={
             <>
               {riskIngredients.length > 0 && (
-                <span className="text-[10px] font-bold px-2 py-0.5 rounded-md bg-rose-50 dark:bg-rose-950/50 text-rose-700 dark:text-rose-300 border border-rose-200 dark:border-rose-800">
-                  ⚠️ {riskIngredients.length} Perlu Perhatian
+                <span className="inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded-md bg-rose-50 dark:bg-rose-950/50 text-rose-700 dark:text-rose-300 border border-rose-200 dark:border-rose-800">
+                  <AppIcon name="warning" size={12} /> {riskIngredients.length} Perlu Perhatian
                 </span>
               )}
               {goodIngredients.length > 0 && (
-                <span className="text-[10px] font-bold px-2 py-0.5 rounded-md bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800">
-                  🌱 {goodIngredients.length} Unggulan &amp; Penenang
+                <span className="inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded-md bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800">
+                  <AppIcon name="seedling" size={12} /> {goodIngredients.length} Unggulan &amp; Penenang
                 </span>
               )}
             </>
@@ -808,7 +827,7 @@ export default function SingleAnalyzerHasil2({
               <div className="bg-rose-50/55 dark:bg-rose-950/20 p-4 sm:p-5 rounded-2xl border border-rose-200 dark:border-rose-800/60">
                 <div className="flex items-center justify-between gap-2 mb-1.5">
                   <h4 className="text-sm sm:text-base font-black text-rose-800 dark:text-rose-300 flex items-center gap-2">
-                    <span>⚠️</span> Bahan Perlu Perhatian
+                    <AppIcon name="warning" size={17} /> Bahan Perlu Perhatian
                   </h4>
                   <span className="text-[10px] font-black px-2 py-0.5 rounded-full bg-rose-100 dark:bg-rose-900/50 text-rose-700 dark:text-rose-200">
                     {riskIngredients.length} Bahan
@@ -834,11 +853,14 @@ export default function SingleAnalyzerHasil2({
                   <button
                     type="button"
                     onClick={() => setShowAllRiskIngredients((v) => !v)}
-                    className="w-full mt-4 py-2.5 bg-white/80 dark:bg-rose-900/30 hover:bg-white dark:hover:bg-rose-900/50 text-rose-700 dark:text-rose-300 text-xs font-bold rounded-xl border border-rose-200 dark:border-rose-700 transition-colors shadow-xs"
+                    className="w-full mt-4 py-2.5 bg-white/80 dark:bg-rose-900/30 hover:bg-white dark:hover:bg-rose-900/50 text-rose-700 dark:text-rose-300 text-xs font-bold rounded-xl border border-rose-200 dark:border-rose-700 transition-colors shadow-xs inline-flex items-center justify-center gap-1.5"
                   >
-                    {showAllRiskIngredients
-                      ? "Sembunyikan Bahan ▲"
-                      : `Tampilkan +${riskIngredients.length - 3} Bahan Lainnya ▼`}
+                    <span>
+                      {showAllRiskIngredients
+                        ? "Sembunyikan Bahan"
+                        : `Tampilkan +${riskIngredients.length - 3} Bahan Lainnya`}
+                    </span>
+                    {showAllRiskIngredients ? <ChevronUp className="w-3.5 h-3.5" /> : <ChevronDown className="w-3.5 h-3.5" />}
                   </button>
                 )}
               </div>
@@ -849,7 +871,7 @@ export default function SingleAnalyzerHasil2({
               <div className="bg-emerald-50/45 dark:bg-emerald-950/20 p-4 sm:p-5 rounded-2xl border border-emerald-200 dark:border-emerald-800/60">
                 <div className="flex items-center justify-between gap-2 mb-1.5">
                   <h4 className="text-sm sm:text-base font-black text-emerald-800 dark:text-emerald-300 flex items-center gap-2">
-                    <span>🌱</span> Bahan Unggulan &amp; Penenang
+                    <AppIcon name="seedling" size={17} /> Bahan Unggulan &amp; Penenang
                   </h4>
                   <span className="text-[10px] font-black px-2 py-0.5 rounded-full bg-emerald-100 dark:bg-emerald-900/50 text-emerald-700 dark:text-emerald-200">
                     {goodIngredients.length} Bahan
@@ -875,11 +897,14 @@ export default function SingleAnalyzerHasil2({
                   <button
                     type="button"
                     onClick={() => setShowAllGoodIngredients((v) => !v)}
-                    className="w-full mt-4 py-2.5 bg-white/80 dark:bg-emerald-900/30 hover:bg-white dark:hover:bg-emerald-900/50 text-emerald-700 dark:text-emerald-300 text-xs font-bold rounded-xl border border-emerald-200 dark:border-emerald-700 transition-colors shadow-xs"
+                    className="w-full mt-4 py-2.5 bg-white/80 dark:bg-emerald-900/30 hover:bg-white dark:hover:bg-emerald-900/50 text-emerald-700 dark:text-emerald-300 text-xs font-bold rounded-xl border border-emerald-200 dark:border-emerald-700 transition-colors shadow-xs inline-flex items-center justify-center gap-1.5"
                   >
-                    {showAllGoodIngredients
-                      ? "Sembunyikan Bahan ▲"
-                      : `Tampilkan +${goodIngredients.length - 3} Bahan Lainnya ▼`}
+                    <span>
+                      {showAllGoodIngredients
+                        ? "Sembunyikan Bahan"
+                        : `Tampilkan +${goodIngredients.length - 3} Bahan Lainnya`}
+                    </span>
+                    {showAllGoodIngredients ? <ChevronUp className="w-3.5 h-3.5" /> : <ChevronDown className="w-3.5 h-3.5" />}
                   </button>
                 )}
               </div>
@@ -896,14 +921,14 @@ export default function SingleAnalyzerHasil2({
           id="ai-hybrid-dashboard"
           title="Rangkuman Analisis AI-Hybrid"
           subtitle="Laporan rekomendasi akhir, mitigasi risiko, & evaluasi interaksi bahan"
-          icon="🔬"
+          icon={<AppIcon name="microscope" size={20} />}
           isOpen={sections.aiHybrid}
           onToggle={() => handleToggleSection("aiHybrid")}
           tone="indigo"
           rightSlot={
             result.aiHybridData.modelUsed ? (
-              <span className="hidden md:inline-block text-[10px] font-black text-indigo-700 dark:text-indigo-300 bg-indigo-50 dark:bg-indigo-950/50 border border-indigo-200 dark:border-indigo-800 px-2.5 py-1 rounded-lg">
-                🤖 AI: {result.aiHybridData.modelUsed.replace("openrouter/", "")}
+              <span className="hidden md:inline-flex items-center gap-1.5 text-[10px] font-black text-indigo-700 dark:text-indigo-300 bg-indigo-50 dark:bg-indigo-950/50 border border-indigo-200 dark:border-indigo-800 px-2.5 py-1 rounded-lg">
+                <AppIcon name="robot" size={13} /> AI: {result.aiHybridData.modelUsed.replace("openrouter/", "")}
               </span>
             ) : null
           }
@@ -970,7 +995,7 @@ export default function SingleAnalyzerHasil2({
             let title = "";
             let desc = "";
             let style = "";
-            let emoji = "";
+            let statusIcon: AppIconName = "prohibited";
 
             if (status === "SANGAT_DIREKOMENDASIKAN") {
               title = "Sangat Direkomendasikan";
@@ -978,35 +1003,35 @@ export default function SingleAnalyzerHasil2({
                 "Formulasi ideal untuk kulit Anda. Bebas dari penalti aktif yang tidak termitigasi.";
               style =
                 "from-emerald-500/10 to-teal-600/5 border-emerald-200 dark:border-teal-900/40 text-emerald-800 dark:text-emerald-300";
-              emoji = "✨";
+              statusIcon = "sparkles";
             } else if (status === "DIREKOMENDASIKAN") {
               title = "Cocok";
               desc =
                 "Formulasi kompatibel dengan jenis kulit Anda secara umum. Hanya ada penalti minor yang tidak membahayakan.";
               style =
                 "from-blue-500/10 to-indigo-600/5 border-blue-200 dark:border-indigo-900/30 text-blue-800 dark:text-blue-300";
-              emoji = "✅";
+              statusIcon = "check";
             } else if (status === "BOLEH_DICOBA") {
               title = "Perlu Patch Test / Boleh Dicoba";
               desc =
                 "Formulasi memiliki bahan aktif kuat atau kulit Anda sensitif. Dianjurkan melakukan tes usap terlebih dahulu.";
               style =
                 "from-amber-500/10 to-orange-600/5 border-amber-200 dark:border-orange-950/30 text-amber-800 dark:text-amber-300";
-              emoji = "⚠️";
+              statusIcon = "warning";
             } else if (status === "KURANG_DISARANKAN") {
               title = "Kurang Disarankan";
               desc =
                 "Mengandung bahan blacklist tipe kulit di konsentrasi rendah, atau iritan tinggi yang berisiko memicu breakout.";
               style =
                 "from-orange-500/10 to-red-600/5 border-orange-200 dark:border-red-950/30 text-orange-800 dark:text-orange-300";
-              emoji = "❌";
+              statusIcon = "crossMark";
             } else {
               title = "Sangat Tidak Disarankan";
               desc =
                 "Mengandung bahan berbahaya (TOXIC) atau pelanggaran keras blacklist tipe kulit. Berisiko merusak skin barrier.";
               style =
                 "from-rose-500/10 to-red-600/5 border-rose-200 dark:border-red-900/30 text-rose-800 dark:text-rose-300";
-              emoji = "🚫";
+              statusIcon = "prohibited";
             }
 
             const suitabilityDesc =
@@ -1016,15 +1041,15 @@ export default function SingleAnalyzerHasil2({
               <div
                 className={`w-full bg-gradient-to-br ${style} border p-5 rounded-2xl relative overflow-hidden flex flex-col justify-between shadow-xs`}
               >
-                <div className="absolute right-2 bottom-0 text-[96px] opacity-[0.04] font-bold select-none pointer-events-none translate-y-1/4">
-                  {emoji}
+                <div className="absolute right-3 bottom-0 opacity-[0.07] select-none pointer-events-none translate-y-1/4">
+                  <AppIcon name={statusIcon} size={96} />
                 </div>
                 <div className="relative z-10">
                   <span className="text-[10px] font-black uppercase tracking-wider bg-black/5 dark:bg-white/10 px-2.5 py-1 rounded-lg opacity-85">
                     Kesimpulan Kecocokan dengan Profil Kulit Anda
                   </span>
                   <h4 className="text-lg sm:text-xl font-black mt-3 flex items-center gap-2">
-                    <span className="text-xl sm:text-2xl">{emoji}</span> {title}
+                    <AppIcon name={statusIcon} size={22} /> {title}
                   </h4>
                 </div>
                 <p className="text-xs sm:text-sm font-semibold opacity-95 leading-relaxed mt-3 relative z-10 max-w-[95%]">
@@ -1038,7 +1063,7 @@ export default function SingleAnalyzerHasil2({
           {result.aiHybridData.rekomendasiAkhir && (
             <div className="bg-white/85 dark:bg-slate-900/85 border border-indigo-100/60 dark:border-indigo-900/30 p-5 sm:p-6 rounded-2xl shadow-xs">
               <h5 className="text-xs sm:text-sm font-black text-indigo-700 dark:text-indigo-400 uppercase tracking-wide mb-3 flex items-center gap-2">
-                <span>📝</span> Laporan Rekomendasi Akhir
+                <AppIcon name="memo" size={16} /> Laporan Rekomendasi Akhir
               </h5>
               <div className="text-xs sm:text-sm font-semibold text-slate-700 dark:text-slate-300 leading-relaxed">
                 {parseRecommendationText(result.aiHybridData.rekomendasiAkhir)}
@@ -1069,11 +1094,12 @@ export default function SingleAnalyzerHasil2({
                   className="w-full px-5 py-3.5 flex items-center justify-between gap-2 text-left hover:bg-indigo-50/40 dark:hover:bg-indigo-950/30 transition-colors"
                 >
                   <span className="text-xs font-black text-slate-700 dark:text-slate-200 uppercase tracking-wider flex items-center gap-2">
-                    <span>🛡️</span> Penyelamatan &amp; Netralisasi Risiko (
+                    <AppIcon name="shield" size={15} /> Penyelamatan &amp; Netralisasi Risiko (
                     {result.aiHybridData.adjustmentsSummary.length})
                   </span>
-                  <span className="text-[11px] font-bold text-indigo-600 dark:text-indigo-400">
-                    {showMitigationSub ? "Tutup ▲" : "Buka ▼"}
+                  <span className="text-[11px] font-bold text-indigo-600 dark:text-indigo-400 inline-flex items-center gap-1">
+                    <span>{showMitigationSub ? "Tutup" : "Buka"}</span>
+                    {showMitigationSub ? <ChevronUp className="w-3.5 h-3.5" /> : <ChevronDown className="w-3.5 h-3.5" />}
                   </span>
                 </button>
 
@@ -1115,9 +1141,9 @@ export default function SingleAnalyzerHasil2({
                             <button
                               type="button"
                               onClick={() => setActiveMitigationDetail(adj)}
-                              className="mt-3 w-full py-2 px-3 bg-indigo-50 hover:bg-indigo-100 dark:bg-indigo-950/40 dark:hover:bg-indigo-900/40 text-indigo-700 dark:text-indigo-400 text-[10px] font-black uppercase tracking-wider rounded-xl transition-colors border border-indigo-200/60 dark:border-indigo-800/50 flex items-center justify-center gap-1 active:scale-[0.98]"
+                              className="mt-3 w-full py-2 px-3 bg-indigo-50 hover:bg-indigo-100 dark:bg-indigo-950/40 dark:hover:bg-indigo-900/40 text-indigo-700 dark:text-indigo-400 text-[10px] font-black uppercase tracking-wider rounded-xl transition-colors border border-indigo-200/60 dark:border-indigo-800/50 flex items-center justify-center gap-1.5 active:scale-[0.98]"
                             >
-                              🔍 Lihat Penjelasan Ilmiah
+                              <AppIcon name="search" size={13} /> Lihat Penjelasan Ilmiah
                             </button>
                           </div>
                         </div>
@@ -1136,13 +1162,18 @@ export default function SingleAnalyzerHasil2({
               className="w-full px-5 py-3.5 flex items-center justify-between gap-2 text-left hover:bg-indigo-50/40 dark:hover:bg-indigo-950/30 transition-colors"
             >
               <span className="text-xs font-black text-slate-700 dark:text-slate-200 uppercase tracking-wider flex items-center gap-2">
-                <span>🔗⚡</span> Sinergi &amp; Interaksi Bahan (
+                <span className="inline-flex items-center gap-0.5">
+                  <AppIcon name="link" size={14} />
+                  <AppIcon name="bolt" size={14} />
+                </span>{" "}
+                Sinergi &amp; Interaksi Bahan (
                 {(result.aiHybridData.synergyAnalysis?.length || 0) +
                   (result.aiHybridData.warningsAndAdvice?.clashes?.length || 0)}
                 )
               </span>
-              <span className="text-[11px] font-bold text-indigo-600 dark:text-indigo-400">
-                {showSynergySub ? "Tutup ▲" : "Buka ▼"}
+              <span className="text-[11px] font-bold text-indigo-600 dark:text-indigo-400 inline-flex items-center gap-1">
+                <span>{showSynergySub ? "Tutup" : "Buka"}</span>
+                {showSynergySub ? <ChevronUp className="w-3.5 h-3.5" /> : <ChevronDown className="w-3.5 h-3.5" />}
               </span>
             </button>
 
@@ -1160,7 +1191,7 @@ export default function SingleAnalyzerHasil2({
                           key={idx}
                           className="flex items-start gap-2.5 text-xs bg-white/90 dark:bg-slate-800/80 p-3.5 rounded-xl border border-slate-100 dark:border-slate-700 shadow-xs"
                         >
-                          <span className="text-emerald-500 shrink-0 mt-0.5">✅</span>
+                          <AppIcon name="check" size={14} className="mt-0.5" />
                           <div>
                             <span className="font-bold text-slate-800 dark:text-slate-200">
                               {syn.pair}
@@ -1188,7 +1219,7 @@ export default function SingleAnalyzerHasil2({
                         >
                           <div className="flex items-center gap-2 mb-1.5">
                             <span
-                              className={`text-[10px] font-black px-2 py-0.5 rounded-md shrink-0 ${
+                              className={`inline-flex items-center gap-1.5 text-[10px] font-black px-2 py-0.5 rounded-md shrink-0 ${
                                 clash.severity === "HIGH"
                                   ? "bg-rose-100 text-rose-700 dark:bg-rose-900/40 dark:text-rose-300"
                                   : clash.severity === "MEDIUM"
@@ -1196,11 +1227,20 @@ export default function SingleAnalyzerHasil2({
                                     : "bg-blue-100 text-blue-700 dark:bg-blue-900/40 dark:text-blue-300"
                               }`}
                             >
+                              <span
+                                className={`w-2 h-2 rounded-full ${
+                                  clash.severity === "HIGH"
+                                    ? "bg-rose-500"
+                                    : clash.severity === "MEDIUM"
+                                      ? "bg-amber-500"
+                                      : "bg-blue-500"
+                                }`}
+                              />
                               {clash.severity === "HIGH"
-                                ? "🔴 Tinggi"
+                                ? "Tinggi"
                                 : clash.severity === "MEDIUM"
-                                  ? "🟡 Sedang"
-                                  : "🔵 Rendah"}
+                                  ? "Sedang"
+                                  : "Rendah"}
                             </span>
                             <span className="font-bold text-xs text-slate-800 dark:text-slate-200">
                               {clash.pair}
@@ -1209,8 +1249,9 @@ export default function SingleAnalyzerHasil2({
                           <p className="text-[11px] text-slate-600 dark:text-slate-400 font-medium mb-1.5 leading-relaxed">
                             {clash.risk}
                           </p>
-                          <p className="text-[11px] text-indigo-700 dark:text-indigo-400 font-semibold bg-indigo-50/50 dark:bg-indigo-950/20 p-2.5 rounded-lg leading-relaxed">
-                            💡 Saran Penggunaan: {clash.contextualAdvice}
+                          <p className="text-[11px] text-indigo-700 dark:text-indigo-400 font-semibold bg-indigo-50/50 dark:bg-indigo-950/20 p-2.5 rounded-lg leading-relaxed flex items-start gap-1.5">
+                            <AppIcon name="bulb" size={14} className="mt-0.5" />
+                            <span>Saran Penggunaan: {clash.contextualAdvice}</span>
                           </p>
                         </div>
                       ))}
@@ -1237,7 +1278,7 @@ export default function SingleAnalyzerHasil2({
           id="section-detected-ingredients"
           title="Bahan Terdeteksi Sistem & Peta Zona INCI"
           subtitle="Klik nama bahan untuk melihat manfaat, sinonim, posisi konsentrasi, atau laporkan ketidaksesuaian"
-          icon="📋"
+          icon={<AppIcon name="clipboard" size={20} />}
           isOpen={sections.detectedIngredients}
           onToggle={() => handleToggleSection("detectedIngredients")}
           tone="slate"
@@ -1247,18 +1288,18 @@ export default function SingleAnalyzerHasil2({
                 Total: {totalIngredientsCount} Bahan
               </span>
               {result.engineResult.inciPositionSummary?.onePercentLineIndex && (
-                <span className="text-[10px] font-bold px-2 py-0.5 rounded-md bg-teal-50 dark:bg-teal-950/50 text-teal-700 dark:text-teal-300 border border-teal-200 dark:border-teal-800">
-                  📏 Garis 1% mulai #{result.engineResult.inciPositionSummary.onePercentLineIndex}
+                <span className="inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded-md bg-teal-50 dark:bg-teal-950/50 text-teal-700 dark:text-teal-300 border border-teal-200 dark:border-teal-800">
+                  <AppIcon name="ruler" size={12} /> Garis 1% mulai #{result.engineResult.inciPositionSummary.onePercentLineIndex}
                 </span>
               )}
               {comedoIngredients.length > 0 && (
-                <span className="text-[10px] font-bold px-2 py-0.5 rounded-md bg-violet-50 dark:bg-violet-950/50 text-violet-700 dark:text-violet-300 border border-violet-200 dark:border-violet-800">
-                  🧴 {comedoIngredients.length} Komedogenik
+                <span className="inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded-md bg-violet-50 dark:bg-violet-950/50 text-violet-700 dark:text-violet-300 border border-violet-200 dark:border-violet-800">
+                  <AppIcon name="lotion" size={12} /> {comedoIngredients.length} Komedogenik
                 </span>
               )}
               {result.engineResult.unknownIngredients.length > 0 && (
-                <span className="text-[10px] font-bold px-2 py-0.5 rounded-md bg-amber-50 dark:bg-amber-950/50 text-amber-700 dark:text-amber-300 border border-amber-200 dark:border-amber-800">
-                  ❓ {result.engineResult.unknownIngredients.length} Bahan Asing
+                <span className="inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded-md bg-amber-50 dark:bg-amber-950/50 text-amber-700 dark:text-amber-300 border border-amber-200 dark:border-amber-800">
+                  <AppIcon name="question" size={12} /> {result.engineResult.unknownIngredients.length} Bahan Asing
                 </span>
               )}
             </>
@@ -1268,8 +1309,8 @@ export default function SingleAnalyzerHasil2({
           {result.engineResult.inciPositionSummary && (
             <div className="mb-4 p-3 rounded-xl bg-white/85 dark:bg-slate-800/60 border border-slate-200/80 dark:border-slate-700/70 flex flex-wrap items-center gap-2 text-[11px]">
               {result.engineResult.inciPositionSummary.onePercentLineIndex ? (
-                <span className="font-bold text-teal-700 dark:text-teal-300 flex items-center gap-1">
-                  <span>📏</span>
+                <span className="font-bold text-teal-700 dark:text-teal-300 flex items-center gap-1.5">
+                  <AppIcon name="ruler" size={14} />
                   <span>
                     Garis Batas 1% terdeteksi mulai #
                     {result.engineResult.inciPositionSummary.onePercentLineIndex} (
@@ -1277,8 +1318,8 @@ export default function SingleAnalyzerHasil2({
                   </span>
                 </span>
               ) : (
-                <span className="font-bold text-slate-600 dark:text-slate-300 flex items-center gap-1">
-                  <span>📊</span>
+                <span className="font-bold text-slate-600 dark:text-slate-300 flex items-center gap-1.5">
+                  <AppIcon name="chart" size={14} />
                   <span>Distribusi Urutan Konsentrasi INCI:</span>
                 </span>
               )}
@@ -1305,43 +1346,52 @@ export default function SingleAnalyzerHasil2({
 
           {/* FILTER PILL CEPAT (ADVICE #2) */}
           <div className="flex flex-wrap items-center gap-1.5 mb-4">
-            {[
-              {
-                key: "ALL" as IngredientFilterKey,
-                label: "Semua",
-                count: sortedDetectedIngredients.length,
-              },
-              {
-                key: "RISK" as IngredientFilterKey,
-                label: "⚠️ Risiko",
-                count: riskIngredients.length,
-              },
-              {
-                key: "KEY_ACTIVE" as IngredientFilterKey,
-                label: "✨ Bintang",
-                count: sortedDetectedIngredients.filter((i) => i.isKeyActive).length,
-              },
-              {
-                key: "BUFFER" as IngredientFilterKey,
-                label: "💧 Penenang",
-                count: sortedDetectedIngredients.filter((i) => i.type === "BUFFER").length,
-              },
-              {
-                key: "COMEDO" as IngredientFilterKey,
-                label: "🧴 Komedogenik",
-                count: comedoIngredients.length,
-              },
-              {
-                key: "BELOW_1" as IngredientFilterKey,
-                label: "📏 ≤1%",
-                count: belowOnePercentIngredients.length,
-              },
-              {
-                key: "UNKNOWN" as IngredientFilterKey,
-                label: "❓ Asing",
-                count: result.engineResult.unknownIngredients.length,
-              },
-            ]
+            {(
+              [
+                {
+                  key: "ALL" as IngredientFilterKey,
+                  label: "Semua",
+                  icon: undefined as AppIconName | undefined,
+                  count: sortedDetectedIngredients.length,
+                },
+                {
+                  key: "RISK" as IngredientFilterKey,
+                  label: "Risiko",
+                  icon: "warning" as AppIconName,
+                  count: riskIngredients.length,
+                },
+                {
+                  key: "KEY_ACTIVE" as IngredientFilterKey,
+                  label: "Bintang",
+                  icon: "sparkles" as AppIconName,
+                  count: sortedDetectedIngredients.filter((i) => i.isKeyActive).length,
+                },
+                {
+                  key: "BUFFER" as IngredientFilterKey,
+                  label: "Penenang",
+                  icon: "droplet" as AppIconName,
+                  count: sortedDetectedIngredients.filter((i) => i.type === "BUFFER").length,
+                },
+                {
+                  key: "COMEDO" as IngredientFilterKey,
+                  label: "Komedogenik",
+                  icon: "lotion" as AppIconName,
+                  count: comedoIngredients.length,
+                },
+                {
+                  key: "BELOW_1" as IngredientFilterKey,
+                  label: "≤1%",
+                  icon: "ruler" as AppIconName,
+                  count: belowOnePercentIngredients.length,
+                },
+                {
+                  key: "UNKNOWN" as IngredientFilterKey,
+                  label: "Asing",
+                  icon: "question" as AppIconName,
+                  count: result.engineResult.unknownIngredients.length,
+                },
+              ]
+            )
               .filter((f) => f.key === "ALL" || f.count > 0)
               .map((f) => {
                 const active = ingredientFilter === f.key;
@@ -1350,13 +1400,14 @@ export default function SingleAnalyzerHasil2({
                     key={f.key}
                     type="button"
                     onClick={() => setIngredientFilter(f.key)}
-                    className={`px-2.5 py-1 rounded-lg text-[11px] font-bold border transition-all ${
+                    className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-bold border transition-all ${
                       active
                         ? "bg-slate-900 dark:bg-teal-600 text-white border-slate-900 dark:border-teal-600 shadow-xs"
                         : "bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-700"
                     }`}
                   >
-                    {f.label}{" "}
+                    {f.icon && <AppIcon name={f.icon} size={13} />}
+                    <span>{f.label}</span>
                     <span className="opacity-70 text-[10px]">({f.count})</span>
                   </button>
                 );
@@ -1460,17 +1511,17 @@ export default function SingleAnalyzerHasil2({
                   onClick={() => setShowComedogenicIngredients(!showComedogenicIngredients)}
                   className="flex items-center gap-2 px-3.5 py-2 bg-white dark:bg-slate-800 border border-violet-300 dark:border-violet-700/70 rounded-xl shadow-xs text-violet-800 dark:text-violet-300 text-xs font-bold hover:bg-violet-50 dark:hover:bg-violet-950/40 transition-colors w-full sm:w-auto"
                 >
-                  <span>🧴</span>
+                  <AppIcon name="lotion" size={15} />
                   <span>Detail Potensi Komedogenik ({comedoIngredients.length})</span>
-                  <span className="ml-auto sm:ml-2 text-violet-500 dark:text-violet-400 text-[10px]">
-                    {showComedogenicIngredients ? "▲" : "▼"}
+                  <span className="ml-auto sm:ml-2 text-violet-500 dark:text-violet-400">
+                    {showComedogenicIngredients ? <ChevronUp className="w-3.5 h-3.5" /> : <ChevronDown className="w-3.5 h-3.5" />}
                   </span>
                 </button>
 
                 {showComedogenicIngredients && (
                   <div className="mt-3 p-4 bg-white dark:bg-slate-800/80 rounded-2xl border border-violet-200 dark:border-violet-800/60 shadow-xs animate-in slide-in-from-top-2">
                     <p className="text-xs text-violet-900 dark:text-violet-200 font-medium mb-3">
-                      Menunjukkan potensi bahan menyumbat pori-pori pada skala 1–5. Arahkan kursor ke ℹ️ untuk detail.
+                      Menunjukkan potensi bahan menyumbat pori-pori pada skala 1–5. Arahkan kursor ke ikon info untuk detail.
                     </p>
                     <div className="flex flex-wrap items-center gap-2">
                       {[...comedoIngredients]
@@ -1486,8 +1537,8 @@ export default function SingleAnalyzerHasil2({
                             <span className="text-[10px] font-black">
                               {ing.comedogenicRating}/5
                             </span>
-                            <div className="group relative">
-                              <span className="cursor-help text-[10px] opacity-60">ℹ️</span>
+                            <div className="group relative flex items-center">
+                              <Info className="w-3 h-3 cursor-help opacity-65" />
                               <div className="absolute bottom-full left-1/2 -translate-x-1/2 mb-2 w-48 p-2.5 bg-slate-800 dark:bg-slate-950 text-white text-[10px] font-medium rounded-lg shadow-xl border border-slate-700 opacity-0 invisible group-hover:opacity-100 group-hover:visible transition-all z-30 leading-relaxed pointer-events-none">
                                 {comedoLabels[ing.comedogenicRating] ||
                                   "Data tidak tersedia"}
@@ -1518,15 +1569,15 @@ export default function SingleAnalyzerHasil2({
                 <span>
                   Bahan Asing Ditemukan ({result.engineResult.unknownIngredients.length})
                 </span>
-                <span className="ml-auto sm:ml-2 text-amber-500 dark:text-amber-400 text-[10px]">
-                  {showUnknownIngredients ? "▲" : "▼"}
+                <span className="ml-auto sm:ml-2 text-amber-500 dark:text-amber-400">
+                  {showUnknownIngredients ? <ChevronUp className="w-3.5 h-3.5" /> : <ChevronDown className="w-3.5 h-3.5" />}
                 </span>
               </button>
 
               {showUnknownIngredients && (
                 <div className="mt-3 p-4 bg-white dark:bg-slate-800/80 rounded-2xl border border-amber-200 dark:border-amber-800/60 shadow-xs animate-in slide-in-from-top-2">
                   <div className="bg-amber-50/60 dark:bg-amber-950/30 p-3.5 rounded-xl text-xs text-amber-900 dark:text-amber-200 font-medium leading-relaxed mb-4 border border-amber-100 dark:border-amber-800/50 flex gap-3 items-start">
-                    <span className="text-xl">⚠️</span>
+                    <AppIcon name="warning" size={20} className="mt-0.5" />
                     <div>
                       <p className="font-bold mb-0.5 text-amber-800 dark:text-amber-300">
                         Telah Dilaporkan Secara Otomatis
@@ -1557,10 +1608,10 @@ export default function SingleAnalyzerHasil2({
                         onClick={() => setShowAiUnknownAnalysis(!showAiUnknownAnalysis)}
                         className="flex items-center gap-2 px-3.5 py-2 bg-indigo-50 dark:bg-indigo-950/40 border border-indigo-200 dark:border-indigo-800/60 rounded-xl text-indigo-700 dark:text-indigo-300 text-xs font-bold hover:bg-indigo-100 dark:hover:bg-indigo-900/40 transition-colors w-full sm:w-auto"
                       >
-                        <span>🤖</span>
+                        <AppIcon name="robot" size={15} />
                         <span>Analisis Bahan Asing (Oleh AI)</span>
-                        <span className="ml-auto sm:ml-2 text-[10px]">
-                          {showAiUnknownAnalysis ? "▲" : "▼"}
+                        <span className="ml-auto sm:ml-2">
+                          {showAiUnknownAnalysis ? <ChevronUp className="w-3.5 h-3.5" /> : <ChevronDown className="w-3.5 h-3.5" />}
                         </span>
                       </button>
 

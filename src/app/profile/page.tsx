@@ -3,6 +3,8 @@ import { getServerSession } from "next-auth";
 import { authOptions } from "@/app/api/auth/[...nextauth]/route";
 import { redirect } from "next/navigation";
 import Link from "next/link";
+import { ArrowLeft } from "lucide-react";
+import AppIcon from "@/components/ui/AppIcon";
 import { prisma } from "@/lib/prisma";
 import ProfileForm from "@/components/profile/ProfileForm";
 
@@ -56,14 +58,15 @@ export default async function ProfilePage() {
             className="inline-flex items-center gap-2 glass-card px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold text-teal-700 dark:text-teal-300 border border-slate-200/80 dark:border-slate-700/70 hover:border-teal-300 dark:hover:border-teal-600 transition-all shadow-sm btn-press"
             title="Kembali ke Dashboard"
           >
-            <span className="text-base leading-none">←</span>
+            <ArrowLeft className="w-4 h-4" />
             <span>Kembali</span>
           </Link>
         </div>
 
         <div className="text-center space-y-2">
-          <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight">
-            <span className="gradient-text">Lengkapi Profil Kulitmu</span> ✨
+          <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight flex items-center justify-center gap-2">
+            <span className="gradient-text">Lengkapi Profil Kulitmu</span>
+            <AppIcon name="sparkles" size={26} />
           </h1>
           <p className="text-slate-500 dark:text-slate-400 font-medium text-sm hidden sm:block">
             Bantu AI memahami kondisi kulitmu secara spesifik untuk hasil analisis yang personal dan akurat.

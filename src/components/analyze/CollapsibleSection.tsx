@@ -3,6 +3,7 @@
 
 import type { ReactNode } from "react";
 import { motion, AnimatePresence } from "framer-motion";
+import { ChevronDown } from "lucide-react";
 
 export type SectionTone = "neutral" | "indigo" | "rose" | "emerald" | "amber" | "slate";
 
@@ -144,9 +145,9 @@ export default function CollapsibleSection({
             <motion.span
               animate={{ rotate: isOpen ? 180 : 0 }}
               transition={{ duration: 0.22 }}
-              className="inline-block text-[10px]"
+              className="inline-flex items-center justify-center"
             >
-              ▼
+              <ChevronDown className="w-3.5 h-3.5" />
             </motion.span>
           </span>
         </div>
