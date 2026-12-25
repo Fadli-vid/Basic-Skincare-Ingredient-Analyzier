@@ -5,6 +5,8 @@ import Link from "next/link";
 import { signOut } from "next-auth/react";
 import dynamic from "next/dynamic";
 import { motion, AnimatePresence } from "framer-motion";
+import { ArrowLeft, ArrowRight, LogIn, Menu } from "lucide-react";
+import AppIcon, { type AppIconName } from "@/components/ui/AppIcon";
 
 // Static imports to prevent network latency when switching views
 import SingleAnalyzer from "@/components/analyze/SingleAnalyzer";
@@ -29,11 +31,11 @@ interface DashboardClientProps {
 }
 
 // === FEATURES DATA ===
-const FEATURES = [
-  { icon: "🧬", title: "AI-Powered Analysis", desc: "Didukung Multiple AI untuk analisis komposisi yang akurat" },
-  { icon: "🛡️", title: "Safety Scoring", desc: "Skor keamanan berdasarkan profil unik kulitmu" },
-  { icon: "📊", title: "Match Score", desc: "Persentase kecocokan produk dengan kondisi kulitmu" },
-  { icon: "⚡", title: "Hasil Instan", desc: "Analisis real-time tanpa perlu menunggu lama" },
+const FEATURES: { icon: AppIconName; title: string; desc: string }[] = [
+  { icon: "dna", title: "AI-Powered Analysis", desc: "Didukung Multiple AI untuk analisis komposisi yang akurat" },
+  { icon: "shield", title: "Safety Scoring", desc: "Skor keamanan berdasarkan profil unik kulitmu" },
+  { icon: "chart", title: "Match Score", desc: "Persentase kecocokan produk dengan kondisi kulitmu" },
+  { icon: "bolt", title: "Hasil Instan", desc: "Analisis real-time tanpa perlu menunggu lama" },
 ];
 
 // Helper to optimize Cloudinary URLs on the fly (adding format auto, quality auto, width limits)
@@ -218,11 +220,7 @@ export default function DashboardClient({ displayName, isGuest = false }: Dashbo
                       : "bg-slate-50 border-slate-200 text-teal-700 hover:bg-slate-100"
                   }`}
                 >
-                  <svg className="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round">
-                    <line x1="4" y1="7" x2="20" y2="7" />
-                    <line x1="4" y1="12" x2="20" y2="12" />
-                    <line x1="4" y1="17" x2="15" y2="17" />
-                  </svg>
+                  <Menu className="w-5 h-5" strokeWidth={2.2} />
                 </button>
 
                 {activeView !== "menu" && (
@@ -230,13 +228,13 @@ export default function DashboardClient({ displayName, isGuest = false }: Dashbo
                     type="button"
                     onClick={() => setActiveView("menu")}
                     aria-label="Kembali ke menu"
-                    className={`w-9 h-9 rounded-xl flex items-center justify-center text-base border shrink-0 transition-colors btn-press ${
+                    className={`w-9 h-9 rounded-xl flex items-center justify-center border shrink-0 transition-colors btn-press ${
                       isDark
                         ? "bg-slate-800 border-slate-700 text-teal-400"
                         : "bg-white border-slate-200 text-teal-600"
                     }`}
                   >
-                    ←
+                    <ArrowLeft className="w-4 h-4" />
                   </button>
                 )}
 
@@ -278,15 +276,16 @@ export default function DashboardClient({ displayName, isGuest = false }: Dashbo
                 {activeView !== "menu" && (
                   <button
                     onClick={() => setActiveView("menu")}
-                    className={`w-10 h-10 rounded-xl flex items-center justify-center text-lg transition-all border shrink-0 ${isDark ? "bg-slate-700/60 border-slate-600 hover:bg-slate-600/80 text-teal-400" : "bg-white border-slate-200 hover:bg-slate-50 text-teal-600"} btn-press`}
+                    className={`w-10 h-10 rounded-xl flex items-center justify-center transition-all border shrink-0 ${isDark ? "bg-slate-700/60 border-slate-600 hover:bg-slate-600/80 text-teal-400" : "bg-white border-slate-200 hover:bg-slate-50 text-teal-600"} btn-press`}
                     title="Kembali ke Menu"
                   >
-                    ←
+                    <ArrowLeft className="w-5 h-5" />
                   </button>
                 )}
                 <div>
                   <h2 className={`text-xl sm:text-2xl font-bold ${textPrimary} flex items-center gap-2`}>
-                    Halo, <span className="gradient-text">{displayName}</span> 👋
+                    Halo, <span className="gradient-text">{displayName}</span>
+                    <AppIcon name="wave" size={26} />
                   </h2>
                   <p className={`${textSecondary} text-xs sm:text-sm mt-1 font-medium hidden sm:block`}>
                     {isGuest ? "Masuk untuk mulai analisis skincare-mu!" : "Siap merawat kulitmu hari ini?"}
@@ -297,10 +296,10 @@ export default function DashboardClient({ displayName, isGuest = false }: Dashbo
                 {/* Dark/Light Mode Toggle */}
                 <button
                   onClick={toggleTheme}
-                  className={`w-10 h-10 rounded-xl flex items-center justify-center text-lg transition-all duration-300 border ${isDark ? "bg-slate-700/60 border-slate-600 hover:bg-slate-600/80 text-amber-300" : "bg-white border-slate-200 hover:bg-slate-50 hover:border-teal-200 text-slate-600"} btn-press`}
+                  className={`w-10 h-10 rounded-xl flex items-center justify-center transition-all duration-300 border ${isDark ? "bg-slate-700/60 border-slate-600 hover:bg-slate-600/80 text-amber-300" : "bg-white border-slate-200 hover:bg-slate-50 hover:border-teal-200 text-slate-600"} btn-press`}
                   title={isDark ? "Mode Terang" : "Mode Gelap"}
                 >
-                  {isDark ? "☀️" : "🌙"}
+                  <AppIcon name={isDark ? "sun" : "moon"} size={20} />
                 </button>
 
                 {isGuest ? (
@@ -309,11 +308,7 @@ export default function DashboardClient({ displayName, isGuest = false }: Dashbo
                     onClick={() => setShowLoginModal(true)}
                     className="gradient-btn px-6 py-2.5 rounded-xl text-sm flex items-center gap-2 btn-press"
                   >
-                    <svg className="w-4 h-4 relative z-10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                      <path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4" />
-                      <polyline points="10 17 15 12 10 7" />
-                      <line x1="15" y1="12" x2="3" y2="12" />
-                    </svg>
+                    <LogIn className="w-4 h-4 relative z-10" />
                     <span className="relative z-10">Masuk</span>
                   </button>
                                 ) : (
@@ -343,10 +338,10 @@ export default function DashboardClient({ displayName, isGuest = false }: Dashbo
                     <div className="relative settings-dropdown-container" ref={settingsContainerRef}>
                       <button
                         onClick={() => setShowSettingsDropdown(!showSettingsDropdown)}
-                        className={`w-10 h-10 rounded-xl flex items-center justify-center text-lg transition-all border ${isDark ? "bg-slate-700/60 border-slate-600 hover:bg-slate-600/80 text-teal-400" : "bg-white border-slate-200 hover:bg-slate-50 text-teal-600"} btn-press`}
+                        className={`w-10 h-10 rounded-xl flex items-center justify-center transition-all border ${isDark ? "bg-slate-700/60 border-slate-600 hover:bg-slate-600/80 text-teal-400" : "bg-white border-slate-200 hover:bg-slate-50 text-teal-600"} btn-press`}
                         title="Pengaturan"
                       >
-                        ⚙️
+                        <AppIcon name="gear" size={20} />
                       </button>
 
                       <AnimatePresence>
@@ -368,7 +363,7 @@ export default function DashboardClient({ displayName, isGuest = false }: Dashbo
                               }`}
                             >
                               <span className="flex items-center gap-2">
-                                <span>{isDark ? "☀️" : "🌙"}</span>
+                                <AppIcon name={isDark ? "sun" : "moon"} size={16} />
                                 <span>Mode {isDark ? "Terang" : "Gelap"}</span>
                               </span>
                               <span className={`w-8 h-4 rounded-full p-0.5 transition-all ${isDark ? "bg-amber-500" : "bg-slate-300"}`}>
@@ -386,7 +381,7 @@ export default function DashboardClient({ displayName, isGuest = false }: Dashbo
                                 isDark ? "text-slate-300 hover:bg-slate-700 hover:text-white" : "text-slate-700 hover:bg-slate-100 hover:text-teal-600"
                               }`}
                             >
-                              <span>💳</span> Info Kredit Poin
+                              <AppIcon name="creditCard" size={16} /> Info Kredit Poin
                             </button>
 
                             <Link
@@ -396,7 +391,7 @@ export default function DashboardClient({ displayName, isGuest = false }: Dashbo
                                 isDark ? "text-slate-300 hover:bg-slate-700 hover:text-white" : "text-slate-700 hover:bg-slate-100 hover:text-teal-600"
                               }`}
                             >
-                              <span>🕒</span> Riwayat Analisis
+                              <AppIcon name="clock" size={16} /> Riwayat Analisis
                             </Link>
 
                             <button
@@ -413,7 +408,7 @@ export default function DashboardClient({ displayName, isGuest = false }: Dashbo
                                 isDark ? "text-slate-300 hover:bg-slate-700 hover:text-white" : "text-slate-700 hover:bg-slate-100 hover:text-teal-600"
                               }`}
                             >
-                              <span>🐛</span> Lapor Bug
+                              <AppIcon name="bug" size={16} /> Lapor Bug
                             </button>
 
                             {/* Keluar — visible only on mobile (desktop has standalone button) */}
@@ -427,7 +422,7 @@ export default function DashboardClient({ displayName, isGuest = false }: Dashbo
                                 isDark ? "text-red-400 hover:bg-red-900/30 border-slate-700" : "text-red-500 hover:bg-red-50 border-slate-100"
                               }`}
                             >
-                              <span>🚪</span> Keluar
+                              <AppIcon name="door" size={16} /> Keluar
                             </button>
                           </motion.div>
                         )}
@@ -470,13 +465,14 @@ export default function DashboardClient({ displayName, isGuest = false }: Dashbo
 
                       <div>
                         <div className={`w-16 h-16 bg-gradient-to-br from-teal-50 to-cyan-50 rounded-2xl flex items-center justify-center mb-6 ring-1 ring-teal-200 group-hover:ring-teal-300 group-hover:shadow-lg group-hover:shadow-teal-100/50 transition-all duration-300 ${isDark ? "from-teal-900/40 to-cyan-900/40 ring-teal-700" : ""}`}>
-                          <span className="text-3xl">🔬</span>
+                          <AppIcon name="microscope" size={34} />
                         </div>
                         <h3 className={`text-2xl font-bold ${textPrimary} mb-3`}>Single Ingredient</h3>
                         <p className={`${textSecondary} leading-relaxed`}>Pindai atau ketik komposisi produk untuk melihat Match Score & Safety Score khusus untuk profil kulitmu.</p>
                       </div>
                       <div className="text-teal-600 font-bold group-hover:translate-x-2 transition-transform w-fit mt-6 flex items-center gap-2">
-                        {isGuest ? "Masuk untuk Analisis" : "Mulai Analisis"} <span className="text-xl transition-transform group-hover:translate-x-1">→</span>
+                        {isGuest ? "Masuk untuk Analisis" : "Mulai Analisis"}
+                        <ArrowRight className="w-5 h-5 transition-transform group-hover:translate-x-1" />
                       </div>
                     </motion.button>
 
@@ -492,13 +488,14 @@ export default function DashboardClient({ displayName, isGuest = false }: Dashbo
 
                       <div>
                         <div className={`w-16 h-16 bg-gradient-to-br from-indigo-50 to-violet-50 rounded-2xl flex items-center justify-center mb-6 ring-1 ring-indigo-200 group-hover:ring-indigo-300 group-hover:shadow-lg group-hover:shadow-indigo-100/50 transition-all duration-300 ${isDark ? "from-indigo-900/40 to-violet-900/40 ring-indigo-700" : ""}`}>
-                          <span className="text-3xl">🧪</span>
+                          <AppIcon name="testTube" size={34} />
                         </div>
                         <h3 className={`text-2xl font-bold ${textPrimary} mb-3`}>Combine Skincare</h3>
                         <p className={`${textSecondary} leading-relaxed`}>Cek kecocokan antara dua produk berbeda, seperti Face Wash lama dengan Moisturizer baru.</p>
                       </div>
                       <div className="text-indigo-600 font-bold group-hover:translate-x-2 transition-transform w-fit mt-6 flex items-center gap-2">
-                        {isGuest ? "Masuk untuk Kombinasi" : "Mulai Kombinasi"} <span className="text-xl transition-transform group-hover:translate-x-1">→</span>
+                        {isGuest ? "Masuk untuk Kombinasi" : "Mulai Kombinasi"}
+                        <ArrowRight className="w-5 h-5 transition-transform group-hover:translate-x-1" />
                       </div>
                     </motion.button>
                   </div>
@@ -513,7 +510,9 @@ export default function DashboardClient({ displayName, isGuest = false }: Dashbo
                         transition={{ delay: 0.1 * i, duration: 0.4 }}
                         className={`glass-card rounded-xl sm:rounded-2xl p-3 sm:p-5 text-center border transition-all hover:shadow-md ${isDark ? "border-slate-700 hover:border-slate-600" : "border-slate-200/80 hover:border-teal-200"}`}
                       >
-                        <div className="text-3xl mb-3">{f.icon}</div>
+                        <div className="mb-3 flex justify-center">
+                          <AppIcon name={f.icon} size={32} />
+                        </div>
                         <h4 className={`text-sm font-bold ${textPrimary} mb-1`}>{f.title}</h4>
                         <p className={`text-xs ${textMuted} leading-relaxed`}>{f.desc}</p>
                       </motion.div>
