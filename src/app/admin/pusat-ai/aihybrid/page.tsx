@@ -8,7 +8,7 @@ import AdminHeader from "@/components/admin/AdminHeader";
 import { AccessDeniedModal } from "@/components/admin/AccessDeniedModal";
 
 interface ModelConfig {
-  provider: "gemini" | "byteplus" | "openrouter";
+  provider: "gemini" | "byteplus" | "openrouter" | "grok";
   model: string;
   label?: string;
   useReasoning?: boolean;
@@ -200,7 +200,7 @@ export default function AIHybridConfigPage() {
                     </div>
                     <div className="flex-1 min-w-0 flex items-center gap-3">
                       <span className="shrink-0 w-6 h-6 flex items-center justify-center bg-indigo-100 text-indigo-700 dark:bg-indigo-900 dark:text-indigo-300 rounded-full text-xs font-bold">{hybridModels.indexOf(item) + 1}</span>
-                      <span className={`shrink-0 text-xs font-bold px-2 py-1 rounded ${item.provider === 'gemini' ? 'bg-emerald-100 text-emerald-700' : item.provider === 'byteplus' ? 'bg-blue-100 text-blue-700' : 'bg-orange-100 text-orange-700'}`}>{item.provider.toUpperCase()}</span>
+                      <span className={`shrink-0 text-xs font-bold px-2 py-1 rounded ${item.provider === 'gemini' ? 'bg-emerald-100 text-emerald-700' : item.provider === 'byteplus' ? 'bg-blue-100 text-blue-700' : item.provider === 'grok' ? 'bg-slate-900 text-white dark:bg-slate-100 dark:text-slate-900' : 'bg-orange-100 text-orange-700'}`}>{item.provider.toUpperCase()}</span>
                       {item.provider === 'openrouter' && (
                         <label className="flex items-center gap-1.5 shrink-0 px-2 py-1 rounded-md bg-purple-50 dark:bg-purple-900/10 border border-purple-200 dark:border-purple-800 cursor-pointer hover:bg-purple-100 dark:hover:bg-purple-900/30 transition-colors">
                           <input type="checkbox" checked={item.useReasoning || false}
@@ -248,11 +248,12 @@ export default function AIHybridConfigPage() {
                 <p className="text-sm font-bold text-indigo-800 dark:text-indigo-300 mb-3 flex items-center gap-2"><span>➕</span> Tambah Model Baru</p>
                 <div className="grid grid-cols-1 sm:grid-cols-12 gap-3 mb-3">
                   <div className="sm:col-span-3">
-                    <select value={newModelConfig.provider} onChange={(e) => setNewModelConfig({...newModelConfig, provider: e.target.value as any})}
+                    <select value={newModelConfig.provider} onChange={(e) => setNewModelConfig({...newModelConfig, provider: e.target.value as ModelConfig["provider"]})}
                       className="w-full px-3 py-2 rounded-lg border border-indigo-200 dark:border-indigo-700 bg-white dark:bg-slate-800 text-sm outline-none">
                       <option value="gemini">Gemini</option>
                       <option value="byteplus">BytePlus (OpenAI)</option>
                       <option value="openrouter">OpenRouter</option>
+                      <option value="grok">Grok (xAI)</option>
                     </select>
                   </div>
                   <div className="sm:col-span-5 relative group">
@@ -261,9 +262,10 @@ export default function AIHybridConfigPage() {
                       {newModelConfig.provider === 'gemini' && "Masukkan versi model Gemini. Contoh: gemini-3.1-flash-lite-preview"}
                       {newModelConfig.provider === 'byteplus' && "Masukkan Endpoint ID dari dasbor Ark, berawalan 'ep-'. Contoh: ep-20260505-nplpn"}
                       {newModelConfig.provider === 'openrouter' && "Masukkan format 'developer/nama-model' sesuai situs OpenRouter. Contoh: anthropic/claude-3.5-sonnet"}
+                      {newModelConfig.provider === 'grok' && "Masukkan ID model Grok dari konsol xAI (membutuhkan XAI_API_KEY di .env). Contoh: grok-4.7 atau grok-4.20-0309-non-reasoning"}
                       <div className="absolute top-full left-1/2 -translate-x-1/2 border-4 border-transparent border-t-slate-900"></div>
                     </div>
-                    <input type="text" placeholder={newModelConfig.provider === 'gemini' ? "e.g. gemini-3.1-flash" : newModelConfig.provider === 'byteplus' ? "e.g. ep-202605..." : "e.g. anthropic/claude-3"}
+                    <input type="text" placeholder={newModelConfig.provider === 'gemini' ? "e.g. gemini-3.1-flash" : newModelConfig.provider === 'byteplus' ? "e.g. ep-202605..." : newModelConfig.provider === 'grok' ? "e.g. grok-4.7" : "e.g. anthropic/claude-3"}
                       value={newModelConfig.model} onChange={(e) => setNewModelConfig({...newModelConfig, model: e.target.value})}
                       className="w-full pl-3 pr-9 py-2 rounded-lg border border-indigo-200 dark:border-indigo-700 bg-white dark:bg-slate-800 text-sm outline-none placeholder:text-slate-400 dark:placeholder:text-slate-500 transition-all focus:ring-2 focus:ring-indigo-500/50" />
                   </div>

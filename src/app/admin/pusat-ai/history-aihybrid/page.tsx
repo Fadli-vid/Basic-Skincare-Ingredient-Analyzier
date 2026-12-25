@@ -139,10 +139,12 @@ export default function AIHybridHistoryPage() {
     : historyItems.filter(item => item.modelUsed === selectedModelFilter);
 
   // Hitung stats
+  const isGrokDirect = (modelUsed: string) => modelUsed.toLowerCase().startsWith("grok-");
   const totalEntries = historyItems.length;
   const geminiCount = historyItems.filter(item => item.modelUsed.includes("gemini")).length;
-  const openRouterCount = historyItems.filter(item => !item.modelUsed.includes("gemini") && !item.modelUsed.startsWith("ep-")).length;
   const byteplusCount = historyItems.filter(item => item.modelUsed.startsWith("ep-")).length;
+  const grokCount = historyItems.filter(item => isGrokDirect(item.modelUsed)).length;
+  const openRouterCount = historyItems.filter(item => !item.modelUsed.includes("gemini") && !item.modelUsed.startsWith("ep-") && !isGrokDirect(item.modelUsed)).length;
 
   if (accessDeniedMessage) {
     return (
@@ -179,7 +181,7 @@ export default function AIHybridHistoryPage() {
         </motion.div>
 
         {/* STATS PANEL */}
-        <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
+        <div className="grid grid-cols-1 md:grid-cols-5 gap-4">
           <motion.div
             initial={{ opacity: 0, scale: 0.95 }}
             animate={{ opacity: 1, scale: 1 }}
@@ -222,6 +224,17 @@ export default function AIHybridHistoryPage() {
             <p className="text-xs font-bold text-slate-400 uppercase tracking-wider">Cache OpenRouter</p>
             <h3 className="text-3xl font-black text-orange-600 dark:text-orange-400 mt-1">{openRouterCount} <span className="text-sm font-bold text-slate-500">entri</span></h3>
             <p className="text-xs text-slate-400 mt-2 font-medium">Model dari router multi-provider</p>
+          </motion.div>
+
+          <motion.div
+            initial={{ opacity: 0, scale: 0.95 }}
+            animate={{ opacity: 1, scale: 1 }}
+            transition={{ duration: 0.3, delay: 0.5 }}
+            className="bg-white dark:bg-slate-900 p-5 rounded-2xl border border-slate-200 dark:border-slate-700 shadow-sm"
+          >
+            <p className="text-xs font-bold text-slate-400 uppercase tracking-wider">Cache Grok (xAI)</p>
+            <h3 className="text-3xl font-black text-slate-900 dark:text-slate-100 mt-1">{grokCount} <span className="text-sm font-bold text-slate-500">entri</span></h3>
+            <p className="text-xs text-slate-400 mt-2 font-medium">Model langsung dari API xAI</p>
           </motion.div>
         </div>
 
@@ -329,6 +342,8 @@ export default function AIHybridHistoryPage() {
                               ? "bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300"
                               : item.modelUsed.startsWith("ep-")
                               ? "bg-blue-100 text-blue-800 dark:bg-blue-950 dark:text-blue-300"
+                              : isGrokDirect(item.modelUsed)
+                              ? "bg-slate-900 text-white dark:bg-slate-100 dark:text-slate-900"
                               : "bg-orange-100 text-orange-800 dark:bg-orange-950 dark:text-orange-300"
                           }`}>
                             {item.modelUsed}

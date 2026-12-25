@@ -34,7 +34,7 @@ import { openRouterWithKeyRotation } from "@/lib/openRouterKeyManager";
 // ========================
 // TYPES
 // ========================
-export type ModelProvider = "gemini" | "byteplus" | "openrouter";
+export type ModelProvider = "gemini" | "byteplus" | "openrouter" | "grok";
 
 export interface ModelConfig {
   provider: ModelProvider;
@@ -592,7 +592,25 @@ Kembalikan HANYA JSON valid tanpa markdown code block:
 
           const { responseText: orText } = await openRouterWithKeyRotation(payload, useReasoning, "[AI-Hybrid]");
           responseText = orText;
-        } else {
+        } else if (provider === "grok") {
+          // OpenAI Compatible (xAI Grok)
+          const grokApiKey = process.env.XAI_API_KEY || process.env.GROK_API_KEY || "";
+          if (!grokApiKey) {
+            throw new Error("XAI_API_KEY belum dikonfigurasi di environment (.env).");
+          }
+          const grokBaseUrl = process.env.XAI_BASE_URL || "https://api.x.ai/v1";
+          const client = new OpenAI({
+            apiKey: grokApiKey,
+            baseURL: grokBaseUrl,
+          });
+
+          const response = await client.chat.completions.create({
+            model: currentModel,
+            messages: [{ role: "user", content: systemPrompt }],
+            temperature: 0.2
+          });
+          responseText = response.choices[0].message.content || "{}";
+        } else if (provider === "byteplus") {
           // OpenAI Compatible (BytePlus)
           let byteplusUrl = process.env.BYTEPLUS_BASE_URL || "https://ark.ap-southeast.bytepluses.com/api/v3";
           if (byteplusUrl.includes("ark.byteplus.com")) {
@@ -609,6 +627,8 @@ Kembalikan HANYA JSON valid tanpa markdown code block:
             temperature: 0.2
           });
           responseText = response.choices[0].message.content || "{}";
+        } else {
+          throw new Error(`Provider tidak didukung: ${String(provider)}`);
         }
 
         // Ekstraksi JSON Tahan Banting (Aman dari <think> tags)
