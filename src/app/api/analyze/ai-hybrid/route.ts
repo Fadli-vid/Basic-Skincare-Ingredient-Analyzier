@@ -31,6 +31,124 @@ const genAI = new GoogleGenerativeAI(process.env.GEMINI_API_KEY || "");
 // OpenRouter Multi-Key Rotation (dari shared utility)
 import { openRouterWithKeyRotation } from "@/lib/openRouterKeyManager";
 
+export const dynamic = "force-dynamic";
+export const maxDuration = 120;
+
+// ========================================================
+// NORMALISASI TIMEOUT & CASCADE BUDGET (BERLAKU SERAGAM SEMUA PROVIDER)
+// Memastikan setiap model gagal cepat (fail-fast) sebelum proxy/gateway (504/502)
+// memutus koneksi HTTP, sehingga fallback ke model berikutnya selalu sempat berjalan.
+// ========================================================
+const PER_MODEL_TIMEOUT_MS = Math.max(
+  8_000,
+  Number(process.env.AI_HYBRID_MODEL_TIMEOUT_MS) || 22_000
+);
+const TOTAL_CASCADE_BUDGET_MS = Math.max(
+  PER_MODEL_TIMEOUT_MS + 10_000,
+  Number(process.env.AI_HYBRID_TOTAL_BUDGET_MS) || 50_000
+);
+const MIN_REMAINING_BUDGET_MS = 6_000;
+
+async function withTimeout<T>(
+  task: (signal: AbortSignal) => Promise<T>,
+  timeoutMs: number,
+  label: string
+): Promise<T> {
+  const controller = new AbortController();
+  let timer: ReturnType<typeof setTimeout> | undefined;
+
+  const timeoutPromise = new Promise<never>((_, reject) => {
+    timer = setTimeout(() => {
+      controller.abort();
+      reject(new Error(`Timeout setelah ${Math.round(timeoutMs / 1000)} detik pada model ${label}.`));
+    }, timeoutMs);
+  });
+
+  try {
+    return await Promise.race([task(controller.signal), timeoutPromise]);
+  } finally {
+    if (timer) clearTimeout(timer);
+  }
+}
+
+/**
+ * Helper terstandar untuk seluruh provider OpenAI-compatible (Grok, BytePlus, dll.)
+ * - Menggunakan timeout ketat & maxRetries: 0 agar tidak menghambat fallback cascade.
+ * - Meminta JSON object mode secara default; jika model tertentu tidak mendukung
+ *   response_format (HTTP 400), otomatis mengulang sekali tanpa response_format.
+ */
+async function callOpenAICompatibleProvider(params: {
+  apiKey: string;
+  baseURL: string;
+  model: string;
+  prompt: string;
+  timeoutMs: number;
+  providerLabel: string;
+}): Promise<string> {
+  const { apiKey, baseURL, model, prompt, timeoutMs, providerLabel } = params;
+  if (!apiKey) {
+    throw new Error(`API key untuk provider "${providerLabel}" belum dikonfigurasi di environment (.env).`);
+  }
+
+  const startedAt = Date.now();
+  const client = new OpenAI({
+    apiKey,
+    baseURL,
+    timeout: timeoutMs,
+    maxRetries: 0,
+  });
+
+  const baseMessages: OpenAI.Chat.Completions.ChatCompletionMessageParam[] = [
+    { role: "user", content: prompt },
+  ];
+
+  try {
+    const response = await withTimeout(
+      (signal) =>
+        client.chat.completions.create(
+          {
+            model,
+            messages: baseMessages,
+            temperature: 0.2,
+            response_format: { type: "json_object" },
+          },
+          { signal }
+        ),
+      timeoutMs,
+      `${providerLabel}:${model}`
+    );
+    return response.choices[0]?.message?.content || "{}";
+  } catch (err: unknown) {
+    const errObj = err as { status?: number; message?: string };
+    const msgLower = (errObj?.message || "").toLowerCase();
+    const isUnsupportedResponseFormat =
+      errObj?.status === 400 &&
+      (msgLower.includes("response_format") || msgLower.includes("json_object"));
+
+    const remainingMs = timeoutMs - (Date.now() - startedAt);
+    if (isUnsupportedResponseFormat && remainingMs >= MIN_REMAINING_BUDGET_MS) {
+      console.warn(
+        `[AI-Hybrid] ℹ️ Model ${model} (${providerLabel}) tidak mendukung response_format=json_object, mencoba tanpa parameter tersebut...`
+      );
+      const retryResponse = await withTimeout(
+        (signal) =>
+          client.chat.completions.create(
+            {
+              model,
+              messages: baseMessages,
+              temperature: 0.2,
+            },
+            { signal }
+          ),
+        remainingMs,
+        `${providerLabel}:${model}`
+      );
+      return retryResponse.choices[0]?.message?.content || "{}";
+    }
+    throw err;
+  }
+}
+
 
 // ========================
 // TYPES
@@ -158,11 +276,8 @@ export async function POST(req: Request) {
       return NextResponse.json({ message: "Harap isi profil kulit Anda terlebih dahulu." }, { status: 400 });
     }
 
-    // Kurangi poin secara dinamis
-    await prisma.user.update({
-      where: { id: userId },
-      data: { points: (user.points ?? initialPoints) - costHybrid }
-    });
+    // Catatan: Pemotongan poin ditunda hingga analisis siap dikembalikan agar user
+    // tidak kehilangan kredit saat terjadi error/timeout jaringan.
 
     // 2. Ambil dictionary (cache 5 mnt), bukti klinis (cache 5 mnt), dan konfigurasi AI secara paralel
     const [dictionary, evidenceBundle, aiConfig] = await Promise.all([
@@ -536,10 +651,11 @@ Kembalikan HANYA JSON valid tanpa markdown code block:
     );
 
     // ========================
-    // 7. CALL AI (CASCADE PER-MODEL WITH CACHING)
+    // 7. CALL AI (CASCADE PER-MODEL WITH CACHING & UNIFORM TIMEOUT BUDGET)
     // ========================
     let aiResult: AiHybridResult | null = null;
     let usedModel = "";
+    const cascadeDeadline = Date.now() + TOTAL_CASCADE_BUDGET_MS;
 
     for (const modelConfig of modelList) {
       const currentModel = modelConfig.model;
@@ -566,20 +682,40 @@ Kembalikan HANYA JSON valid tanpa markdown code block:
         console.error("[AI-Hybrid] Gagal membaca cache:", cacheErr);
       }
 
-      // Cache Miss: Jalankan API Model
+      // Cek sisa anggaran waktu cascade sebelum memanggil API eksternal (cegah 504 proxy timeout)
+      const remainingBudgetMs = cascadeDeadline - Date.now();
+      if (remainingBudgetMs < MIN_REMAINING_BUDGET_MS) {
+        console.warn(
+          `[AI-Hybrid] ⏱️ Sisa anggaran waktu cascade (${remainingBudgetMs}ms) terlalu tipis. Menghentikan cascade dan kembali ke hasil Engine V6.`
+        );
+        break;
+      }
+
+      const effectiveTimeoutMs = Math.min(PER_MODEL_TIMEOUT_MS, remainingBudgetMs);
+
+      // Cache Miss: Jalankan API Model dengan batas waktu seragam
       try {
-        console.log(`[AI-Hybrid] 🤖 CACHE MISS: Mencoba model API: ${currentModel} (${provider})...`);
+        console.log(
+          `[AI-Hybrid] 🤖 CACHE MISS: Mencoba model API: ${currentModel} (${provider}, timeout=${Math.round(effectiveTimeoutMs / 1000)}s)...`
+        );
 
         let responseText = "";
 
         if (provider === "gemini") {
+          if (!process.env.GEMINI_API_KEY) {
+            throw new Error("GEMINI_API_KEY belum dikonfigurasi di environment (.env).");
+          }
           const model = genAI.getGenerativeModel({
             model: currentModel,
             generationConfig: {
               responseMimeType: "application/json",
             }
           });
-          const result = await model.generateContent(systemPrompt);
+          const result = await withTimeout(
+            (signal) => model.generateContent(systemPrompt, { signal }),
+            effectiveTimeoutMs,
+            `gemini:${currentModel}`
+          );
           responseText = result.response.text();
         } else if (provider === "openrouter") {
           // Check if reasoning is enabled for this model in the config
@@ -591,43 +727,35 @@ Kembalikan HANYA JSON valid tanpa markdown code block:
             temperature: 0.2
           };
 
-          const { responseText: orText } = await openRouterWithKeyRotation(payload, useReasoning, "[AI-Hybrid]");
+          const { responseText: orText } = await openRouterWithKeyRotation(
+            payload,
+            useReasoning,
+            "[AI-Hybrid]",
+            { timeoutMs: effectiveTimeoutMs }
+          );
           responseText = orText;
         } else if (provider === "grok") {
-          // OpenAI Compatible (xAI Grok)
-          const grokApiKey = process.env.XAI_API_KEY || process.env.GROK_API_KEY || "";
-          if (!grokApiKey) {
-            throw new Error("XAI_API_KEY belum dikonfigurasi di environment (.env).");
-          }
-          const grokBaseUrl = process.env.XAI_BASE_URL || "https://api.x.ai/v1";
-          const client = new OpenAI({
-            apiKey: grokApiKey,
-            baseURL: grokBaseUrl,
-          });
-
-          const response = await client.chat.completions.create({
+          responseText = await callOpenAICompatibleProvider({
+            apiKey: process.env.XAI_API_KEY || process.env.GROK_API_KEY || "",
+            baseURL: process.env.XAI_BASE_URL || "https://api.x.ai/v1",
             model: currentModel,
-            messages: [{ role: "user", content: systemPrompt }],
-            temperature: 0.2
+            prompt: systemPrompt,
+            timeoutMs: effectiveTimeoutMs,
+            providerLabel: "grok",
           });
-          responseText = response.choices[0].message.content || "{}";
         } else if (provider === "byteplus") {
-          // OpenAI Compatible (BytePlus)
           let byteplusUrl = process.env.BYTEPLUS_BASE_URL || "https://ark.ap-southeast.bytepluses.com/api/v3";
           if (byteplusUrl.includes("ark.byteplus.com")) {
             byteplusUrl = "https://ark.ap-southeast.bytepluses.com/api/v3";
           }
-          const client = new OpenAI({
+          responseText = await callOpenAICompatibleProvider({
             apiKey: process.env.BYTEPLUS_API_KEY || "",
             baseURL: byteplusUrl,
-          });
-
-          const response = await client.chat.completions.create({
             model: currentModel,
-            messages: [{ role: "user", content: systemPrompt }],
-            temperature: 0.2
+            prompt: systemPrompt,
+            timeoutMs: effectiveTimeoutMs,
+            providerLabel: "byteplus",
           });
-          responseText = response.choices[0].message.content || "{}";
         } else {
           throw new Error(`Provider tidak didukung: ${String(provider)}`);
         }
@@ -890,11 +1018,23 @@ Kembalikan HANYA JSON valid tanpa markdown code block:
       }
     }
 
+    // Potong kredit poin SETELAH analisis selesai:
+    // - Jika AI berhasil (termasuk lewat fallback model), potong costHybrid
+    // - Jika seluruh model AI gagal/timeout dan hanya kembali ke Engine V6, potong costFast saja (adil bagi user)
+    const pointsCharged = aiResult ? costHybrid : config.costFast;
+    const remainingPoints = Math.max(0, (user.points ?? initialPoints) - pointsCharged);
+    await prisma.user.update({
+      where: { id: userId },
+      data: { points: remainingPoints },
+    });
+
     return NextResponse.json({
       engineResult,
       analysis: analysisData,
       aiHybridData,
-      historyId: savedHistory.id
+      historyId: savedHistory.id,
+      pointsCharged,
+      remainingPoints,
     }, { status: 200 });
 
   } catch (error: unknown) {

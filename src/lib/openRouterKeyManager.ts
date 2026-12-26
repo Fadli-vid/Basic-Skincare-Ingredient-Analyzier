@@ -117,10 +117,11 @@ function setCooldown(keyIndex: number, reason: string, type: CooldownType) {
 /**
  * Buat OpenRouter client dengan API key tertentu
  */
-function createClient(apiKey: string) {
+function createClient(apiKey: string, timeoutMs?: number) {
   return new OpenAI({
     apiKey,
     baseURL: "https://openrouter.ai/api/v1",
+    ...(timeoutMs ? { timeout: timeoutMs, maxRetries: 0 } : {}),
     defaultHeaders: {
       "HTTP-Referer": process.env.NEXTAUTH_URL || "http://localhost:3000",
       "X-Title": "Skincare Analyzer",
@@ -166,7 +167,8 @@ export function getKeyStatus(): { index: number; status: string; cooldownRemaini
 export async function openRouterWithKeyRotation(
   payload: any,
   useReasoning: boolean = false,
-  logPrefix: string = "[OpenRouter]"
+  logPrefix: string = "[OpenRouter]",
+  options?: { timeoutMs?: number }
 ): Promise<{ responseText: string; keyUsed: number; totalKeys: number }> {
   const keys = getOpenRouterKeys();
   if (keys.length === 0) {
@@ -176,9 +178,17 @@ export async function openRouterWithKeyRotation(
   const totalKeys = keys.length;
   const skippedKeys: string[] = [];
   const failedKeys: string[] = [];
+  const deadline = options?.timeoutMs ? Date.now() + options.timeoutMs : null;
 
   for (let ki = 0; ki < keys.length; ki++) {
     const keyLabel = `Key #${ki + 1}/${totalKeys}`;
+
+    if (deadline !== null) {
+      const remainingMs = deadline - Date.now();
+      if (remainingMs < 3000) {
+        throw new Error(`OpenRouter melebihi batas waktu (${Math.round((options?.timeoutMs || 0) / 1000)}s).`);
+      }
+    }
 
     // 1. CEK COOLDOWN — skip key yang masih cooldown
     const cd = isKeyCoolingDown(ki);
@@ -190,7 +200,8 @@ export async function openRouterWithKeyRotation(
     }
 
     // 2. COBA REQUEST
-    const client = createClient(keys[ki]);
+    const perKeyTimeout = deadline !== null ? Math.max(3000, deadline - Date.now()) : undefined;
+    const client = createClient(keys[ki], perKeyTimeout);
 
     try {
       const requestPayload = { ...payload };
@@ -206,8 +217,9 @@ export async function openRouterWithKeyRotation(
     } catch (error: any) {
       const rotateCheck = isRotatableError(error);
 
-      // 3. JIKA REASONING GAGAL (bukan rate limit), coba tanpa reasoning dulu
-      if (useReasoning && !rotateCheck.shouldRotate) {
+      // 3. JIKA REASONING GAGAL (bukan rate limit & masih ada sisa waktu), coba tanpa reasoning dulu
+      const hasTimeForRetry = deadline === null || deadline - Date.now() >= 5000;
+      if (useReasoning && !rotateCheck.shouldRotate && hasTimeForRetry) {
         try {
           console.log(`${logPrefix} ${keyLabel} reasoning gagal, coba tanpa reasoning...`);
           const fallbackPayload = { ...payload };

@@ -77,6 +77,25 @@ interface SingleAnalyzerProps {
   onPointsChange?: (newPoints: number) => void;
 }
 
+// Helper parsing respons HTTP secara aman agar halaman error HTML (502/504/proxy)
+// tidak memicu error mentah "Unexpected token '<', <!DOCTYPE ... is not valid JSON".
+async function parseJsonResponseSafely(res: Response): Promise<{
+  data: unknown;
+  isHtmlError: boolean;
+}> {
+  const rawText = await res.text();
+  if (!rawText.trim()) {
+    return { data: null, isHtmlError: false };
+  }
+  try {
+    return { data: JSON.parse(rawText), isHtmlError: false };
+  } catch {
+    const trimmed = rawText.trimStart().toLowerCase();
+    const isHtmlError = trimmed.startsWith("<!doctype") || trimmed.startsWith("<html");
+    return { data: null, isHtmlError };
+  }
+}
+
 export default function SingleAnalyzer({ points, onPointsChange }: SingleAnalyzerProps = {}) {
   const [productName, setProductName] = useState("");
   const [productType, setProductType] = useState("FACEWASH");
@@ -245,17 +264,52 @@ export default function SingleAnalyzer({ points, onPointsChange }: SingleAnalyze
         }),
       });
 
+      const { data: rawResponseData, isHtmlError } = await parseJsonResponseSafely(response);
+      const responseData =
+        rawResponseData && typeof rawResponseData === "object"
+          ? (rawResponseData as FullAnalysisResponse & {
+              message?: string;
+              pointsCharged?: number;
+              remainingPoints?: number;
+            })
+          : null;
+
       if (!response.ok) {
-        const errorData = await response.json();
-        throw new Error(errorData.message || "Gagal menganalisis.");
+        if (responseData?.message) {
+          throw new Error(String(responseData.message));
+        }
+        if (
+          isHtmlError ||
+          response.status === 502 ||
+          response.status === 503 ||
+          response.status === 504
+        ) {
+          throw new Error(
+            "Server analisis sedang sibuk atau melewati batas waktu respons. Kredit Anda tidak terpotong — silakan coba jalankan analisis kembali."
+          );
+        }
+        throw new Error(`Gagal menganalisis (HTTP ${response.status}). Silakan coba lagi.`);
       }
 
-      const responseData = await response.json();
+      if (!responseData) {
+        throw new Error(
+          isHtmlError
+            ? "Server analisis mengembalikan respons tidak terduga (timeout gateway). Silakan coba lagi beberapa saat."
+            : "Respons hasil analisis kosong atau tidak valid. Silakan coba lagi."
+        );
+      }
+
       setResult(responseData);
 
-      // Kurangi kredit poin di state lokal/global setelah sukses
-      if (pointsVal !== null) {
-        updatePointsVal(pointsVal - requiredPoints);
+      // Sinkronkan saldo kredit di state lokal/global sesuai nilai aktual dari server
+      if (typeof responseData.remainingPoints === "number") {
+        updatePointsVal(responseData.remainingPoints);
+      } else if (pointsVal !== null) {
+        const deducted =
+          typeof responseData.pointsCharged === "number"
+            ? responseData.pointsCharged
+            : requiredPoints;
+        updatePointsVal(Math.max(0, pointsVal - deducted));
       }
 
       // 2. Jalankan Pencarian Rekomendasi Produk Mirip 🚀
@@ -270,8 +324,10 @@ export default function SingleAnalyzer({ points, onPointsChange }: SingleAnalyze
       });
 
       if (resRec.ok) {
-        const dataRec = await resRec.json();
-        setRecommendations(dataRec);
+        const { data: dataRec } = await parseJsonResponseSafely(resRec);
+        if (Array.isArray(dataRec)) {
+          setRecommendations(dataRec);
+        }
       }
 
       // Gulir otomatis (Auto-scroll) ke komponen hasil
