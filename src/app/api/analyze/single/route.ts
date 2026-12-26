@@ -7,6 +7,7 @@ import { prisma } from "@/lib/prisma";
 import { runScoringEngine, UserProfile, ProductInput } from "../perhitunganlogic/scoringEngine";
 import { getSubscriptionConfig } from "@/lib/config";
 import { recordUnknownProductIfNeeded } from "@/lib/unknownProductRecorder";
+import { reportUnknownIngredientsBatch } from "@/lib/ingredientMatcher";
 import { getClinicalEvidenceBundle } from "@/lib/clinicalEvidence/evidenceLoader";
 import { getIngredientDictionaryLite } from "@/lib/ingredientDictionaryCache";
 
@@ -54,9 +55,13 @@ export async function POST(req: Request) {
       data: { points: (user.points ?? initialPoints) - costFast }
     });
 
-    const [dictionary, evidenceBundle] = await Promise.all([
+    const [dictionary, evidenceBundle, aiConfig] = await Promise.all([
       getIngredientDictionaryLite(),
       getClinicalEvidenceBundle(),
+      prisma.aIPromptConfig.findUnique({
+        where: { id: "singleton_ai_config" },
+        select: { autoReportUnknowns: true },
+      }),
     ]);
 
     const userProfileInput: UserProfile = {
@@ -134,6 +139,15 @@ export async function POST(req: Request) {
         aiResponse: analysisData,
       }
     });
+
+    // Auto-report bahan asing dari analisis Sistem Cepat (non-blocking, kanonik & anti-generik)
+    if ((aiConfig?.autoReportUnknowns ?? true) && engineResult.unknownIngredients.length > 0) {
+      try {
+        await reportUnknownIngredientsBatch(engineResult.unknownIngredients);
+      } catch (reportErr) {
+        console.warn("[Fast-Analyze] Gagal mencatat unknownIngredients:", reportErr);
+      }
+    }
 
     return NextResponse.json({
       engineResult: engineResult,

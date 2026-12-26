@@ -2,9 +2,12 @@
 import { NextResponse } from "next/server";
 import { Prisma, ProductType } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
-import { ekstrakDaftarBahan } from "@/lib/pemisahBahan";
+import { getIngredientDictionaryLite } from "@/lib/ingredientDictionaryCache";
 import {
+  buildIngredientMatchIndex,
+  classifyUnknownTokens,
   loadIngredientMatchIndex,
+  resolveIngredientsFromText,
   syncProductIngredientsTx,
 } from "@/lib/ingredientMatcher";
 
@@ -178,7 +181,7 @@ export async function GET(req: Request) {
       return NextResponse.json(products, { status: 200 });
     }
 
-    // Mode 4: Paginasi server-side
+    // Mode 4: Paginasi server-side (mendukung filter coverage=ALL|INCOMPLETE|COMPLETE)
     const page = Math.max(1, Number.parseInt(searchParams.get("page") || "1", 10) || 1);
     const limit = Math.min(
       50,
@@ -187,6 +190,7 @@ export async function GET(req: Request) {
     const search = (searchParams.get("search") || "").trim();
     const category = searchParams.get("category") || "ALL";
     const skinType = (searchParams.get("skinType") || "ALL").trim();
+    const coverage = (searchParams.get("coverage") || "ALL").toUpperCase();
     const sort = searchParams.get("sort") || "NEWEST";
 
     const where: Prisma.ProductCatalogWhereInput = {};
@@ -213,49 +217,187 @@ export async function GET(req: Request) {
     else if (sort === "Z_A") orderBy = [{ namaProduk: "desc" }];
     else if (sort === "PINNED") orderBy = [{ isPinKreator: "desc" }, { createdAt: "desc" }];
 
-    const hasFilter = Object.keys(where).length > 0;
-    const [totalCount, maybeFilteredCount] = await Promise.all([
-      prisma.productCatalog.count(),
-      hasFilter ? prisma.productCatalog.count({ where }) : Promise.resolve(null),
-    ]);
+    // Muat kamus ringan dari cache memori (5 menit) untuk analisis cakupan akurat tanpa N+1
+    const dictLite = await getIngredientDictionaryLite();
+    const matchIndex = buildIngredientMatchIndex(dictLite);
 
-    const filteredCount = maybeFilteredCount ?? totalCount;
-    const totalPages = Math.max(1, Math.ceil(filteredCount / limit));
-    const safePage = Math.min(page, totalPages);
+    const hasBaseFilter = Object.keys(where).length > 0;
+    const isCoverageFiltered = coverage === "INCOMPLETE" || coverage === "COMPLETE";
 
-    const rows =
-      filteredCount === 0
-        ? []
-        : await prisma.productCatalog.findMany({
-            where,
-            orderBy,
-            skip: (safePage - 1) * limit,
-            take: limit,
-            select: {
-              id: true,
-              namaProduk: true,
-              tipeProduk: true,
-              gambarUrl: true,
-              tautanAfiliasi: true,
-              fokusProduk: true,
-              isPinKreator: true,
-              targetSkinTypes: true,
-              tagKhusus: true,
-              komposisiAsli: true,
-              _count: {
-                select: {
-                  ingredients: true,
+    let totalCount = 0;
+    let filteredCount = 0;
+    let totalPages = 1;
+    let safePage = page;
+
+    type ProductRow = {
+      id: string;
+      namaProduk: string;
+      tipeProduk: ProductType;
+      gambarUrl: string;
+      tautanAfiliasi: string;
+      fokusProduk: string;
+      isPinKreator: boolean;
+      targetSkinTypes: string | null;
+      tagKhusus: string | null;
+      komposisiAsli: string;
+      _count: { ingredients: number };
+    };
+
+    let rows: ProductRow[] = [];
+
+    if (isCoverageFiltered) {
+      const [allCount, candidateRows] = await Promise.all([
+        prisma.productCatalog.count(),
+        prisma.productCatalog.findMany({
+          where,
+          orderBy,
+          select: {
+            id: true,
+            komposisiAsli: true,
+            _count: { select: { ingredients: true } },
+          },
+        }),
+      ]);
+      totalCount = allCount;
+
+      const matchedIds: string[] = [];
+      for (const candidate of candidateRows) {
+        const resolved = resolveIngredientsFromText(candidate.komposisiAsli || "", matchIndex);
+        const classified = classifyUnknownTokens(resolved.unknown.map((u) => u.rawName));
+        const hasMissing =
+          classified.reportable.length > 0 ||
+          classified.ignoredGeneric.length > 0 ||
+          candidate._count.ingredients !== resolved.matched.length;
+
+        if (coverage === "INCOMPLETE" && hasMissing) {
+          matchedIds.push(candidate.id);
+        } else if (coverage === "COMPLETE" && !hasMissing && resolved.totalTokens > 0) {
+          matchedIds.push(candidate.id);
+        }
+      }
+
+      filteredCount = matchedIds.length;
+      totalPages = Math.max(1, Math.ceil(filteredCount / limit));
+      safePage = Math.min(page, totalPages);
+      const pageIds = matchedIds.slice((safePage - 1) * limit, safePage * limit);
+
+      if (pageIds.length > 0) {
+        const fetchedRows = await prisma.productCatalog.findMany({
+          where: { id: { in: pageIds } },
+          select: {
+            id: true,
+            namaProduk: true,
+            tipeProduk: true,
+            gambarUrl: true,
+            tautanAfiliasi: true,
+            fokusProduk: true,
+            isPinKreator: true,
+            targetSkinTypes: true,
+            tagKhusus: true,
+            komposisiAsli: true,
+            _count: { select: { ingredients: true } },
+          },
+        });
+        const rowMap = new Map(fetchedRows.map((r) => [r.id, r]));
+        rows = pageIds.map((id) => rowMap.get(id)).filter((r): r is ProductRow => Boolean(r));
+      }
+    } else {
+      const [allCount, maybeFilteredCount] = await Promise.all([
+        prisma.productCatalog.count(),
+        hasBaseFilter ? prisma.productCatalog.count({ where }) : Promise.resolve(null),
+      ]);
+      totalCount = allCount;
+      filteredCount = maybeFilteredCount ?? allCount;
+      totalPages = Math.max(1, Math.ceil(filteredCount / limit));
+      safePage = Math.min(page, totalPages);
+
+      rows =
+        filteredCount === 0
+          ? []
+          : await prisma.productCatalog.findMany({
+              where,
+              orderBy,
+              skip: (safePage - 1) * limit,
+              take: limit,
+              select: {
+                id: true,
+                namaProduk: true,
+                tipeProduk: true,
+                gambarUrl: true,
+                tautanAfiliasi: true,
+                fokusProduk: true,
+                isPinKreator: true,
+                targetSkinTypes: true,
+                tagKhusus: true,
+                komposisiAsli: true,
+                _count: {
+                  select: {
+                    ingredients: true,
+                  },
                 },
               },
-            },
-          });
+            });
+    }
 
-    const data = rows.map(({ komposisiAsli, _count, ...rest }) => {
-      const totalIngredientCount = komposisiAsli ? ekstrakDaftarBahan(komposisiAsli).length : 0;
+    // Resolve hanya untuk maks 10 baris halaman aktif + 1 query batched cek status di UnknownIngredient
+    const resolvedPerRow = rows.map((row) => {
+      const resolved = resolveIngredientsFromText(row.komposisiAsli || "", matchIndex);
+      const classified = classifyUnknownTokens(resolved.unknown.map((u) => u.rawName));
+      return { row, resolved, classified };
+    });
+
+    const pageUnknownNames = Array.from(
+      new Set(resolvedPerRow.flatMap((entry) => entry.classified.reportable))
+    );
+
+    const existingReviewRows =
+      pageUnknownNames.length > 0
+        ? await prisma.unknownIngredient.findMany({
+            where: {
+              isReviewed: false,
+              name: { in: pageUnknownNames },
+            },
+            select: { name: true },
+          })
+        : [];
+    const inReviewSet = new Set(existingReviewRows.map((r) => r.name.toLowerCase()));
+
+    const data = resolvedPerRow.map(({ row, resolved, classified }) => {
+      const { komposisiAsli: _omitKomposisi, _count, ...rest } = row;
+      void _omitKomposisi;
+
+      const linkedIngredientCount = _count.ingredients;
+      const resolvedMatchedCount = resolved.matched.length;
+      const unknownIngredientCount = classified.reportable.length;
+      const genericTokenCount = classified.ignoredGeneric.length;
+      const totalUniqueValidCount = resolvedMatchedCount + unknownIngredientCount;
+      const uniqueRawTokenCount = resolvedMatchedCount + resolved.unknown.length;
+      const duplicateTokenCount = Math.max(0, resolved.totalTokens - uniqueRawTokenCount);
+      const needsResync = linkedIngredientCount !== resolvedMatchedCount;
+
+      const unknownIngredients = [
+        ...classified.reportable.map((name) => ({
+          name,
+          inReviewQueue: inReviewSet.has(name.toLowerCase()),
+          isGenericNoise: false,
+        })),
+        ...classified.ignoredGeneric.map((name) => ({
+          name,
+          inReviewQueue: false,
+          isGenericNoise: true,
+        })),
+      ];
+
       return {
         ...rest,
-        linkedIngredientCount: _count.ingredients,
-        totalIngredientCount,
+        linkedIngredientCount,
+        resolvedMatchedCount,
+        totalIngredientCount: totalUniqueValidCount,
+        unknownIngredientCount,
+        genericTokenCount,
+        duplicateTokenCount,
+        needsResync,
+        unknownIngredients,
       };
     });
 

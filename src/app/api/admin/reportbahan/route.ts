@@ -13,6 +13,7 @@ import {
   UNKNOWN_MIN_LENGTH,
   canonicalizeInci,
   findBestExistingCandidate,
+  isGenericAliasDescriptor,
   type MinimalDictionaryRow,
 } from "@/lib/inciNormalizer";
 
@@ -104,9 +105,13 @@ export async function POST(req: Request) {
     }
 
     const cleanName = canonicalizeInci(name);
-    if (cleanName.length < UNKNOWN_MIN_LENGTH || cleanName.length > UNKNOWN_MAX_LENGTH) {
+    if (
+      cleanName.length < UNKNOWN_MIN_LENGTH ||
+      cleanName.length > UNKNOWN_MAX_LENGTH ||
+      isGenericAliasDescriptor(cleanName)
+    ) {
       return NextResponse.json(
-        { message: "Panjang nama bahan di luar batas pelaporan otomatis", skipped: true },
+        { message: "Nama bahan generik atau di luar batas pelaporan otomatis", skipped: true },
         { status: 200 }
       );
     }

@@ -10,6 +10,7 @@ import OpenAI from "openai";
 import { runScoringEngine, UserProfile, ProductInput } from "../perhitunganlogic/scoringEngine";
 import { getSubscriptionConfig } from "@/lib/config";
 import { recordUnknownProductIfNeeded } from "@/lib/unknownProductRecorder";
+import { reportUnknownIngredientsBatch } from "@/lib/ingredientMatcher";
 import { getClinicalEvidenceBundle } from "@/lib/clinicalEvidence/evidenceLoader";
 import { getIngredientDictionaryFull } from "@/lib/ingredientDictionaryCache";
 import {
@@ -880,18 +881,12 @@ Kembalikan HANYA JSON valid tanpa markdown code block:
       });
     }
 
-    // FITUR-3: Auto-Report Unknown Ingredients
+    // FITUR-3: Auto-Report Unknown Ingredients (kanonik & terfilter anti-generik)
     if (aiConfig?.autoReportUnknowns && engineResult.unknownIngredients.length > 0) {
-      for (const name of engineResult.unknownIngredients) {
-        try {
-          await prisma.unknownIngredient.upsert({
-            where: { name: name.toLowerCase().trim() },
-            update: { reportCount: { increment: 1 }, isReviewed: false },
-            create: { name: name.toLowerCase().trim(), reportCount: 1 },
-          });
-        } catch (e) {
-          console.warn(`[Auto-Report] Gagal melaporkan bahan asing: ${name}`, e);
-        }
+      try {
+        await reportUnknownIngredientsBatch(engineResult.unknownIngredients);
+      } catch (e) {
+        console.warn("[Auto-Report] Gagal melaporkan bahan asing:", e);
       }
     }
 

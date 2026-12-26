@@ -83,10 +83,121 @@ export interface ResolvedIngredientResult {
 
 export interface ProductIngredientSyncSummary {
   totalTokens: number;
+  uniqueTokenCount: number;
+  duplicateTokenCount: number;
   matchedCount: number;
   unknownCount: number;
   unknownNames: string[];
+  ignoredGenericNames: string[];
   suggestedFocuses: SuggestedFocusItem[];
+}
+
+export interface UnknownTokenClassification {
+  reportable: string[];
+  ignoredGeneric: string[];
+  ignoredInvalid: string[];
+}
+
+export interface CatalogSyncResult {
+  syncedProductsCount: number;
+  updatedLinksProductsCount: number;
+  totalLinksCreated: number;
+  totalLinksRemoved: number;
+  reportedUnknownCount: number;
+  reportedUnknownNames: string[];
+  ignoredGenericCount: number;
+  ignoredGenericNames: string[];
+}
+
+/**
+ * Mengklasifikasikan daftar token bahan asing secara seragam (Admin & User):
+ * - Normalisasi kanonik (lowercase, kurung/slash rapi)
+ * - Saring panjang di luar batas wajar (UNKNOWN_MIN_LENGTH..UNKNOWN_MAX_LENGTH)
+ * - Saring kata deskriptor generik ("esters", "copolymer", "oil", dll.) agar tidak mengotori Pusat Tinjauan
+ */
+export function classifyUnknownTokens(rawNames: string[]): UnknownTokenClassification {
+  const reportableSet = new Set<string>();
+  const ignoredGenericSet = new Set<string>();
+  const ignoredInvalidSet = new Set<string>();
+
+  for (const raw of rawNames) {
+    const clean = canonicalizeInci(raw);
+    if (!clean) continue;
+
+    if (clean.length < UNKNOWN_MIN_LENGTH || clean.length > UNKNOWN_MAX_LENGTH) {
+      ignoredInvalidSet.add(clean);
+      continue;
+    }
+
+    if (isGenericAliasDescriptor(clean)) {
+      ignoredGenericSet.add(clean);
+      continue;
+    }
+
+    reportableSet.add(clean);
+  }
+
+  return {
+    reportable: Array.from(reportableSet),
+    ignoredGeneric: Array.from(ignoredGenericSet),
+    ignoredInvalid: Array.from(ignoredInvalidSet),
+  };
+}
+
+/**
+ * Mencatat daftar bahan asing valid ke tabel UnknownIngredient secara aman & seragam.
+ * Menerima opsional countMap untuk sinkronisasi batch lintas banyak produk.
+ */
+export async function reportUnknownIngredientsBatch(
+  rawNames: string[],
+  db: Prisma.TransactionClient | typeof prisma = prisma,
+  options: { countByName?: Map<string, number>; setMinimumCount?: boolean } = {}
+): Promise<UnknownTokenClassification> {
+  const classified = classifyUnknownTokens(rawNames);
+  if (classified.reportable.length === 0) return classified;
+
+  const { countByName, setMinimumCount = false } = options;
+
+  for (const cleanName of classified.reportable) {
+    const incCount = Math.max(1, countByName?.get(cleanName) ?? 1);
+    if (setMinimumCount) {
+      const existing = await db.unknownIngredient.findUnique({
+        where: { name: cleanName },
+        select: { id: true, reportCount: true },
+      });
+      if (existing) {
+        await db.unknownIngredient.update({
+          where: { id: existing.id },
+          data: {
+            reportCount: Math.max(existing.reportCount, incCount),
+            isReviewed: false,
+          },
+        });
+      } else {
+        await db.unknownIngredient.create({
+          data: {
+            name: cleanName,
+            reportCount: incCount,
+            isReviewed: false,
+          },
+        });
+      }
+    } else {
+      await db.unknownIngredient.upsert({
+        where: { name: cleanName },
+        update: {
+          reportCount: { increment: incCount },
+          isReviewed: false,
+        },
+        create: {
+          name: cleanName,
+          reportCount: incCount,
+        },
+      });
+    }
+  }
+
+  return classified;
 }
 
 function levenshtein(a: string, b: string): number {
@@ -384,32 +495,150 @@ export async function syncProductIngredientsTx(
     });
   }
 
-  const reportableUnknowns = resolved.unknown
-    .map((u) => u.rawName)
-    .filter((name) => name.length >= UNKNOWN_MIN_LENGTH && name.length <= UNKNOWN_MAX_LENGTH);
+  const rawUnknowns = resolved.unknown.map((u) => u.rawName);
+  const classified = reportUnknowns
+    ? await reportUnknownIngredientsBatch(rawUnknowns, tx)
+    : classifyUnknownTokens(rawUnknowns);
 
-  if (reportUnknowns && reportableUnknowns.length > 0) {
-    for (const cleanName of reportableUnknowns) {
-      await tx.unknownIngredient.upsert({
-        where: { name: cleanName },
-        update: {
-          reportCount: { increment: 1 },
-          isReviewed: false,
-        },
-        create: {
-          name: cleanName,
-          reportCount: 1,
-        },
-      });
-    }
-  }
+  const uniqueTokenCount = resolved.matched.length + resolved.unknown.length;
+  const duplicateTokenCount = Math.max(0, resolved.totalTokens - uniqueTokenCount);
 
   return {
     totalTokens: resolved.totalTokens,
+    uniqueTokenCount,
+    duplicateTokenCount,
     matchedCount: resolved.matched.length,
-    unknownCount: resolved.unknown.length,
-    unknownNames: reportableUnknowns,
+    unknownCount: classified.reportable.length,
+    unknownNames: classified.reportable,
+    ignoredGenericNames: classified.ignoredGeneric,
     suggestedFocuses: resolved.suggestedFocuses,
+  };
+}
+
+/**
+ * Sinkronisasi ulang relasi ProductIngredient (1 produk atau seluruh katalog)
+ * terhadap kamus terbaru (Smart INCI Matching) + dorong bahan asing valid ke UnknownIngredient.
+ * Menggunakan cursor batch 25 produk agar hemat memori & stabil pada Neon PostgreSQL.
+ */
+export async function syncProductsToUnknownQueue(options: {
+  productId?: string;
+  reportUnknowns?: boolean;
+} = {}): Promise<CatalogSyncResult> {
+  const { productId, reportUnknowns = true } = options;
+  const dictIndex = await loadIngredientMatchIndex();
+
+  const BATCH_SIZE = 25;
+  let cursorId: string | undefined;
+
+  let syncedProductsCount = 0;
+  let updatedLinksProductsCount = 0;
+  let totalLinksCreated = 0;
+  let totalLinksRemoved = 0;
+
+  const unknownProductCounts = new Map<string, number>();
+  const ignoredGenericSet = new Set<string>();
+
+  while (true) {
+    const products = productId
+      ? await prisma.productCatalog.findMany({
+          where: { id: productId },
+          select: {
+            id: true,
+            komposisiAsli: true,
+            ingredients: {
+              select: { id: true, ingredientId: true, orderIndex: true, rawName: true },
+            },
+          },
+        })
+      : await prisma.productCatalog.findMany({
+          take: BATCH_SIZE,
+          ...(cursorId ? { skip: 1, cursor: { id: cursorId } } : {}),
+          orderBy: { id: "asc" },
+          select: {
+            id: true,
+            komposisiAsli: true,
+            ingredients: {
+              select: { id: true, ingredientId: true, orderIndex: true, rawName: true },
+            },
+          },
+        });
+
+    if (products.length === 0) break;
+
+    for (const product of products) {
+      syncedProductsCount++;
+      const resolved = resolveIngredientsFromText(product.komposisiAsli || "", dictIndex);
+
+      // Hitung diff terhadap relasi ProductIngredient eksisting (hindari rewrite sia-sia)
+      const existingByIngId = new Map(product.ingredients.map((r) => [r.ingredientId, r]));
+      const desiredIds = new Set(resolved.matched.map((m) => m.ingredientId));
+
+      const toRemoveIds = product.ingredients
+        .filter((r) => !desiredIds.has(r.ingredientId))
+        .map((r) => r.id);
+
+      const toCreate = resolved.matched
+        .filter((m) => !existingByIngId.has(m.ingredientId))
+        .map((m) => ({
+          productId: product.id,
+          ingredientId: m.ingredientId,
+          orderIndex: m.orderIndex,
+          rawName: m.rawName !== m.inciName.toLowerCase() ? m.rawName : null,
+        }));
+
+      if (toRemoveIds.length > 0 || toCreate.length > 0) {
+        updatedLinksProductsCount++;
+        await prisma.$transaction(async (tx) => {
+          if (toRemoveIds.length > 0) {
+            const delRes = await tx.productIngredient.deleteMany({
+              where: { id: { in: toRemoveIds } },
+            });
+            totalLinksRemoved += delRes.count;
+          }
+          if (toCreate.length > 0) {
+            const addRes = await tx.productIngredient.createMany({
+              data: toCreate,
+              skipDuplicates: true,
+            });
+            totalLinksCreated += addRes.count;
+          }
+        });
+      }
+
+      // Kumpulkan bahan asing valid (terfilter kanonik & anti-generik)
+      const classified = classifyUnknownTokens(resolved.unknown.map((u) => u.rawName));
+      for (const name of classified.reportable) {
+        unknownProductCounts.set(name, (unknownProductCounts.get(name) ?? 0) + 1);
+      }
+      for (const generic of classified.ignoredGeneric) {
+        ignoredGenericSet.add(generic);
+      }
+    }
+
+    if (productId) break;
+    cursorId = products[products.length - 1].id;
+    if (products.length < BATCH_SIZE) break;
+  }
+
+  const allReportableNames = Array.from(unknownProductCounts.keys()).sort();
+  if (reportUnknowns && allReportableNames.length > 0) {
+    await reportUnknownIngredientsBatch(allReportableNames, prisma, {
+      countByName: unknownProductCounts,
+      // Pada sinkronisasi penuh katalog, pastikan reportCount minimal sama dengan jumlah produk pemakai
+      // (mencegah inflasi reportCount jika admin menekan tombol sinkron berulang kali)
+      setMinimumCount: !productId,
+    });
+  }
+
+  return {
+    syncedProductsCount,
+    updatedLinksProductsCount,
+    totalLinksCreated,
+    totalLinksRemoved,
+    reportedUnknownCount: reportUnknowns ? allReportableNames.length : 0,
+    reportedUnknownNames: allReportableNames,
+    ignoredGenericCount: ignoredGenericSet.size,
+    ignoredGenericNames: Array.from(ignoredGenericSet).sort(),
   };
 }
 

@@ -97,6 +97,11 @@ interface AdminProfile {
 
 const emptySubscribe = () => () => {};
 
+function readUrlSearchParam(key: string): string {
+  if (typeof window === "undefined") return "";
+  return (new URLSearchParams(window.location.search).get(key) || "").trim();
+}
+
 function readSessionValue(key: string, fallback: string): string {
   if (typeof window === "undefined") return fallback;
   return sessionStorage.getItem(key) ?? fallback;
@@ -175,6 +180,7 @@ export default function AdminReportBahan() {
   const [settledQueryKey, setSettledQueryKey] = useState("");
 
   const [activeTab, setActiveTab] = useState<"SYSTEM" | "USER" | "PRODUCT">(() => {
+    if (readUrlSearchParam("search")) return "SYSTEM";
     const saved = readSessionValue("reportbahan_tab", "SYSTEM");
     if (saved === "USER" || saved === "PRODUCT") return saved;
     return "SYSTEM";
@@ -182,15 +188,19 @@ export default function AdminReportBahan() {
   const [selectedIngredient, setSelectedIngredient] = useState<string | null>(null);
 
   // STATE SEARCH DEBOUNCE, SORT & PAGINATION
-  const [searchQuery, setSearchQuery] = useState(() => readSessionValue("reportbahan_search", ""));
-  const [debouncedSearch, setDebouncedSearch] = useState(() =>
-    readSessionValue("reportbahan_search", "")
+  const [searchQuery, setSearchQuery] = useState(
+    () => readUrlSearchParam("search") || readSessionValue("reportbahan_search", "")
+  );
+  const [debouncedSearch, setDebouncedSearch] = useState(
+    () => readUrlSearchParam("search") || readSessionValue("reportbahan_search", "")
   );
   const [sortBy, setSortBy] = useState(() =>
     readSessionValue("reportbahan_sort", "MOST_REPORTED")
   );
   const [currentPage, setCurrentPage] = useState(() =>
-    Math.max(1, Number.parseInt(readSessionValue("reportbahan_page", "1"), 10) || 1)
+    readUrlSearchParam("search")
+      ? 1
+      : Math.max(1, Number.parseInt(readSessionValue("reportbahan_page", "1"), 10) || 1)
   );
   const [pendingTypeFilter, setPendingTypeFilter] = useState(() =>
     readSessionValue("reportbahan_product_type", "ALL")

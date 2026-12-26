@@ -207,9 +207,9 @@ export default function DashboardClient({ displayName, isGuest = false }: Dashbo
             {/* Gradient top accent bar */}
             <div className="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-teal-400 via-cyan-400 to-indigo-400 rounded-t-2xl sm:rounded-t-3xl" />
 
-            {/* === MOBILE NAVBAR (1 BARIS SLIM + SIDEBAR KIRI) === */}
-            <div className="flex sm:hidden items-center justify-between gap-2">
-              <div className="flex items-center gap-2 min-w-0 flex-1">
+            {/* === MOBILE NAVBAR (1 BARIS SLIM: SIDEBAR KIRI + LOGO TENGAH) === */}
+            <div className="grid sm:hidden grid-cols-[1fr_auto_1fr] items-center gap-2">
+              <div className="flex items-center justify-start">
                 <button
                   type="button"
                   onClick={() => setShowMobileSidebar(true)}
@@ -222,59 +222,42 @@ export default function DashboardClient({ displayName, isGuest = false }: Dashbo
                 >
                   <Menu className="w-5 h-5" strokeWidth={2.2} />
                 </button>
+              </div>
 
+              <button
+                type="button"
+                onClick={() => setActiveView("menu")}
+                aria-label="Kembali ke Dashboard SkinTech"
+                title="Kembali ke Dashboard"
+                className="relative w-[124px] h-9 overflow-hidden flex items-center justify-center rounded-xl transition-opacity active:opacity-80 cursor-pointer"
+              >
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                  src="/SkinTech%20Skincare%20Science%20Logo.png"
+                  alt="SkinTech"
+                  className="absolute -top-[26px] left-1/2 -translate-x-1/2 h-[96px] w-auto max-w-none select-none pointer-events-none"
+                />
+              </button>
+
+              <div className="flex items-center justify-end">
+                {isGuest && (
+                  <button
+                    type="button"
+                    onClick={() => setShowLoginModal(true)}
+                    className="gradient-btn px-3.5 py-2 rounded-xl text-xs font-bold shrink-0 btn-press"
+                  >
+                    <span className="relative z-10">Masuk</span>
+                  </button>
+                )}
+              </div>
+            </div>
+
+            {/* === DESKTOP NAVBAR (LOGO DI KIRI) === */}
+            <div className="hidden sm:flex flex-row justify-between items-center gap-4">
+              <div className="flex items-center gap-3">
                 {activeView !== "menu" && (
                   <button
                     type="button"
-                    onClick={() => setActiveView("menu")}
-                    aria-label="Kembali ke menu"
-                    className={`w-9 h-9 rounded-xl flex items-center justify-center border shrink-0 transition-colors btn-press ${
-                      isDark
-                        ? "bg-slate-800 border-slate-700 text-teal-400"
-                        : "bg-white border-slate-200 text-teal-600"
-                    }`}
-                  >
-                    <ArrowLeft className="w-4 h-4" />
-                  </button>
-                )}
-
-                <span className={`text-sm font-black truncate ${textPrimary}`}>
-                  {activeView === "single"
-                    ? "Single Ingredient"
-                    : activeView === "combine"
-                      ? "Combine Skincare"
-                      : isGuest
-                        ? "SkinTech Analyzer"
-                        : `Halo, ${displayName.split(" ")[0]}`}
-                </span>
-              </div>
-
-              {isGuest ? (
-                <button
-                  type="button"
-                  onClick={() => setShowLoginModal(true)}
-                  className="gradient-btn px-3.5 py-2 rounded-xl text-xs font-bold shrink-0 btn-press"
-                >
-                  <span className="relative z-10">Masuk</span>
-                </button>
-              ) : (
-                <button
-                  type="button"
-                  onClick={() => setShowSubscriptionModal(true)}
-                  className="px-2.5 py-1.5 rounded-xl text-xs font-black bg-amber-500/10 border border-amber-500/25 text-amber-500 flex items-center gap-1 shadow-xs shrink-0 btn-press"
-                  title="Info Kredit & Bonus Harian"
-                >
-                  <img src="/wallet.png" alt="Poin" className="w-3.5 h-3.5 object-contain" />
-                  <span>{points !== null ? points : "..."}</span>
-                </button>
-              )}
-            </div>
-
-            {/* === DESKTOP NAVBAR (TIDAK DIUBAH) === */}
-            <div className="hidden sm:flex flex-row justify-between items-center gap-4">
-              <div className="flex items-center gap-4">
-                {activeView !== "menu" && (
-                  <button
                     onClick={() => setActiveView("menu")}
                     className={`w-10 h-10 rounded-xl flex items-center justify-center transition-all border shrink-0 ${isDark ? "bg-slate-700/60 border-slate-600 hover:bg-slate-600/80 text-teal-400" : "bg-white border-slate-200 hover:bg-slate-50 text-teal-600"} btn-press`}
                     title="Kembali ke Menu"
@@ -282,15 +265,20 @@ export default function DashboardClient({ displayName, isGuest = false }: Dashbo
                     <ArrowLeft className="w-5 h-5" />
                   </button>
                 )}
-                <div>
-                  <h2 className={`text-xl sm:text-2xl font-bold ${textPrimary} flex items-center gap-2`}>
-                    Halo, <span className="gradient-text">{displayName}</span>
-                    <AppIcon name="wave" size={26} />
-                  </h2>
-                  <p className={`${textSecondary} text-xs sm:text-sm mt-1 font-medium hidden sm:block`}>
-                    {isGuest ? "Masuk untuk mulai analisis skincare-mu!" : "Siap merawat kulitmu hari ini?"}
-                  </p>
-                </div>
+                <button
+                  type="button"
+                  onClick={() => setActiveView("menu")}
+                  aria-label="Kembali ke Dashboard SkinTech"
+                  title="Kembali ke Dashboard"
+                  className="relative w-[160px] h-11 overflow-hidden flex items-center rounded-xl transition-opacity hover:opacity-85 active:opacity-75 cursor-pointer shrink-0"
+                >
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img
+                    src="/SkinTech%20Skincare%20Science%20Logo.png"
+                    alt="SkinTech"
+                    className="absolute -top-[34px] left-1/2 -translate-x-1/2 h-[126px] w-auto max-w-none select-none pointer-events-none"
+                  />
+                </button>
               </div>
               <div className="flex gap-2 sm:gap-3 items-center flex-wrap">
                 {/* Dark/Light Mode Toggle */}
