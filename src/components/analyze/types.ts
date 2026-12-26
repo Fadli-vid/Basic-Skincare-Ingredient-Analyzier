@@ -22,6 +22,18 @@ export interface InciPositionSummary {
   };
 }
 
+export interface IngredientProfileHighlight {
+  role: "ATTENTION" | "BENEFICIAL" | "NEUTRAL";
+  severity?: "CRITICAL" | "WARNING" | "CAUTION";
+  matchesUserFocus: boolean;
+  matchedFocusLabels: string[];
+  reasons: string[];
+  referenceCodes: string[];
+  pregnancyBadge?: "SAFE" | "LIMITED" | "AVOID";
+  neutralizedByAi?: string;
+  priorityScore: number;
+}
+
 export interface IngredientDb {
   name: string;
   canonicalName?: string;
@@ -39,6 +51,7 @@ export interface IngredientDb {
   safeForSensitive: boolean;
   isKeyActive?: boolean;
   strengthLevel?: number;
+  profileHighlight?: IngredientProfileHighlight;
 }
 
 export interface FlagDetail {

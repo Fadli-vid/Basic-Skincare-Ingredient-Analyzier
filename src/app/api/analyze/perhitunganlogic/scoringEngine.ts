@@ -29,10 +29,15 @@ import {
   resolveAgeZone,
   type AgeZone,
   type CitationEntry,
+  type NormalizedEvaluatorProfile,
   type PregnancyStatus,
   type RedFlagReferral,
   type RegulatoryAlert,
 } from "@/lib/clinicalEvidence/ruleEvaluator";
+import {
+  classifyDetectedIngredientsForProfile,
+  type IngredientProfileHighlight,
+} from "@/lib/clinicalEvidence/ingredientClassifier";
 import {
   computeInciPositionProfile,
   INCI_ZONE_LABELS,
@@ -51,6 +56,7 @@ export type {
   AgeZone,
   InciPositionSummary,
   InciZone,
+  IngredientProfileHighlight,
 };
 
 export type UserProfile = {
@@ -93,6 +99,7 @@ export type IngredientDb = {
   blacklistedSkinTypes: string | null;
   blacklistReason: string | null;
   blacklistPenalty: number | null;
+  profileHighlight?: IngredientProfileHighlight;
 };
 
 export type FlagDetail = {
@@ -512,21 +519,23 @@ export function runScoringEngine(
   const uvFilterSummary = analyzeUvFilters(tokenCandidates);
   const allergenSummary = analyzeAllergens(tokenCandidates);
 
+  const normalizedEvaluatorProfile: NormalizedEvaluatorProfile = {
+    skinType: profile.skinType,
+    baseSkinType: userBaseSkinType,
+    isSensitive,
+    age: safeAge,
+    ageZone,
+    pregnancyStatus,
+    isPregnant,
+    isNursing,
+    severity: normalizedSeverity,
+    primaryFocuses: userFocusList,
+    hasBarrierCondition,
+    usingPrescriptionAcneMed,
+  };
+
   const ruleEval = evaluateClinicalRules({
-    profile: {
-      skinType: profile.skinType,
-      baseSkinType: userBaseSkinType,
-      isSensitive,
-      age: safeAge,
-      ageZone,
-      pregnancyStatus,
-      isPregnant,
-      isNursing,
-      severity: normalizedSeverity,
-      primaryFocuses: userFocusList,
-      hasBarrierCondition,
-      usingPrescriptionAcneMed,
-    },
+    profile: normalizedEvaluatorProfile,
     productName: product.productName,
     productType: product.productType,
     isWashOff,
@@ -541,6 +550,9 @@ export function runScoringEngine(
   const bpomDrugCulprits = new Set<string>();
   const pregLactHandledCulprits = new Set<string>();
   const ruleHandledSensitiveCulprits = new Set<string>();
+  const sulfateCulpritSet = new Set(
+    ruleEval.sulfateCulprits.map((c) => c.toLowerCase())
+  );
 
   for (const alert of ruleEval.regulatoryAlerts) {
     if (alert.category === "BPOM_BANNED") {
@@ -700,12 +712,13 @@ export function runScoringEngine(
       allergyCulprits.push(ing.name);
     }
 
-    // 3. Blacklist Klinis per Tipe Kulit (Safety Score Penalty — dibobotkan posisi kecuali alergen/potent)
+    // 3. Blacklist Klinis per Tipe Kulit (V6.2: anti double-penalty sulfat + atenuasi wash-off non-alergen)
     let hitSkinBlacklist = false;
     if (
       ing.type !== "TOXIC" &&
       !isAlreadyBpomBanned &&
       !isAlreadyBpomDrug &&
+      !sulfateCulpritSet.has(ing.name.toLowerCase()) &&
       ing.blacklistedSkinTypes &&
       ing.blacklistedSkinTypes.toLowerCase().includes(userBaseSkinType)
     ) {
@@ -720,7 +733,11 @@ export function runScoringEngine(
             : zone === "LOW"
               ? 0.5
               : 0.35;
-      const penalty = Math.max(5, Math.round(basePenalty * blacklistPosMult));
+      const washOffAttenuation = isWashOff && !isPositionExempt ? 0.45 : 1.0;
+      const penalty = Math.max(
+        5,
+        Math.round(basePenalty * blacklistPosMult * washOffAttenuation)
+      );
       safetyScore -= penalty;
       const sensitiveText =
         (isSensitive || hasBarrierCondition) && !ing.safeForSensitive
@@ -729,7 +746,9 @@ export function runScoringEngine(
       const zoneNote =
         !isPositionExempt && (zone === "LOW" || zone === "BELOW_1_PERCENT") && ing.positionIndex
           ? ` [Posisi #${ing.positionIndex}: ${INCI_ZONE_LABELS[zone]} — risiko diperingan namun tetap perlu waspada]`
-          : "";
+          : isWashOff && !isPositionExempt
+            ? " [Produk bilas — waktu kontak singkat sehingga risiko jauh lebih ringan daripada leave-on]"
+            : "";
       const flagType = penalty <= 25 ? "WARNING" : "CRITICAL";
       safetyFlags.push({
         type: flagType,
@@ -768,10 +787,14 @@ export function runScoringEngine(
             : 0.3;
 
     if (ing.type === "HARSH") {
-      const baseStrength =
-        ing.strengthLevel === 3 ? 6 : ing.strengthLevel === 2 ? 3 : 1;
-      rawHarshLoad += baseStrength * harshBufWeight;
-      harshCulprits.push(ing.name);
+      // V6.2 Anti-Double-Penalty Sulfat: surfaktan sulfat sudah dinilai kontekstual di MR-P1-002
+      // (leave-on -20, wash-off sensitif/eksim -10..-15, kulit kering -5..-8, berminyak/normal SLES 0 / SLS -5)
+      if (!sulfateCulpritSet.has(ing.name.toLowerCase())) {
+        const baseStrength =
+          ing.strengthLevel === 3 ? 6 : ing.strengthLevel === 2 ? 3 : 1;
+        rawHarshLoad += baseStrength * harshBufWeight;
+        harshCulprits.push(ing.name);
+      }
     }
     if (ing.type === "BUFFER") {
       const baseStrength =
@@ -904,16 +927,42 @@ export function runScoringEngine(
   // D. LAPIS 3: RULESET VALIDATION (THE JUDGE — 72 KOMBINASI + PERBAIKAN AUDIT)
   // =========================================================================
   if (activeRule) {
-    // 1. Validasi Keamanan (Harsh & Buffer)
+    // 1. Validasi Keamanan (Harsh & Buffer — Kalibrasi Proporsional Wash-Off vs Leave-On V6.2)
     if (activeRule.harsh.status === "DILARANG" && loadHarsh > 0) {
-      safetyScore -= 40;
-      const strengthText =
-        loadHarsh >= 6 ? "Kuat" : loadHarsh >= 3 ? "Sedang" : "Ringan";
+      let harshPenalty: number;
+      let harshFlagType: FlagDetail["type"];
+      let harshMessage: string;
+
+      if (isWashOff) {
+        if (loadHarsh <= 2) {
+          harshPenalty = 15;
+          harshFlagType = "WARNING";
+          harshMessage =
+            "Aktif Eksfoliasi di Pembersih Bilas (Risiko Ringan–Sedang): Meski waktu kontak singkat karena dibilas, profil kulit sensitif/rentan tetap perlu memantau rasa perih atau kering. Mulai 2–3x seminggu.";
+        } else {
+          harshPenalty = 25;
+          harshFlagType = "CRITICAL";
+          harshMessage =
+            "Aktif Eksfoliasi Kuat di Pembersih Bilas: Beban bahan aktif tergolong tinggi untuk profil kulit sensitif/rentan meski dibilas. Batasi frekuensi atau pilih pembersih syndet lembut tanpa asam kuat.";
+        }
+      } else {
+        harshPenalty = loadHarsh <= 2 ? 30 : 40;
+        harshFlagType = "CRITICAL";
+        const strengthText =
+          loadHarsh >= 6 ? "Kuat" : loadHarsh >= 3 ? "Sedang" : "Ringan";
+        harshMessage = `Eksfoliasi ${strengthText} pada Produk Leave-On — Atur Frekuensi: Produk ini mengandung bahan aktif kuat yang menempel lama dan berisiko memicu iritasi pada profil kulit sensitif/rentan. Hindari atau batasi ketat 1–2x seminggu dengan pelembap barrier.`;
+      }
+
+      safetyScore -= harshPenalty;
       safetyFlags.push({
-        type: "CRITICAL",
-        message: `Eksfoliasi ${strengthText} — Atur Frekuensi: Produk ini mengandung bahan aktif yang cukup kuat untuk profil kulit sensitif/rentan. Hindari atau batasi penggunaan 2–3 hari sekali.`,
-        pointsDeducted: 40,
+        type: harshFlagType,
+        message: harshMessage,
+        pointsDeducted: harshPenalty,
         culprits: harshCulprits,
+        referenceCodes: isWashOff
+          ? ["ANANTHAPADMANABHAN-2019", "AAD-2024", "IFSI-2017"]
+          : ["AAD-2024", "IFSI-2017"],
+        enforcementTier: "SAFETY_WARNING",
       });
     } else if (
       activeRule.harsh.status !== "DILARANG" &&
@@ -945,16 +994,18 @@ export function runScoringEngine(
 
     if (activeRule.buffer.status === "WAJIB" && rawBufferLoad < activeRule.buffer.minLoad) {
       const defisit = activeRule.buffer.minLoad - rawBufferLoad;
-      const penalty = Math.min(20, defisit * 5);
-      safetyScore -= penalty;
-      safetyFlags.push({
-        type: "WARNING",
-        message:
-          "Formulasi Kurang Lembut: Produk ini kurang mengandung bahan penenang (seperti Centella, Panthenol, atau Ceramide) untuk menyeimbangkan bahan aktif. Disarankan pairing dengan pelembap soothing.",
-        pointsDeducted: penalty,
-        ruleIds: ["MR-SYN-001"],
-        referenceCodes: ["SCHACHNER-2020", "PURNAMAWATI-2017"],
-      });
+      const penalty = Math.min(20, Math.round(defisit * 5));
+      if (penalty > 0) {
+        safetyScore -= penalty;
+        safetyFlags.push({
+          type: "WARNING",
+          message:
+            "Formulasi Kurang Lembut: Produk ini kurang mengandung bahan penenang (seperti Centella, Panthenol, atau Ceramide) untuk menyeimbangkan bahan aktif. Disarankan pairing dengan pelembap soothing.",
+          pointsDeducted: penalty,
+          ruleIds: ["MR-SYN-001"],
+          referenceCodes: ["SCHACHNER-2020", "PURNAMAWATI-2017"],
+        });
+      }
     } else if ((isSensitive || hasBarrierCondition) && rawBufferLoad >= 6) {
       safetyScore += 10;
       safetyFlags.push({
@@ -1255,7 +1306,7 @@ export function runScoringEngine(
   }
 
   // =========================================================================
-  // E. EVALUASI FOKUS (EXPECTATION MATCHING — DENGAN NORMALISASI FOKUS LAMA)
+  // E. EVALUASI FOKUS (EXPECTATION MATCHING — KALIBRASI FUNGSI PRODUK V6.2)
   // =========================================================================
   const sortedFocuses = Object.entries(focusTally).sort((a, b) => b[1] - a[1]);
   const primaryProductFocus =
@@ -1267,13 +1318,63 @@ export function runScoringEngine(
     .map((entry) => entry[0]);
 
   if (primaryProductFocus && userFocusList.length > 0) {
+    const isSecondaryMatched = userFocusList.some((f) =>
+      secondaryProductFocuses.includes(f)
+    );
+
     if (userFocusList.includes(primaryProductFocus)) {
       matchFlags.push({
         type: "SUCCESS",
         message: `Target Sempurna: Fokus utama produk ini selaras dengan tujuan perawatan Anda (${primaryProductFocus}).`,
         pointsDeducted: 0,
       });
-    } else if (userFocusList.some((f) => secondaryProductFocuses.includes(f))) {
+    } else if (product.productType === "SUNSCREEN" && effectiveUvCount > 0) {
+      // Tabir surya dengan UV filter valid adalah fondasi proteksi wajib bagi seluruh fokus perawatan (BPOM 25/2025, SCCS NoG 12th)
+      matchFlags.push({
+        type: "INFO",
+        message: isSecondaryMatched
+          ? `Proteksi UV + Manfaat Pendukung: Fungsi utama tabir surya ini adalah melindungi dari sinar UV (fondasi wajib bagi semua fokus kulit) dengan manfaat tambahan sesuai tujuan Anda.`
+          : `Fungsi Utama Tabir Surya (Proteksi UV): Fokus formulasi tambahannya adalah (${primaryProductFocus}), namun proteksi sinar UV tetap menjadi fondasi wajib untuk mendukung semua tujuan perawatan Anda.`,
+        pointsDeducted: 0,
+        referenceCodes: ["BPOM-25-2025", "SCCS-NOG-12-2023"],
+        enforcementTier: "CLINICAL_GUIDANCE",
+      });
+    } else if (product.productType === "FACEWASH") {
+      // Pembersih bilas memiliki waktu kontak singkat; pembersih lembut/barrier adalah fondasi netral yang kompatibel (Ananthapadmanabhan 2019)
+      const isNeutralBarrierCleanser =
+        primaryProductFocus === "Memperbaiki Skin Barrier & Hidrasi" ||
+        primaryProductFocus === "Menenangkan Kemerahan (Soothing)" ||
+        ruleEval.mildSyndetCulprits.length > 0;
+
+      if (isSecondaryMatched) {
+        matchFlags.push({
+          type: "INFO",
+          message:
+            "Fokus Pelengkap pada Pembersih Bilas: Tujuan perawatan Anda hadir sebagai manfaat pendukung. Karena kontak bilas singkat, lanjutkan dengan serum/pelembap leave-on untuk hasil utama.",
+          pointsDeducted: 0,
+          referenceCodes: ["ANANTHAPADMANABHAN-2019"],
+          enforcementTier: "CLINICAL_GUIDANCE",
+        });
+      } else if (isNeutralBarrierCleanser) {
+        matchFlags.push({
+          type: "INFO",
+          message:
+            "Pembersih Netral Ramah Barrier: Fokus pembersih ini adalah menjaga keutuhan skin barrier & membersihkan lembut — fondasi ideal yang kompatibel dengan semua fokus perawatan Anda.",
+          pointsDeducted: 0,
+          referenceCodes: ["ANANTHAPADMANABHAN-2019"],
+          enforcementTier: "CLINICAL_GUIDANCE",
+        });
+      } else {
+        matchScore -= 5;
+        matchFlags.push({
+          type: "WARNING",
+          message: `Fokus Pembersih Berbeda (Ringan): Pembersih ini diarahkan untuk (${primaryProductFocus}), bukan fokus utama Anda. Karena bersifat bilas singkat, dampaknya ringan namun tetap pertimbangkan kebutuhan kulit Anda.`,
+          pointsDeducted: 5,
+          referenceCodes: ["ANANTHAPADMANABHAN-2019"],
+          enforcementTier: "CLINICAL_GUIDANCE",
+        });
+      }
+    } else if (isSecondaryMatched) {
       matchScore -= 10;
       matchFlags.push({
         type: "WARNING",
@@ -1315,6 +1416,58 @@ export function runScoringEngine(
   }
 
   // =========================================================================
+  // F2. KLASIFIKASI SOROTAN BAHAN BERBASIS PROFIL & 30 JURNAL (ZERO DUPLIKASI)
+  // =========================================================================
+  const highlightMap = classifyDetectedIngredientsForProfile({
+    detectedIngredients: detected,
+    profile: normalizedEvaluatorProfile,
+    productType: product.productType,
+    isWashOff,
+    ruleEval,
+    uvFilterSummary,
+    allergenSummary,
+    allergyCulprits,
+    normalizeFocusName,
+  });
+
+  for (const ing of detected) {
+    ing.profileHighlight = highlightMap.get(ing.name.toLowerCase());
+  }
+
+  // Lengkapi array citations agar seluruh kode referensi di flags & kartu bahan dapat diklik di CitationDetailModal
+  const finalCitations: CitationEntry[] = [...ruleEval.citations];
+  const existingCitationCodes = new Set(finalCitations.map((c) => c.code));
+  const appendCitationIfKnown = (code: string) => {
+    if (existingCitationCodes.has(code)) return;
+    const ref = evidenceBundle?.referenceMap[code];
+    if (!ref) return;
+    existingCitationCodes.add(code);
+    finalCitations.push({
+      code: ref.code,
+      title: ref.title,
+      authors: ref.authors,
+      year: ref.year,
+      journalName: ref.journalName,
+      documentType: ref.documentType,
+      jurisdiction: ref.jurisdiction,
+      evidenceTier: ref.evidenceTier,
+      doiOrUrl: ref.doiOrUrl,
+      clinicalTakeaway: ref.clinicalTakeaway,
+      limitationNote: ref.limitationNote,
+    });
+  };
+
+  for (const f of safetyFlags) {
+    f.referenceCodes?.forEach(appendCitationIfKnown);
+  }
+  for (const f of matchFlags) {
+    f.referenceCodes?.forEach(appendCitationIfKnown);
+  }
+  for (const ing of detected) {
+    ing.profileHighlight?.referenceCodes.forEach(appendCitationIfKnown);
+  }
+
+  // =========================================================================
   // G. KUNCI SKOR DENGAN CAPPING DINAMIS
   // =========================================================================
   let matchCap = 100;
@@ -1342,7 +1495,7 @@ export function runScoringEngine(
   }
 
   return {
-    engineVersion: "v6.1-inci-position",
+    engineVersion: "v6.2-profile-calibrated",
     matchScore,
     matchLabel: getMatchLabel(matchScore),
     matchFlags,
@@ -1355,7 +1508,7 @@ export function runScoringEngine(
     secondaryProductFocuses,
     focusIngredientsMap,
     matchedRuleIds: ruleEval.matchedRuleIds,
-    citations: ruleEval.citations,
+    citations: finalCitations,
     regulatoryAlerts: ruleEval.regulatoryAlerts,
     uvFilterSummary,
     allergenSummary,

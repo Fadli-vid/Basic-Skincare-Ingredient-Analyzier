@@ -99,6 +99,10 @@ export interface RuleEvaluationOutput {
   redFlagReferral: RedFlagReferral;
   matchedRuleIds: string[];
   citations: CitationEntry[];
+  /** Daftar nama bahan sulfat (MR-P1-002) yang terdeteksi untuk mencegah double-penalty di scoringEngine */
+  sulfateCulprits: string[];
+  /** Daftar nama bahan surfaktan syndet lembut (MR-P1-001) yang terdeteksi */
+  mildSyndetCulprits: string[];
 }
 
 export function resolveAgeZone(age: number): AgeZone {
@@ -1254,12 +1258,23 @@ export function evaluateClinicalRules(
   // =========================================================================
   // 9. SURFAKTAN & INTERAKSI BAHAN (MR-P1-001..003, MR-INT-001..004)
   // =========================================================================
+  const sulfateCulprits: string[] = [];
+  const mildSyndetCulprits: string[] = [];
+
   if (isRuleActive("MR-P1-002", evidenceBundle)) {
     const harshSulfateHits = findMatchingCandidates(
       candidates,
       getTokensForRule("MR-P1-002", evidenceBundle)
     );
     if (harshSulfateHits.length > 0) {
+      sulfateCulprits.push(...harshSulfateHits);
+
+      const slsAlsHits = findMatchingCandidates(candidates, [
+        "sodium lauryl sulfate",
+        "ammonium lauryl sulfate",
+      ]);
+      const hasStrictSls = slsAlsHits.length > 0;
+
       if (!isWashOff) {
         addSafetyFlag(
           {
@@ -1274,19 +1289,122 @@ export function evaluateClinicalRules(
           ["CIR-SLS-ALERT-1983", "CIR-SLES-2010", "ANANTHAPADMANABHAN-2019"]
         );
       } else if (isSensitiveOrBarrier) {
+        const penalty = hasStrictSls ? 15 : 10;
         addSafetyFlag(
           {
             type: "WARNING",
-            message:
-              "Surfaktan Sulfat Kuat di Pembersih: SLS/ALS dapat terasa mengeringkan atau memicu kemerahan pada kulit sensitif/eksim. Pertimbangkan pembersih syndet lembut (APG/Isethionate/Betaine) ber-pH 4,5–6.",
-            pointsDeducted: 10,
+            message: hasStrictSls
+              ? "Surfaktan Sulfat Kuat (SLS/ALS) di Pembersih: SLS/ALS berpotensi tinggi mengganggu lipid stratum korneum dan memicu kemerahan pada kulit sensitif/eksim. Pilih pembersih syndet lembut (Isethionate/APG/Betaine) ber-pH 4,5–6."
+              : "Surfaktan Sulfat (SLES/ALES) di Pembersih: Meski lebih lembut dari SLS, sulfat tetap dapat terasa mengeringkan pada kulit sensitif/eksim. Pertimbangkan pembersih syndet lembut bebas sulfat.",
+            pointsDeducted: penalty,
             culprits: harshSulfateHits,
             ruleIds: ["MR-P1-002", "MR-P1-001"],
             enforcementTier: "SAFETY_WARNING",
           },
+          hasStrictSls
+            ? ["CIR-SLS-ALERT-1983", "ANANTHAPADMANABHAN-2019"]
+            : ["CIR-SLES-2010", "ANANTHAPADMANABHAN-2019"]
+        );
+      } else if (profile.baseSkinType === "kering") {
+        const penalty = hasStrictSls ? 8 : 5;
+        addSafetyFlag(
+          {
+            type: "WARNING",
+            message: hasStrictSls
+              ? "Surfaktan SLS/ALS pada Kulit Kering: Daya bersih sangat kuat yang dapat mengikis lipid alami dan memicu rasa ketarik. Pilih pembersih syndet lembut dan segera aplikasikan pelembap setelah bilas."
+              : "Surfaktan SLES/ALES pada Kulit Kering: Efektif membersihkan, namun dapat terasa sedikit mengeringkan bagi kulit kering. Pastikan segera melapisi pelembap setelah mencuci wajah.",
+            pointsDeducted: penalty,
+            culprits: harshSulfateHits,
+            ruleIds: ["MR-P1-002", "MR-P1-001"],
+            enforcementTier: "SAFETY_WARNING",
+          },
+          hasStrictSls
+            ? ["CIR-SLS-ALERT-1983", "ANANTHAPADMANABHAN-2019"]
+            : ["CIR-SLES-2010", "ANANTHAPADMANABHAN-2019"]
+        );
+      } else if (hasStrictSls) {
+        // Berminyak / Kombinasi / Normal (non-sensitif) + SLS/ALS wash-off: efektif untuk sebum berat, tetap diberi catatan ringan
+        addSafetyFlag(
+          {
+            type: "WARNING",
+            message:
+              "Surfaktan SLS/ALS (Daya Bersih Kuat): Efektif mengangkat sebum berat pada kulit tidak sensitif, namun tetap berpotensi mengeringkan bila dipakai terlalu sering. Pantau rasa ketarik setelah bilas.",
+            pointsDeducted: 5,
+            culprits: slsAlsHits,
+            ruleIds: ["MR-P1-002"],
+            enforcementTier: "SAFETY_WARNING",
+          },
+          ["CIR-SLS-ALERT-1983", "ANANTHAPADMANABHAN-2019"]
+        );
+      } else {
+        // Berminyak / Kombinasi / Normal (non-sensitif) + SLES/ALES wash-off: pembersih sebum efektif & terkalibrasi CIR 2010
+        addSafetyFlag(
+          {
+            type: "INFO",
+            message:
+              "Surfaktan SLES/ALES di Pembersih Bilas: Efektif membersihkan minyak dan kotoran pada kulit tidak sensitif saat dibilas cepat tanpa meninggalkan residu (CIR 2010).",
+            pointsDeducted: 0,
+            culprits: harshSulfateHits,
+            ruleIds: ["MR-P1-002"],
+            enforcementTier: "CLINICAL_GUIDANCE",
+          },
           ["CIR-SLES-2010", "ANANTHAPADMANABHAN-2019"]
         );
       }
+    }
+  }
+
+  // MR-P1-001: Apresiasi positif pembersih Syndet lembut bebas sulfat & non-sabun basa (Ananthapadmanabhan 2019)
+  if (isWashOff && isRuleActive("MR-P1-001", evidenceBundle)) {
+    const syndetTokens = Array.from(
+      new Set([
+        ...getTokensForRule("MR-P1-001", evidenceBundle),
+        "peg-6 caprylic/capric glycerides",
+        "sodium methyl cocoyl taurate",
+        "sodium lauroyl methyl isethionate",
+        "sodium cocoamphoacetate",
+        "lauramidopropyl betaine",
+        "potassium myristoyl glutamate",
+      ])
+    );
+    const syndetHits = findMatchingCandidates(candidates, syndetTokens);
+    if (syndetHits.length > 0) {
+      mildSyndetCulprits.push(...syndetHits);
+    }
+
+    // Cek apakah basis pembersih adalah sabun basa tersaponifikasi (KOH/NaOH + asam lemak rantai pendek/panjang)
+    const hasAlkaliBase =
+      hasAnyToken(candidates, ["potassium hydroxide", "sodium hydroxide"])
+        .length > 0;
+    const hasSoapFattyAcid =
+      hasAnyToken(candidates, [
+        "lauric acid",
+        "myristic acid",
+        "palmitic acid",
+        "stearic acid",
+      ]).length > 0;
+    const isAlkalineSoapBase = hasAlkaliBase && hasSoapFattyAcid;
+
+    if (
+      syndetHits.length > 0 &&
+      sulfateCulprits.length === 0 &&
+      !isAlkalineSoapBase
+    ) {
+      const priorityForUser =
+        isSensitiveOrBarrier || profile.baseSkinType === "kering";
+      addSafetyFlag(
+        {
+          type: "SUCCESS",
+          message: priorityForUser
+            ? "Pembersih Syndet Lembut Bebas Sulfat (Ananthapadmanabhan 2019): Menggunakan surfaktan lembut ramah pH kulit yang membantu menjaga keutuhan lipid skin barrier — sangat ideal untuk profil kulit kering/sensitif/rentan."
+            : "Pembersih Syndet Lembut Bebas Sulfat: Membersihkan kotoran dan sebum secara terukur tanpa mengikis lipid alami stratum korneum.",
+          pointsDeducted: 0,
+          culprits: syndetHits.slice(0, 5),
+          ruleIds: ["MR-P1-001"],
+          enforcementTier: "CLINICAL_GUIDANCE",
+        },
+        ["ANANTHAPADMANABHAN-2019", "PURNAMAWATI-2017"]
+      );
     }
   }
 
@@ -1551,5 +1669,7 @@ export function evaluateClinicalRules(
     },
     matchedRuleIds: Array.from(matchedRuleSet),
     citations,
+    sulfateCulprits: Array.from(new Set(sulfateCulprits)),
+    mildSyndetCulprits: Array.from(new Set(mildSyndetCulprits)),
   };
 }

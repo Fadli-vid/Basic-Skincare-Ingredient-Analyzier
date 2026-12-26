@@ -40,15 +40,42 @@ type IngredientFilterKey =
   | "BELOW_1"
   | "UNKNOWN";
 
-// --- KOMPONEN KARTU BAHAN RINGKAS ---
+// --- KOMPONEN KARTU BAHAN RINGKAS & MINIMALIS (V6.2) ---
 const IngredientCard = ({
   ing,
   onClick,
+  citationMap,
+  onSelectCitation,
 }: {
   ing: IngredientDb;
   onClick?: () => void;
+  citationMap?: Record<string, CitationEntry>;
+  onSelectCitation?: (citation: CitationEntry) => void;
 }) => {
+  const hl = ing.profileHighlight;
+  const effectivePregnancyBadge =
+    hl?.pregnancyBadge ?? (ing.safeForPregnancy ? "SAFE" : "AVOID");
+
   const getStyle = () => {
+    if (hl?.role === "ATTENTION") {
+      if (hl.severity === "CRITICAL" || ing.type === "TOXIC") {
+        return "bg-rose-50 dark:bg-rose-950/40 text-rose-900 dark:text-rose-200 border-rose-300 dark:border-rose-800 shadow-[0_0_12px_rgba(244,63,94,0.16)]";
+      }
+      if (hl.severity === "WARNING") {
+        return "bg-orange-50 dark:bg-orange-950/40 text-orange-900 dark:text-orange-200 border-orange-200 dark:border-orange-800";
+      }
+      return "bg-amber-50/85 dark:bg-amber-950/30 text-amber-950 dark:text-amber-200 border-amber-200 dark:border-amber-800/80";
+    }
+    if (hl?.role === "BENEFICIAL") {
+      if (ing.isKeyActive) {
+        return "bg-emerald-50 dark:bg-emerald-950/40 text-emerald-900 dark:text-emerald-200 border-emerald-300 dark:border-emerald-800 shadow-[0_0_10px_rgba(16,185,129,0.12)]";
+      }
+      if (ing.type === "BUFFER") {
+        return "bg-blue-50 dark:bg-blue-950/40 border-blue-200 dark:border-blue-800 text-blue-900 dark:text-blue-200";
+      }
+      return "bg-teal-50/75 dark:bg-teal-950/30 border-teal-200 dark:border-teal-800 text-teal-900 dark:text-teal-200";
+    }
+    // Fallback riwayat lama tanpa profileHighlight
     if (ing.type === "TOXIC")
       return "bg-rose-50 dark:bg-rose-950/40 text-rose-900 dark:text-rose-200 border-rose-300 dark:border-rose-800 shadow-[0_0_12px_rgba(244,63,94,0.18)]";
     if (ing.type === "HARSH")
@@ -60,11 +87,29 @@ const IngredientCard = ({
     return "bg-slate-50 dark:bg-slate-800 border-slate-200 dark:border-slate-700 text-slate-900 dark:text-slate-200";
   };
 
-  const isPulsing = ing.type === "TOXIC" || ing.type === "HARSH" || ing.isKeyActive;
+  const isPulsing =
+    hl?.role === "ATTENTION"
+      ? hl.severity === "CRITICAL" || hl.severity === "WARNING"
+      : ing.type === "TOXIC" || ing.type === "HARSH" || ing.isKeyActive;
+
   const getPulseColor = () => {
+    if (hl?.role === "ATTENTION") {
+      if (hl.severity === "CRITICAL") return "bg-rose-500";
+      if (hl.severity === "WARNING") return "bg-orange-500";
+      return "bg-amber-500";
+    }
     if (ing.type === "TOXIC") return "bg-rose-500";
     if (ing.type === "HARSH") return "bg-orange-500";
     return "bg-emerald-500";
+  };
+
+  const getReasonBorderColor = () => {
+    if (hl?.role === "ATTENTION") {
+      if (hl.severity === "CRITICAL") return "border-rose-400 dark:border-rose-600";
+      if (hl.severity === "WARNING") return "border-orange-400 dark:border-orange-600";
+      return "border-amber-400 dark:border-amber-600";
+    }
+    return "border-emerald-400 dark:border-emerald-600";
   };
 
   let strengthBadge = null;
@@ -82,22 +127,26 @@ const IngredientCard = ({
     );
   }
 
+  const primaryReason = hl?.reasons?.[0] || null;
+  const extraReasonsCount = hl?.reasons && hl.reasons.length > 1 ? hl.reasons.length - 1 : 0;
+  const cardRefs = (hl?.referenceCodes || []).slice(0, 2);
+
   return (
     <div
       onClick={onClick}
-      className={`p-3 sm:p-4 rounded-2xl border ${getStyle()} transition-all hover:-translate-y-0.5 relative ${
+      className={`p-3 sm:p-3.5 rounded-2xl border ${getStyle()} transition-all hover:-translate-y-0.5 relative ${
         onClick ? "cursor-pointer" : ""
       }`}
     >
-      <div className="flex justify-between items-start gap-2 mb-2.5">
-        <div className="flex items-center gap-2 flex-wrap min-w-0">
+      <div className="flex justify-between items-start gap-2 mb-2">
+        <div className="flex items-center gap-1.5 flex-wrap min-w-0">
           {isPulsing && (
-            <span className="relative flex h-2.5 w-2.5 shrink-0">
+            <span className="relative flex h-2 w-2 shrink-0">
               <span
                 className={`animate-ping absolute inline-flex h-full w-full rounded-full opacity-75 ${getPulseColor()}`}
               ></span>
               <span
-                className={`relative inline-flex rounded-full h-2.5 w-2.5 ${getPulseColor()}`}
+                className={`relative inline-flex rounded-full h-2 w-2 ${getPulseColor()}`}
               ></span>
             </span>
           )}
@@ -111,15 +160,75 @@ const IngredientCard = ({
           )}
         </div>
         <div className="flex items-center gap-1 shrink-0 flex-wrap justify-end">
+          {hl?.matchesUserFocus && (
+            <span className="inline-flex items-center gap-0.5 text-[9px] font-black px-1.5 py-0.5 bg-teal-100 dark:bg-teal-900/60 text-teal-800 dark:text-teal-200 rounded-md border border-teal-200 dark:border-teal-700">
+              <AppIcon name="target" size={10} /> Fokusmu
+            </span>
+          )}
           <span className="text-[9px] font-black uppercase tracking-wider px-1.5 py-0.5 bg-white dark:bg-slate-700 rounded-md border border-inherit opacity-85 shadow-xs dark:text-slate-200">
             {ing.isKeyActive ? "BINTANG UTAMA" : ing.type}
           </span>
           {strengthBadge}
         </div>
       </div>
-      <p className="text-xs font-medium opacity-85 mb-3.5 leading-relaxed line-clamp-3">
+
+      <p className="text-xs font-medium opacity-80 mb-2.5 leading-relaxed line-clamp-2">
         {ing.benefits}
       </p>
+
+      {/* Strip konteks klinis profil + sitasi (ringkas & minimalis: 1 baris utama, detail lengkap di modal klik) */}
+      {(primaryReason || hl?.neutralizedByAi) && (
+        <div
+          className={`mb-2.5 pl-2.5 border-l-2 ${getReasonBorderColor()} space-y-1`}
+        >
+          {primaryReason && (
+            <p className="text-[11px] font-semibold leading-snug line-clamp-2">
+              {primaryReason}
+              {extraReasonsCount > 0 && (
+                <span className="ml-1 text-[10px] font-bold opacity-65">
+                  (+{extraReasonsCount})
+                </span>
+              )}
+            </p>
+          )}
+          {(cardRefs.length > 0 || hl?.neutralizedByAi) && (
+            <div className="flex items-center flex-wrap gap-1">
+              {hl?.neutralizedByAi && (
+                <span className="inline-flex items-center gap-0.5 text-[9px] font-black px-1.5 py-0.5 rounded bg-emerald-100 dark:bg-emerald-900/50 text-emerald-800 dark:text-emerald-200 border border-emerald-200 dark:border-emerald-700">
+                  <Check className="w-2.5 h-2.5" strokeWidth={3} /> Dinetralkan AI
+                </span>
+              )}
+              {cardRefs.map((code) => {
+                const entry = citationMap?.[code];
+                if (entry && onSelectCitation) {
+                  return (
+                    <button
+                      key={code}
+                      type="button"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        onSelectCitation(entry);
+                      }}
+                      title={`${entry.title} (${entry.year || "-"})`}
+                      className="text-[9px] font-bold px-1.5 py-0.5 rounded bg-white/75 dark:bg-slate-800/80 hover:bg-white dark:hover:bg-slate-700 border border-current/20 opacity-85 hover:opacity-100 transition-opacity cursor-pointer"
+                    >
+                      {code}
+                    </button>
+                  );
+                }
+                return (
+                  <span
+                    key={code}
+                    className="text-[9px] font-bold px-1.5 py-0.5 rounded bg-white/55 dark:bg-slate-800/60 border border-current/15 opacity-75"
+                  >
+                    {code}
+                  </span>
+                );
+              })}
+            </div>
+          )}
+        </div>
+      )}
 
       <div className="grid grid-cols-3 gap-1.5">
         <div className="bg-white/65 dark:bg-slate-700/60 p-1.5 rounded-lg text-center border border-white/80 dark:border-slate-600">
@@ -127,16 +236,25 @@ const IngredientCard = ({
           <span className="text-xs font-black">{ing.comedogenicRating}/5</span>
         </div>
         <div
+          title={
+            effectivePregnancyBadge === "LIMITED"
+              ? "Aman terbatas ≤2% area wajah (BPOM 25/2025 & ACOG); hindari area luas/oklusi"
+              : undefined
+          }
           className={`p-1.5 rounded-lg text-center border ${
-            ing.safeForPregnancy
+            effectivePregnancyBadge === "SAFE"
               ? "bg-emerald-100/50 dark:bg-emerald-900/30 border-emerald-100/50 dark:border-emerald-800"
-              : "bg-rose-200/50 dark:bg-rose-900/30 text-rose-800 dark:text-rose-300 border-rose-200/50 dark:border-rose-800"
+              : effectivePregnancyBadge === "LIMITED"
+                ? "bg-amber-100/70 dark:bg-amber-900/35 text-amber-800 dark:text-amber-300 border-amber-200/80 dark:border-amber-800"
+                : "bg-rose-200/50 dark:bg-rose-900/30 text-rose-800 dark:text-rose-300 border-rose-200/50 dark:border-rose-800"
           }`}
         >
           <span className="block text-[8px] font-bold uppercase opacity-65">Bumil</span>
           <span className="flex items-center justify-center mt-0.5">
-            {ing.safeForPregnancy ? (
+            {effectivePregnancyBadge === "SAFE" ? (
               <Check className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" strokeWidth={3} />
+            ) : effectivePregnancyBadge === "LIMITED" ? (
+              <span className="text-[11px] font-black leading-none py-0.5">≤2%</span>
             ) : (
               <X className="w-3.5 h-3.5 text-rose-600 dark:text-rose-400" strokeWidth={3} />
             )}
@@ -388,14 +506,46 @@ export default function SingleAnalyzerHasil2({
     });
   }, [result.engineResult.detectedIngredients]);
 
-  const riskIngredients = useMemo(
-    () => sortedDetectedIngredients.filter((i) => i.type === "TOXIC" || i.type === "HARSH"),
+  const hasProfileHighlights = useMemo(
+    () => sortedDetectedIngredients.some((i) => Boolean(i.profileHighlight)),
     [sortedDetectedIngredients]
   );
-  const goodIngredients = useMemo(
-    () => sortedDetectedIngredients.filter((i) => i.isKeyActive || i.type === "BUFFER"),
-    [sortedDetectedIngredients]
-  );
+
+  // V6.2: Eksklusif (0% duplikasi antar kolom) & berbasis profil kulit + 30 jurnal
+  const riskIngredients = useMemo(() => {
+    if (hasProfileHighlights) {
+      return sortedDetectedIngredients
+        .filter((i) => i.profileHighlight?.role === "ATTENTION")
+        .sort(
+          (a, b) =>
+            (b.profileHighlight?.priorityScore ?? 0) -
+            (a.profileHighlight?.priorityScore ?? 0)
+        );
+    }
+    return sortedDetectedIngredients.filter(
+      (i) => i.type === "TOXIC" || i.type === "HARSH"
+    );
+  }, [hasProfileHighlights, sortedDetectedIngredients]);
+
+  const goodIngredients = useMemo(() => {
+    if (hasProfileHighlights) {
+      return sortedDetectedIngredients
+        .filter((i) => i.profileHighlight?.role === "BENEFICIAL")
+        .sort(
+          (a, b) =>
+            (b.profileHighlight?.priorityScore ?? 0) -
+            (a.profileHighlight?.priorityScore ?? 0)
+        );
+    }
+    // Fallback riwayat lama tetap eksklusif agar tidak terjadi duplikasi
+    return sortedDetectedIngredients.filter(
+      (i) =>
+        (i.isKeyActive || i.type === "BUFFER") &&
+        i.type !== "TOXIC" &&
+        i.type !== "HARSH"
+    );
+  }, [hasProfileHighlights, sortedDetectedIngredients]);
+
   const comedoIngredients = useMemo(
     () => result.engineResult.detectedIngredients.filter((i) => i.comedogenicRating >= 1),
     [result.engineResult.detectedIngredients]
@@ -416,9 +566,13 @@ export default function SingleAnalyzerHasil2({
   const filteredDetectedPills = useMemo(() => {
     switch (ingredientFilter) {
       case "RISK":
-        return sortedDetectedIngredients.filter(
-          (i) => i.type === "TOXIC" || i.type === "HARSH"
-        );
+        return hasProfileHighlights
+          ? sortedDetectedIngredients.filter(
+              (i) => i.profileHighlight?.role === "ATTENTION"
+            )
+          : sortedDetectedIngredients.filter(
+              (i) => i.type === "TOXIC" || i.type === "HARSH"
+            );
       case "KEY_ACTIVE":
         return sortedDetectedIngredients.filter((i) => i.isKeyActive);
       case "BUFFER":
@@ -432,7 +586,7 @@ export default function SingleAnalyzerHasil2({
       default:
         return sortedDetectedIngredients;
     }
-  }, [ingredientFilter, sortedDetectedIngredients]);
+  }, [hasProfileHighlights, ingredientFilter, sortedDetectedIngredients]);
 
   const hasFormulationFocus = Boolean(
     result.engineResult.primaryProductFocus ||
@@ -440,7 +594,8 @@ export default function SingleAnalyzerHasil2({
         result.engineResult.secondaryProductFocuses.length > 0)
   );
   const hasHighlights = riskIngredients.length > 0 || goodIngredients.length > 0;
-  const bothHighlightColumns = riskIngredients.length > 0 && goodIngredients.length > 0;
+  // Tampilkan 2 kolom berdampingan jika ada bahan risiko (kolom kanan tampilkan kartu info jujur bila kosong)
+  const useTwoColumnHighlights = riskIngredients.length > 0;
   const totalIngredientsCount =
     sortedDetectedIngredients.length + result.engineResult.unknownIngredients.length;
 
@@ -521,6 +676,54 @@ export default function SingleAnalyzerHasil2({
             <p className="text-sm font-medium text-slate-600 dark:text-slate-300 leading-relaxed mb-4">
               {activeIngredient.benefits || "Penjelasan belum tersedia untuk bahan ini."}
             </p>
+
+            {/* Rincian Evaluasi Profil & Sitasi Jurnal (hanya muncul di modal agar kartu utama tetap minimalis) */}
+            {activeIngredient.profileHighlight &&
+              (activeIngredient.profileHighlight.reasons.length > 0 ||
+                activeIngredient.profileHighlight.neutralizedByAi) && (
+                <div
+                  className={`mb-4 p-3 rounded-xl border text-xs space-y-1.5 ${
+                    activeIngredient.profileHighlight.role === "ATTENTION"
+                      ? "bg-rose-50/70 dark:bg-rose-950/30 border-rose-200 dark:border-rose-800/70 text-rose-900 dark:text-rose-200"
+                      : "bg-emerald-50/70 dark:bg-emerald-950/30 border-emerald-200 dark:border-emerald-800/70 text-emerald-900 dark:text-emerald-200"
+                  }`}
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-[10px] font-black uppercase tracking-wider opacity-80">
+                      {activeIngredient.profileHighlight.role === "ATTENTION"
+                        ? "Catatan Profil Kulitmu"
+                        : "Manfaat untuk Profilmu"}
+                    </span>
+                    {activeIngredient.profileHighlight.matchesUserFocus && (
+                      <span className="inline-flex items-center gap-0.5 text-[9px] font-black px-1.5 py-0.5 rounded bg-teal-100 dark:bg-teal-900/60 text-teal-800 dark:text-teal-200">
+                        <AppIcon name="target" size={10} /> Fokusmu
+                      </span>
+                    )}
+                  </div>
+                  <ul className="space-y-1 list-disc pl-4 font-semibold leading-snug">
+                    {activeIngredient.profileHighlight.reasons.map((r, i) => (
+                      <li key={i}>{r}</li>
+                    ))}
+                  </ul>
+                  {activeIngredient.profileHighlight.neutralizedByAi && (
+                    <p className="text-[11px] font-bold text-emerald-700 dark:text-emerald-300 pt-0.5">
+                      ✓ {activeIngredient.profileHighlight.neutralizedByAi}
+                    </p>
+                  )}
+                  {activeIngredient.profileHighlight.referenceCodes.length > 0 && (
+                    <div className="pt-1">
+                      <CitationBadgeList
+                        codes={activeIngredient.profileHighlight.referenceCodes}
+                        citationMap={citationMap}
+                        onSelectCitation={(c) => {
+                          closeModal();
+                          setActiveCitation(c);
+                        }}
+                      />
+                    </div>
+                  )}
+                </div>
+              )}
 
             <div className="mb-5 bg-slate-50 dark:bg-slate-800/60 p-3 rounded-xl border border-slate-100 dark:border-slate-700">
               <label
@@ -819,7 +1022,7 @@ export default function SingleAnalyzerHasil2({
         >
           <div
             className={`grid grid-cols-1 ${
-              bothHighlightColumns ? "lg:grid-cols-2" : ""
+              useTwoColumnHighlights ? "lg:grid-cols-2" : ""
             } gap-5 items-start`}
           >
             {/* KIRI (PRIORITAS KLINIS 1): BAHAN PERLU PERHATIAN */}
@@ -834,17 +1037,15 @@ export default function SingleAnalyzerHasil2({
                   </span>
                 </div>
                 <p className="text-xs text-rose-700/75 dark:text-rose-300/75 mb-4 font-medium">
-                  Bahan aktif kuat atau berisiko yang terdeteksi dalam formulasi ini. Klik kartu untuk detail.
+                  Bahan berisiko, alergen, atau aktif kuat yang disesuaikan dengan profil kulitmu. Klik kartu untuk rincian.
                 </p>
-                <div
-                  className={`grid grid-cols-1 ${
-                    !bothHighlightColumns ? "md:grid-cols-2" : ""
-                  } gap-3.5`}
-                >
+                <div className="grid grid-cols-1 gap-3">
                   {visibleRiskIngredients.map((ing, idx) => (
                     <IngredientCard
                       key={`risk-${ing.name}-${idx}`}
                       ing={ing}
+                      citationMap={citationMap}
+                      onSelectCitation={setActiveCitation}
                       onClick={() => setActiveIngredient(ing)}
                     />
                   ))}
@@ -866,8 +1067,8 @@ export default function SingleAnalyzerHasil2({
               </div>
             )}
 
-            {/* KANAN: BAHAN UNGGULAN & PENENANG */}
-            {goodIngredients.length > 0 && (
+            {/* KANAN: BAHAN UNGGULAN & PENENANG (ATAU INFO JUJUR BILA KOSONG) */}
+            {(goodIngredients.length > 0 || riskIngredients.length > 0) && (
               <div className="bg-emerald-50/45 dark:bg-emerald-950/20 p-4 sm:p-5 rounded-2xl border border-emerald-200 dark:border-emerald-800/60">
                 <div className="flex items-center justify-between gap-2 mb-1.5">
                   <h4 className="text-sm sm:text-base font-black text-emerald-800 dark:text-emerald-300 flex items-center gap-2">
@@ -878,34 +1079,47 @@ export default function SingleAnalyzerHasil2({
                   </span>
                 </div>
                 <p className="text-xs text-emerald-700/75 dark:text-emerald-300/75 mb-4 font-medium">
-                  Bahan aktif utama &amp; penenang (buffer) yang memberikan manfaat ekstra bagi kulit.
+                  Aktif lembut, penyangga barrier (buffer), filter UV modern/mineral, &amp; surfaktan syndet ramah kulit.
                 </p>
-                <div
-                  className={`grid grid-cols-1 ${
-                    !bothHighlightColumns ? "md:grid-cols-2" : ""
-                  } gap-3.5`}
-                >
-                  {visibleGoodIngredients.map((ing, idx) => (
-                    <IngredientCard
-                      key={`good-${ing.name}-${idx}`}
-                      ing={ing}
-                      onClick={() => setActiveIngredient(ing)}
-                    />
-                  ))}
-                </div>
-                {goodIngredients.length > 3 && (
-                  <button
-                    type="button"
-                    onClick={() => setShowAllGoodIngredients((v) => !v)}
-                    className="w-full mt-4 py-2.5 bg-white/80 dark:bg-emerald-900/30 hover:bg-white dark:hover:bg-emerald-900/50 text-emerald-700 dark:text-emerald-300 text-xs font-bold rounded-xl border border-emerald-200 dark:border-emerald-700 transition-colors shadow-xs inline-flex items-center justify-center gap-1.5"
-                  >
-                    <span>
-                      {showAllGoodIngredients
-                        ? "Sembunyikan Bahan"
-                        : `Tampilkan +${goodIngredients.length - 3} Bahan Lainnya`}
-                    </span>
-                    {showAllGoodIngredients ? <ChevronUp className="w-3.5 h-3.5" /> : <ChevronDown className="w-3.5 h-3.5" />}
-                  </button>
+                {goodIngredients.length > 0 ? (
+                  <>
+                    <div
+                      className={`grid grid-cols-1 ${
+                        !useTwoColumnHighlights ? "md:grid-cols-2" : ""
+                      } gap-3`}
+                    >
+                      {visibleGoodIngredients.map((ing, idx) => (
+                        <IngredientCard
+                          key={`good-${ing.name}-${idx}`}
+                          ing={ing}
+                          citationMap={citationMap}
+                          onSelectCitation={setActiveCitation}
+                          onClick={() => setActiveIngredient(ing)}
+                        />
+                      ))}
+                    </div>
+                    {goodIngredients.length > 3 && (
+                      <button
+                        type="button"
+                        onClick={() => setShowAllGoodIngredients((v) => !v)}
+                        className="w-full mt-4 py-2.5 bg-white/80 dark:bg-emerald-900/30 hover:bg-white dark:hover:bg-emerald-900/50 text-emerald-700 dark:text-emerald-300 text-xs font-bold rounded-xl border border-emerald-200 dark:border-emerald-700 transition-colors shadow-xs inline-flex items-center justify-center gap-1.5"
+                      >
+                        <span>
+                          {showAllGoodIngredients
+                            ? "Sembunyikan Bahan"
+                            : `Tampilkan +${goodIngredients.length - 3} Bahan Lainnya`}
+                        </span>
+                        {showAllGoodIngredients ? <ChevronUp className="w-3.5 h-3.5" /> : <ChevronDown className="w-3.5 h-3.5" />}
+                      </button>
+                    )}
+                  </>
+                ) : (
+                  <div className="p-4 rounded-xl bg-white/75 dark:bg-slate-900/50 border border-dashed border-emerald-200 dark:border-emerald-800/70 text-xs text-slate-600 dark:text-slate-300 leading-relaxed flex items-start gap-2.5">
+                    <Info className="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0 mt-0.5" />
+                    <p>
+                      Tidak ada bahan penenang (buffer) atau aktif lembut non-iritatif yang terdeteksi di formulasi ini. Pertimbangkan melapisi pelembap <span className="font-bold">soothing / barrier</span> setelah pemakaian.
+                    </p>
+                  </div>
                 )}
               </div>
             )}

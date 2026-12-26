@@ -859,6 +859,39 @@ Kembalikan HANYA JSON valid tanpa markdown code block:
       finalMatchFlags = replaceNeutralizedFlags(finalMatchFlags, validatedAdjustments, "MATCH");
       finalSafetyFlags = replaceNeutralizedFlags(finalSafetyFlags, validatedAdjustments, "SAFETY");
 
+      // V6.2: Sinkronkan status netralisasi AI-Hybrid ke profileHighlight kartu bahan (tanpa mendowngrade CRITICAL/HARD_GATE)
+      if (validatedAdjustments.length > 0 && engineResult.detectedIngredients) {
+        for (const adj of validatedAdjustments) {
+          if (adj.pointsRestored <= 0) continue;
+          const triggerLower = adj.triggerIngredient.trim().toLowerCase();
+          if (!triggerLower) continue;
+
+          for (const ing of engineResult.detectedIngredients) {
+            const nameLower = ing.name.toLowerCase();
+            const canonLower = (ing.canonicalName || "").toLowerCase();
+            const isMatched =
+              nameLower === triggerLower ||
+              (canonLower !== "" && canonLower === triggerLower) ||
+              nameLower.includes(triggerLower) ||
+              triggerLower.includes(nameLower);
+
+            if (isMatched && ing.profileHighlight && ing.profileHighlight.role === "ATTENTION") {
+              ing.profileHighlight = {
+                ...ing.profileHighlight,
+                neutralizedByAi:
+                  adj.adjustedPenalty === 0
+                    ? `Dinetralkan AI-Hybrid (+${adj.pointsRestored} poin)`
+                    : `Diringankan AI-Hybrid (+${adj.pointsRestored} poin)`,
+                severity:
+                  adj.adjustedPenalty === 0 && ing.profileHighlight.severity === "WARNING"
+                    ? "CAUTION"
+                    : ing.profileHighlight.severity,
+              };
+            }
+          }
+        }
+      }
+
       // Sinkronkan override formulationFocus dengan matchFlags & matchScore
       if (aiResult.formulationFocus && !aiResult.formulationFocus.agreesWithEngine) {
         const synced = syncFormulationFocusOverride({
