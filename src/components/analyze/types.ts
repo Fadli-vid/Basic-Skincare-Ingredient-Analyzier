@@ -173,3 +173,104 @@ export type AnalysisSectionKey =
   | "recommendations";
 
 export type ExpandedSectionsMap = Record<AnalysisSectionKey, boolean>;
+
+export interface ProductReviewItem {
+  id?: string;
+  rating: number;
+  komentar?: string;
+  createdAt?: string;
+  editCount?: number;
+  isDeleted?: boolean;
+  user?: {
+    name?: string | null;
+    image?: string | null;
+  };
+}
+
+export interface SkinTechApprovalCheck {
+  key: "safety" | "match" | "regulatory" | "attention" | "coverage";
+  label: string;
+  passed: boolean;
+  detail: string;
+}
+
+export interface SkinTechApprovalStatus {
+  approved: boolean;
+  passedCount: number;
+  totalChecks: number;
+  checks: SkinTechApprovalCheck[];
+}
+
+export interface ChemicalBadges {
+  fragranceFree: boolean;
+  alcoholDenatFree: boolean;
+  sulfateFree: boolean;
+  pregnancySafe: boolean;
+  nonComedogenic: boolean;
+  barrierRich: boolean;
+}
+
+export interface ProductComparisonSummary {
+  safetyDelta: number;
+  matchDelta: number;
+  avoidedCulprits: string[];
+  sharedActives: string[];
+  gainedBenefits: string[];
+}
+
+export interface EnrichedRecommendationProduct {
+  id: string;
+  namaProduk: string;
+  tipeProduk: "FACEWASH" | "MOISTURIZER" | "SUNSCREEN";
+  gambarUrl: string;
+  tautanAfiliasi: string;
+  fokusProduk: string;
+  isPinKreator: boolean;
+  masalahKulitPin: string | null;
+  catatanKreator: string | null;
+  similarity: number;
+  matchScore: number;
+  safetyScore: number;
+  matchLabel?: string;
+  safetyLabel?: string;
+  rating: number;
+  reviewCount?: number;
+  bayesianRating?: number;
+  finalRankScore?: number;
+  isSameAsAnalyzed?: boolean;
+  skinTechApproval?: SkinTechApprovalStatus;
+  chemicalBadges?: ChemicalBadges;
+  reasons?: string[];
+  topBeneficialNames?: string[];
+  comparison?: ProductComparisonSummary | null;
+  komposisiAsli: string;
+  reviews: ProductReviewItem[];
+  targetSkinTypes?: string | null;
+  tagKhusus?: string | null;
+}
+
+export interface ComplementaryRoutineBlock {
+  title: string;
+  triggerReason: string;
+  targetType: "FACEWASH" | "MOISTURIZER" | "SUNSCREEN";
+  citationCode?: string;
+  items: EnrichedRecommendationProduct[];
+}
+
+export interface RecommendationResponse {
+  contextMode: "UPGRADE_SAFER" | "BEST_FIT";
+  contextBanner: {
+    title: string;
+    subtitle: string;
+    avoidedCulprits: string[];
+  } | null;
+  items: EnrichedRecommendationProduct[];
+  complementaryRoutine: ComplementaryRoutineBlock | null;
+}
+
+export interface AnalyzedSummaryForComparison {
+  productName: string;
+  productType: string;
+  matchScore: number;
+  safetyScore: number;
+}

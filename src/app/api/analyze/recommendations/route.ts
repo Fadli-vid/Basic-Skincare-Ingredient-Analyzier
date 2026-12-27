@@ -1,51 +1,136 @@
+// src/app/api/analyze/recommendations/route.ts
+// API Rekomendasi Produk V2 — Hybrid Clinical-Personalized Engine + SkinTech Approved + Cross-Category Pairing
 import { NextResponse } from "next/server";
 import { getServerSession } from "next-auth";
 import { ProductType } from "@prisma/client";
 import { authOptions } from "@/app/api/auth/[...nextauth]/route";
 import { prisma } from "@/lib/prisma";
-import {
-  runScoringEngine,
-  type UserProfile,
-} from "../perhitunganlogic/scoringEngine";
-import {
-  buildIngredientMatchIndex,
-  resolveIngredientsFromText,
-} from "@/lib/ingredientMatcher";
+import type { UserProfile } from "../perhitunganlogic/scoringEngine";
+import { buildIngredientMatchIndex } from "@/lib/ingredientMatcher";
 import { getClinicalEvidenceBundle } from "@/lib/clinicalEvidence/evidenceLoader";
 import { getIngredientDictionaryLite } from "@/lib/ingredientDictionaryCache";
+import {
+  buildRecommendationsV2,
+  type AnalyzedProductContext,
+  type CatalogProductSource,
+  type ProductTypeLiteral,
+} from "@/lib/recommendationEngine";
 
 export const dynamic = "force-dynamic";
 
 const VALID_PRODUCT_TYPES = new Set<string>(Object.values(ProductType));
 
+function resolvePairingTargetType(
+  productType: ProductTypeLiteral,
+  analyzedContext: AnalyzedProductContext | null
+): ProductTypeLiteral {
+  if (productType !== "SUNSCREEN" && analyzedContext?.hasPhotoRisk) {
+    return "SUNSCREEN";
+  }
+  if (
+    productType !== "MOISTURIZER" &&
+    (analyzedContext?.needsSoothingBuffer ||
+      (analyzedContext && analyzedContext.safetyScore < 80))
+  ) {
+    return "MOISTURIZER";
+  }
+  if (productType === "FACEWASH") return "MOISTURIZER";
+  if (productType === "MOISTURIZER") return "SUNSCREEN";
+  return "FACEWASH";
+}
+
 export async function POST(req: Request) {
   try {
     const body = await req.json();
-    const { ingredientsRaw, productType, userProfile } = body;
+    const { ingredientsRaw, productType, userProfile, analyzedContext } = body;
 
     if (!ingredientsRaw || typeof ingredientsRaw !== "string") {
-      return NextResponse.json([], { status: 200 });
+      return NextResponse.json(
+        { contextMode: "BEST_FIT", contextBanner: null, items: [], complementaryRoutine: null },
+        { status: 200 }
+      );
     }
 
     const normalizedType = String(productType || "").toUpperCase();
     if (!VALID_PRODUCT_TYPES.has(normalizedType)) {
-      return NextResponse.json([], { status: 200 });
+      return NextResponse.json(
+        { contextMode: "BEST_FIT", contextBanner: null, items: [], complementaryRoutine: null },
+        { status: 200 }
+      );
     }
+
+    const typedProductType = normalizedType as ProductTypeLiteral;
+
+    // Normalisasi analyzedContext dari frontend secara aman
+    const sanitizedContext: AnalyzedProductContext | null =
+      analyzedContext && typeof analyzedContext === "object"
+        ? {
+            productId:
+              typeof analyzedContext.productId === "string"
+                ? analyzedContext.productId
+                : null,
+            productName:
+              typeof analyzedContext.productName === "string"
+                ? analyzedContext.productName
+                : null,
+            productType: typedProductType,
+            matchScore: Number(analyzedContext.matchScore ?? 0),
+            safetyScore: Number(analyzedContext.safetyScore ?? 0),
+            attentionCulprits: Array.isArray(analyzedContext.attentionCulprits)
+              ? analyzedContext.attentionCulprits.filter(
+                  (c: unknown): c is string => typeof c === "string" && c.trim().length > 0
+                )
+              : [],
+            hasHardGate: Boolean(analyzedContext.hasHardGate),
+            hasPhotoRisk: Boolean(analyzedContext.hasPhotoRisk),
+            needsSoothingBuffer: Boolean(analyzedContext.needsSoothingBuffer),
+          }
+        : null;
+
+    const pairingTargetType = resolvePairingTargetType(typedProductType, sanitizedContext);
 
     // Prioritaskan profil kulit dari sesi server (anti-spoofing & selalu sinkron dengan 10 parameter terbaru)
     const session = await getServerSession(authOptions);
     const sessionUserId = (session?.user as { id?: string } | undefined)?.id;
 
+    // Query ramping: hanya tarik 2 kategori (kategori utama + kategori pairing klinis) & select kolom terbatas
     const [dictionary, catalogProducts, evidenceBundle, serverUser] = await Promise.all([
       getIngredientDictionaryLite(),
       prisma.productCatalog.findMany({
         where: {
-          tipeProduk: normalizedType as ProductType,
+          tipeProduk: {
+            in: [typedProductType as ProductType, pairingTargetType as ProductType],
+          },
         },
-        include: {
+        select: {
+          id: true,
+          namaProduk: true,
+          tipeProduk: true,
+          gambarUrl: true,
+          tautanAfiliasi: true,
+          komposisiAsli: true,
+          fokusProduk: true,
+          isPinKreator: true,
+          masalahKulitPin: true,
+          catatanKreator: true,
+          targetSkinTypes: true,
+          tagKhusus: true,
           reviews: {
             where: { isDeleted: false },
-            include: { user: true },
+            orderBy: { createdAt: "desc" },
+            select: {
+              id: true,
+              rating: true,
+              komentar: true,
+              createdAt: true,
+              editCount: true,
+              user: {
+                select: {
+                  name: true,
+                  image: true,
+                },
+              },
+            },
           },
           ingredients: {
             select: {
@@ -62,7 +147,21 @@ export async function POST(req: Request) {
       sessionUserId
         ? prisma.user.findUnique({
             where: { id: sessionUserId },
-            include: { profile: true },
+            select: {
+              profile: {
+                select: {
+                  skinType: true,
+                  age: true,
+                  isPregnantOrNursing: true,
+                  pregnancyStatus: true,
+                  hasBarrierCondition: true,
+                  usingPrescriptionAcneMed: true,
+                  severity: true,
+                  primaryFocus: true,
+                  allergies: true,
+                },
+              },
+            },
           })
         : Promise.resolve(null),
     ]);
@@ -92,93 +191,68 @@ export async function POST(req: Request) {
         };
 
     if (catalogProducts.length === 0) {
-      return NextResponse.json([], { status: 200 });
+      return NextResponse.json(
+        { contextMode: "BEST_FIT", contextBanner: null, items: [], complementaryRoutine: null },
+        { status: 200 }
+      );
     }
 
-    // Bangun indeks kamus satu kali untuk resolusi bahan input pengguna
     const matchIndex = buildIngredientMatchIndex(dictionary);
-    const userResolved = resolveIngredientsFromText(ingredientsRaw, matchIndex);
-    const userListArray = userResolved.matched.map((item) => item.inciName);
-    const userBahanCount = userListArray.length;
 
-    if (userBahanCount === 0) return NextResponse.json([], { status: 200 });
-
-    const recommendations = catalogProducts.map((product) => {
-      const { ingredients: linkedIngredients, ...productBase } = product;
-
-      // Gunakan relasi ProductIngredient (O(1)) dengan fallback ke komposisiAsli jika belum terhubung
-      const productStandardizedNames =
-        linkedIngredients.length > 0
-          ? new Set(linkedIngredients.map((item) => item.ingredient.name))
-          : new Set(
-              resolveIngredientsFromText(product.komposisiAsli, matchIndex).matched.map(
-                (item) => item.inciName
-              )
-            );
-
-      const productBahanCount = productStandardizedNames.size;
-
-      // === SIMILARITY V2: dengan penalti bahan berlebih ===
-      let matchCount = 0;
-      for (const uName of userListArray) {
-        if (productStandardizedNames.has(uName)) matchCount++;
-      }
-
-      // Base similarity: berapa % bahan user yang tercakup di produk katalog
-      const baseSimilarity = (matchCount / userBahanCount) * 100;
-
-      // Penalti kelebihan bahan: setiap bahan ekstra di katalog yang TIDAK ada di user, -3%
-      const extraIngredients = Math.max(0, productBahanCount - matchCount);
-      const excessPenalty = extraIngredients * 3;
-
-      // Bonus jika jumlah bahan sangat mirip (±3 bahan)
-      const sizeDiff = Math.abs(productBahanCount - userBahanCount);
-      const sizeBonus = sizeDiff <= 3 ? 5 : 0;
-
-      // Final similarity score (clamped 0-100)
-      const similarity = Math.max(
-        0,
-        Math.min(100, Math.round(baseSimilarity - excessPenalty + sizeBonus))
-      );
-
-      // Scoring engine V6 untuk matchScore & safetyScore
-      const analysis = runScoringEngine(
-        resolvedProfile,
-        {
-          productName: productBase.namaProduk,
-          productType: productBase.tipeProduk,
-          ingredientsRaw: productBase.komposisiAsli,
-        },
-        dictionary,
-        evidenceBundle
-      );
-
+    const toSource = (p: (typeof catalogProducts)[number]): CatalogProductSource => {
+      const reviewCount = p.reviews.length;
       const avgRating =
-        productBase.reviews.length > 0
-          ? productBase.reviews.reduce((acc, r) => acc + r.rating, 0) /
-            productBase.reviews.length
+        reviewCount > 0
+          ? p.reviews.reduce((acc, r) => acc + r.rating, 0) / reviewCount
           : 0;
-
       return {
-        ...productBase,
-        similarity,
-        matchScore: analysis.matchScore,
-        safetyScore: analysis.safetyScore,
-        komposisiAsli: productBase.komposisiAsli,
-        reviews: productBase.reviews,
-        rating: avgRating,
+        id: p.id,
+        namaProduk: p.namaProduk,
+        tipeProduk: p.tipeProduk as ProductTypeLiteral,
+        gambarUrl: p.gambarUrl,
+        tautanAfiliasi: p.tautanAfiliasi,
+        komposisiAsli: p.komposisiAsli,
+        fokusProduk: p.fokusProduk,
+        isPinKreator: p.isPinKreator,
+        masalahKulitPin: p.masalahKulitPin,
+        catatanKreator: p.catatanKreator,
+        targetSkinTypes: p.targetSkinTypes,
+        tagKhusus: p.tagKhusus,
+        linkedIngredientNames: p.ingredients.map((i) => i.ingredient.name),
+        avgRating,
+        reviewCount,
+        reviews: p.reviews,
       };
+    };
+
+    const sameTypeProducts: CatalogProductSource[] = [];
+    const crossCategoryProducts: CatalogProductSource[] = [];
+
+    for (const p of catalogProducts) {
+      const src = toSource(p);
+      if (src.tipeProduk === typedProductType) {
+        sameTypeProducts.push(src);
+      } else {
+        crossCategoryProducts.push(src);
+      }
+    }
+
+    const output = buildRecommendationsV2({
+      sameTypeProducts,
+      crossCategoryProducts,
+      ingredientsRaw,
+      productType: typedProductType,
+      profile: resolvedProfile,
+      dictionary,
+      matchIndex,
+      evidenceBundle,
+      analyzedContext: sanitizedContext,
     });
 
-    // Kembalikan semua produk dalam kategori terpilih untuk diproses di tab UI (misal: Rating Tertinggi)
-    const finalResult = recommendations.sort((a, b) => {
-      if (a.isPinKreator !== b.isPinKreator) return a.isPinKreator ? -1 : 1;
-      return b.similarity - a.similarity;
-    });
-
-    return NextResponse.json(finalResult, { status: 200 });
+    return NextResponse.json(output, { status: 200 });
   } catch (error: unknown) {
-    const message = error instanceof Error ? error.message : "Gagal memuat rekomendasi";
+    const message =
+      error instanceof Error ? error.message : "Gagal memuat rekomendasi";
     return NextResponse.json({ message }, { status: 500 });
   }
 }

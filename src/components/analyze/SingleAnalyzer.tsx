@@ -9,8 +9,10 @@ import AppIcon, { type AppIconName } from "@/components/ui/AppIcon";
 import type {
   AnalysisSectionKey,
   AnalyzeAgainPayload,
+  AnalyzedSummaryForComparison,
   ExpandedSectionsMap,
   FullAnalysisResponse,
+  RecommendationResponse,
   UserProfileSummary,
 } from "./types";
 import { ekstrakDaftarBahan } from "@/lib/pemisahBahan";
@@ -109,7 +111,8 @@ export default function SingleAnalyzer({ points, onPointsChange }: SingleAnalyze
   // Data Hasil API
   const [result, setResult] = useState<FullAnalysisResponse | null>(null);
   const [userProfile, setUserProfile] = useState<UserProfileSummary | null>(null);
-  const [recommendations, setRecommendations] = useState<any[]>([]);
+  const [recommendationData, setRecommendationData] =
+    useState<RecommendationResponse | null>(null);
   const [error, setError] = useState("");
 
   // Titik Referensi untuk animasi gulir otomatis (Auto-Scroll)
@@ -248,7 +251,7 @@ export default function SingleAnalyzer({ points, onPointsChange }: SingleAnalyze
     setExpandedSections(
       isMobileViewport ? MOBILE_EXPANDED_SECTIONS : DEFAULT_EXPANDED_SECTIONS
     );
-    setRecommendations([]); // Reset rekomendasi lama setiap mulai analisis baru
+    setRecommendationData(null); // Reset rekomendasi lama setiap mulai analisis baru
 
     try {
       // 1. Jalankan Analisis Utama (Evaluasi Laboratorium Klinis)
@@ -312,21 +315,69 @@ export default function SingleAnalyzer({ points, onPointsChange }: SingleAnalyze
         updatePointsVal(Math.max(0, pointsVal - deducted));
       }
 
-      // 2. Jalankan Pencarian Rekomendasi Produk Mirip 🚀
+      // 2. Jalankan Pencarian Rekomendasi Produk V2 (Sadar Konteks + SkinTech Approved + Pairing Rutinitas)
+      const eng = responseData.engineResult;
+      const attentionCulprits = (eng.detectedIngredients || [])
+        .filter(
+          (i) =>
+            i.profileHighlight?.role === "ATTENTION" &&
+            (i.profileHighlight.severity === "CRITICAL" ||
+              i.profileHighlight.severity === "WARNING")
+        )
+        .map((i) => i.canonicalName || i.name);
+
+      const hasHardGate =
+        (eng.safetyFlags || []).some(
+          (f) => f.enforcementTier === "HARD_GATE" && f.pointsDeducted > 0
+        ) ||
+        (eng.regulatoryAlerts || []).some((a) => a.enforcementTier === "HARD_GATE");
+
+      const hasPhotoRisk =
+        (eng.matchedRuleIds || []).includes("MR-BPOM-007") ||
+        (eng.detectedIngredients || []).some((i) =>
+          /\b(glycolic acid|lactic acid|mandelic acid|retinol|retinal|retinaldehyde|adapalene|tretinoin|tazarotene)\b/i.test(
+            i.canonicalName || i.name
+          )
+        );
+
+      const needsSoothingBuffer =
+        (eng.safetyFlags || []).some((f) =>
+          f.message.toLowerCase().includes("formulasi kurang lembut")
+        ) ||
+        ((eng.detectedIngredients || []).some((i) => i.type === "HARSH") &&
+          (eng.detectedIngredients || []).filter((i) => i.type === "BUFFER").length === 0);
+
       const resRec = await fetch("/api/analyze/recommendations", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           ingredientsRaw: ingredients,
           productType: productType,
-          userProfile: userProfile
+          userProfile: userProfile,
+          analyzedContext: {
+            productId: selectedCatalogProduct?.id ?? null,
+            productName: productName.trim() || null,
+            matchScore: eng.matchScore,
+            safetyScore: eng.safetyScore,
+            attentionCulprits,
+            hasHardGate,
+            hasPhotoRisk,
+            needsSoothingBuffer,
+          },
         }),
       });
 
       if (resRec.ok) {
         const { data: dataRec } = await parseJsonResponseSafely(resRec);
-        if (Array.isArray(dataRec)) {
-          setRecommendations(dataRec);
+        if (dataRec && typeof dataRec === "object" && !Array.isArray(dataRec) && "items" in dataRec) {
+          setRecommendationData(dataRec as RecommendationResponse);
+        } else if (Array.isArray(dataRec)) {
+          setRecommendationData({
+            contextMode: "BEST_FIT",
+            contextBanner: null,
+            items: dataRec,
+            complementaryRoutine: null,
+          });
         }
       }
 
@@ -354,7 +405,7 @@ export default function SingleAnalyzer({ points, onPointsChange }: SingleAnalyze
     setSelectedCatalogProduct(null);
     setIsFormCollapsed(false);
     setResult(null); // Tutup hasil lama
-    setRecommendations([]); // Tutup rekomendasi lama
+    setRecommendationData(null); // Tutup rekomendasi lama
     window.scrollTo({ top: 0, behavior: "smooth" }); // Gulir ke atas secara mulus
   };
 
@@ -807,7 +858,7 @@ export default function SingleAnalyzer({ points, onPointsChange }: SingleAnalyze
                   <AppIcon name="books" size={14} /> {result.engineResult.citations.length}
                 </button>
               )}
-              {recommendations.length > 0 && (
+              {recommendationData && recommendationData.items.length > 0 && (
                 <button
                   type="button"
                   onClick={() => scrollToSection("section-recommendations", "recommendations")}
@@ -845,20 +896,28 @@ export default function SingleAnalyzer({ points, onPointsChange }: SingleAnalyze
             />
           </div>
 
-          {/* BAGIAN B: Katalog Rekomendasi (P7 — Alternatif Mirip dari Database) 🛍️ */}
-          {recommendations.length > 0 && (
-            <div className="pt-4">
-              <ProductRecommendation
-                products={recommendations}
-                userPrimaryFocus={(userProfile as any)?.primaryFocus || userProfile?.skinType || ""}
-                userIngredients={ingredients}
-                userSkinType={userProfile?.skinType || ""}
-                onAnalyzeThis={handleAnalyzeThis}
-                isOpen={expandedSections.recommendations}
-                onToggle={() => toggleSection("recommendations")}
-              />
-            </div>
-          )}
+          {/* BAGIAN B: Katalog Rekomendasi V2 (SkinTech Approved + Sadar Konteks + Pairing Rutinitas) */}
+          {recommendationData &&
+            (recommendationData.items.length > 0 ||
+              (recommendationData.complementaryRoutine?.items.length ?? 0) > 0) && (
+              <div className="pt-4">
+                <ProductRecommendation
+                  recommendationData={recommendationData}
+                  analyzedSummary={
+                    {
+                      productName: productName.trim() || "Produk yang Dianalisis",
+                      productType,
+                      matchScore: result.engineResult.matchScore,
+                      safetyScore: result.engineResult.safetyScore,
+                    } satisfies AnalyzedSummaryForComparison
+                  }
+                  userIngredients={ingredients}
+                  onAnalyzeThis={handleAnalyzeThis}
+                  isOpen={expandedSections.recommendations}
+                  onToggle={() => toggleSection("recommendations")}
+                />
+              </div>
+            )}
         </div>
       )}
 

@@ -4,30 +4,45 @@
 import { useState, useEffect } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { useSession } from "next-auth/react";
-import { ChevronDown, ChevronUp, MessageCircle, Star, ThumbsUp, X } from "lucide-react";
+import { Check, ChevronDown, ChevronUp, MessageCircle, Star, ThumbsUp, X } from "lucide-react";
 import AppIcon from "@/components/ui/AppIcon";
 import { ekstrakDaftarBahan } from "@/lib/pemisahBahan";
-import type { AnalyzeAgainPayload } from "./types";
+import type {
+  AnalyzeAgainPayload,
+  AnalyzedSummaryForComparison,
+  EnrichedRecommendationProduct,
+  ProductReviewItem,
+} from "./types";
 
 interface ProductDetailModalProps {
-  product: any;
+  product: EnrichedRecommendationProduct;
+  analyzedSummary?: AnalyzedSummaryForComparison | null;
   userIngredients: string;
   onClose: () => void;
   onAnalyzeThis: (payload: string | AnalyzeAgainPayload) => void;
-  onReviewAdded?: (newReview: any) => void;
+  onReviewAdded?: (newReview: ProductReviewItem) => void;
   showSimilarity?: boolean;
 }
 
-export default function ProductDetailModal({ product, userIngredients, onClose, onAnalyzeThis, onReviewAdded, showSimilarity = false }: ProductDetailModalProps) {
+export default function ProductDetailModal({
+  product,
+  analyzedSummary,
+  userIngredients,
+  onClose,
+  onAnalyzeThis,
+  onReviewAdded,
+  showSimilarity = false,
+}: ProductDetailModalProps) {
   const { data: session } = useSession();
 
   const [rating, setRating] = useState(5);
   const [comment, setComment] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
 
-  const [localReviews, setLocalReviews] = useState<any[]>(product.reviews || []);
+  const [localReviews, setLocalReviews] = useState<ProductReviewItem[]>(product.reviews || []);
   const [filterStar, setFilterStar] = useState<number>(0);
   const [showAllComposition, setShowAllComposition] = useState(false);
+  const [showApprovalChecks, setShowApprovalChecks] = useState(false);
 
   const productImages = product.gambarUrl ? product.gambarUrl.split(',').map((u: string) => u.trim()).filter(Boolean) : [];
   const [currentImageIndex, setCurrentImageIndex] = useState(0);
@@ -123,8 +138,9 @@ export default function ProductDetailModal({ product, userIngredients, onClose, 
       setComment("");
       setRating(5);
 
-    } catch (err: any) {
-      alert(err.message || "Terjadi kesalahan sistem saat menyimpan ulasan.");
+    } catch (err: unknown) {
+      const msg = err instanceof Error ? err.message : "Terjadi kesalahan sistem saat menyimpan ulasan.";
+      alert(msg);
     } finally {
       setIsSubmitting(false);
     }
@@ -144,8 +160,9 @@ export default function ProductDetailModal({ product, userIngredients, onClose, 
       alert(data.message);
       // Hapus dari state lokal
       setLocalReviews(prev => prev.filter(r => r.id !== reviewId));
-    } catch (err: any) {
-      alert(err.message || "Gagal menghapus ulasan.");
+    } catch (err: unknown) {
+      const msg = err instanceof Error ? err.message : "Gagal menghapus ulasan.";
+      alert(msg);
     }
   };
 
@@ -274,28 +291,223 @@ export default function ProductDetailModal({ product, userIngredients, onClose, 
               </div>
             </div>
 
-            <div className="md:col-span-7 space-y-5">
+            <div className="md:col-span-7 space-y-4">
+              {/* STATUS SKINTECH APPROVED (1 BARIS RINGKAS + EXPAND 5 SYARAT KLINIS) */}
+              {product.skinTechApproval && (
+                <div
+                  className={`rounded-2xl border p-3.5 transition-colors ${
+                    product.skinTechApproval.approved
+                      ? "bg-emerald-50/75 dark:bg-emerald-950/30 border-emerald-200 dark:border-emerald-800/70"
+                      : "bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-800"
+                  }`}
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    <div className="flex items-center gap-2 min-w-0">
+                      <AppIcon
+                        name={product.skinTechApproval.approved ? "shield" : "scale"}
+                        size={17}
+                        className="shrink-0"
+                      />
+                      <div className="min-w-0">
+                        <p
+                          className={`text-xs font-black leading-tight ${
+                            product.skinTechApproval.approved
+                              ? "text-emerald-800 dark:text-emerald-300"
+                              : "text-slate-800 dark:text-slate-100"
+                          }`}
+                        >
+                          {product.skinTechApproval.approved
+                            ? "SkinTech Approved untuk Profilmu"
+                            : `Evaluasi Klinis Profilmu (${product.skinTechApproval.passedCount}/${product.skinTechApproval.totalChecks} Syarat)`}
+                        </p>
+                        <p className="text-[10px] font-semibold text-slate-500 dark:text-slate-400">
+                          Aman {product.safetyScore}/100 · Cocok {product.matchScore}/100
+                        </p>
+                      </div>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => setShowApprovalChecks((v) => !v)}
+                      className="shrink-0 inline-flex items-center gap-1 text-[10px] font-bold px-2.5 py-1 rounded-lg bg-white/80 dark:bg-slate-800 text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-700 hover:bg-white dark:hover:bg-slate-700 transition-colors cursor-pointer"
+                    >
+                      <span>{showApprovalChecks ? "Tutup" : "5 Syarat"}</span>
+                      {showApprovalChecks ? (
+                        <ChevronUp className="w-3 h-3" />
+                      ) : (
+                        <ChevronDown className="w-3 h-3" />
+                      )}
+                    </button>
+                  </div>
+
+                  {showApprovalChecks && (
+                    <ul className="mt-3 pt-2.5 border-t border-slate-200/70 dark:border-slate-700/70 space-y-1.5">
+                      {product.skinTechApproval.checks.map((chk) => (
+                        <li
+                          key={chk.key}
+                          className="flex items-start gap-2 text-[11px]"
+                        >
+                          <span
+                            className={`mt-0.5 w-4 h-4 rounded-full flex items-center justify-center shrink-0 ${
+                              chk.passed
+                                ? "bg-emerald-100 dark:bg-emerald-900/60 text-emerald-700 dark:text-emerald-300"
+                                : "bg-rose-100 dark:bg-rose-900/60 text-rose-600 dark:text-rose-300"
+                            }`}
+                          >
+                            {chk.passed ? (
+                              <Check className="w-2.5 h-2.5" strokeWidth={3} />
+                            ) : (
+                              <X className="w-2.5 h-2.5" strokeWidth={3} />
+                            )}
+                          </span>
+                          <div className="min-w-0">
+                            <span className="font-bold text-slate-800 dark:text-slate-200">
+                              {chk.label}:{" "}
+                            </span>
+                            <span className="text-slate-600 dark:text-slate-400 font-medium">
+                              {chk.detail}
+                            </span>
+                          </div>
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                </div>
+              )}
+
+              {/* PERBANDINGAN HEAD-TO-HEAD (RINGKAS: PRODUK INI VS PRODUK YANG DIANALISIS) */}
+              {analyzedSummary && product.comparison && !product.isSameAsAnalyzed && (
+                <div className="bg-white dark:bg-slate-900 p-3.5 sm:p-4 rounded-2xl border border-slate-200 dark:border-slate-800 space-y-2.5 shadow-xs">
+                  <div className="flex items-center justify-between gap-2">
+                    <h3 className="text-[10px] font-black text-slate-500 dark:text-slate-400 uppercase tracking-widest">
+                      Perbandingan vs {analyzedSummary.productName}
+                    </h3>
+                  </div>
+
+                  <div className="grid grid-cols-2 gap-2.5">
+                    <div className="p-2.5 rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-100 dark:border-slate-700">
+                      <span className="block text-[9px] font-bold uppercase text-slate-400">
+                        Keamanan Klinis
+                      </span>
+                      <div className="flex items-baseline gap-1.5 mt-0.5 flex-wrap">
+                        <span className="text-xs font-bold text-slate-400 line-through">
+                          {analyzedSummary.safetyScore}
+                        </span>
+                        <span className="text-sm font-black text-slate-900 dark:text-slate-100">
+                          → {product.safetyScore}
+                        </span>
+                        {product.comparison.safetyDelta !== 0 && (
+                          <span
+                            className={`text-[10px] font-black px-1.5 py-0.5 rounded ${
+                              product.comparison.safetyDelta > 0
+                                ? "bg-emerald-100 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300"
+                                : "bg-rose-100 dark:bg-rose-950/60 text-rose-600 dark:text-rose-300"
+                            }`}
+                          >
+                            {product.comparison.safetyDelta > 0 ? "+" : ""}
+                            {product.comparison.safetyDelta}
+                          </span>
+                        )}
+                      </div>
+                    </div>
+
+                    <div className="p-2.5 rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-100 dark:border-slate-700">
+                      <span className="block text-[9px] font-bold uppercase text-slate-400">
+                        Kecocokan Profil
+                      </span>
+                      <div className="flex items-baseline gap-1.5 mt-0.5 flex-wrap">
+                        <span className="text-xs font-bold text-slate-400 line-through">
+                          {analyzedSummary.matchScore}
+                        </span>
+                        <span className="text-sm font-black text-slate-900 dark:text-slate-100">
+                          → {product.matchScore}
+                        </span>
+                        {product.comparison.matchDelta !== 0 && (
+                          <span
+                            className={`text-[10px] font-black px-1.5 py-0.5 rounded ${
+                              product.comparison.matchDelta > 0
+                                ? "bg-emerald-100 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300"
+                                : "bg-amber-100 dark:bg-amber-950/60 text-amber-700 dark:text-amber-300"
+                            }`}
+                          >
+                            {product.comparison.matchDelta > 0 ? "+" : ""}
+                            {product.comparison.matchDelta}
+                          </span>
+                        )}
+                      </div>
+                    </div>
+                  </div>
+
+                  {(product.comparison.avoidedCulprits.length > 0 ||
+                    product.comparison.gainedBenefits.length > 0) && (
+                    <div className="space-y-1.5 pt-1 text-[11px]">
+                      {product.comparison.avoidedCulprits.length > 0 && (
+                        <div className="flex items-center gap-1.5 flex-wrap">
+                          <span className="font-bold text-emerald-700 dark:text-emerald-300 shrink-0">
+                            ✓ Bebas dari:
+                          </span>
+                          {product.comparison.avoidedCulprits.map((c, i) => (
+                            <span
+                              key={i}
+                              className="px-2 py-0.5 rounded-md bg-emerald-50 dark:bg-emerald-950/40 text-emerald-800 dark:text-emerald-200 border border-emerald-200/70 dark:border-emerald-800/60 text-[10px] font-bold capitalize"
+                            >
+                              {c}
+                            </span>
+                          ))}
+                        </div>
+                      )}
+                      {product.comparison.gainedBenefits.length > 0 && (
+                        <div className="flex items-center gap-1.5 flex-wrap">
+                          <span className="font-bold text-teal-700 dark:text-teal-300 shrink-0">
+                            + Keunggulan:
+                          </span>
+                          {product.comparison.gainedBenefits.map((b, i) => (
+                            <span
+                              key={i}
+                              className="px-2 py-0.5 rounded-md bg-teal-50 dark:bg-teal-950/40 text-teal-800 dark:text-teal-200 border border-teal-200/70 dark:border-teal-800/60 text-[10px] font-bold capitalize"
+                            >
+                              {b}
+                            </span>
+                          ))}
+                        </div>
+                      )}
+                    </div>
+                  )}
+                </div>
+              )}
+
               <div>
-                <h3 className="text-[10px] font-black text-slate-400 dark:text-slate-500 uppercase tracking-widest mb-2.5">Fokus Perawatan Produk</h3>
-                <div className="flex flex-wrap gap-2">
+                <h3 className="text-[10px] font-black text-slate-400 dark:text-slate-500 uppercase tracking-widest mb-2.5">Fokus &amp; Atribut Klinis</h3>
+                <div className="flex flex-wrap gap-1.5">
                   {focusList.map((fokus: string, idx: number) => (
-                    <span key={idx} className="inline-flex items-center gap-1 bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800 text-[10px] font-black uppercase px-3 py-1.5 rounded-lg shadow-xs">
+                    <span key={idx} className="inline-flex items-center gap-1 bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800 text-[10px] font-black uppercase px-2.5 py-1 rounded-lg shadow-xs">
                       <AppIcon name="sparkles" size={12} /> {fokus}
                     </span>
                   ))}
-                </div>
-                {/* Tag Khusus & Target Kulit */}
-                <div className="flex flex-wrap gap-2 mt-2.5">
-                  {product.targetSkinTypes && product.targetSkinTypes.split(",").map((st: string) => st.trim()).filter(Boolean).map((st: string, i: number) => (
-                    <span key={`st-${i}`} className="inline-flex items-center gap-1 text-[9px] font-bold text-teal-700 dark:text-teal-300 bg-teal-50 dark:bg-teal-950/50 border border-teal-200 dark:border-teal-800 px-2 py-1 rounded-lg shadow-xs">
-                      <AppIcon name="target" size={11} /> {st}
+                  {product.chemicalBadges?.fragranceFree && (
+                    <span className="text-[10px] font-bold px-2 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700">
+                      Bebas Pewangi
                     </span>
-                  ))}
-                  {product.tagKhusus && product.tagKhusus.split(",").map((tag: string) => tag.trim()).filter(Boolean).map((tag: string, i: number) => (
-                    <span key={`tag-${i}`} className="inline-flex items-center gap-1 text-[9px] font-bold text-violet-600 dark:text-violet-300 bg-violet-50 dark:bg-violet-950/50 border border-violet-200 dark:border-violet-800 px-2 py-1 rounded-lg shadow-xs capitalize">
-                      <AppIcon name="label" size={11} /> {tag}
+                  )}
+                  {product.chemicalBadges?.alcoholDenatFree && (
+                    <span className="text-[10px] font-bold px-2 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700">
+                      Bebas Alkohol Denat
                     </span>
-                  ))}
+                  )}
+                  {product.chemicalBadges?.sulfateFree && product.tipeProduk === "FACEWASH" && (
+                    <span className="text-[10px] font-bold px-2 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700">
+                      Bebas Sulfat
+                    </span>
+                  )}
+                  {product.chemicalBadges?.pregnancySafe && (
+                    <span className="text-[10px] font-bold px-2 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700">
+                      Ramah Bumil
+                    </span>
+                  )}
+                  {product.chemicalBadges?.nonComedogenic && (
+                    <span className="text-[10px] font-bold px-2 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700">
+                      Non-Komedogenik
+                    </span>
+                  )}
                 </div>
               </div>
 
@@ -380,7 +592,7 @@ export default function ProductDetailModal({ product, userIngredients, onClose, 
                 <div className="flex items-center gap-1.5 bg-amber-50 dark:bg-amber-950/40 px-3 py-1.5 rounded-xl border border-amber-200 dark:border-amber-800 shadow-xs">
                   <Star className="w-4 h-4 fill-amber-400 text-amber-400" />
                   <span className="font-black text-amber-800 dark:text-amber-300 text-sm">
-                    {localReviews.length > 0 ? (localReviews.reduce((acc: number, r: any) => acc + r.rating, 0) / localReviews.length).toFixed(1) : "0.0"}
+                    {localReviews.length > 0 ? (localReviews.reduce((acc: number, r: ProductReviewItem) => acc + r.rating, 0) / localReviews.length).toFixed(1) : "0.0"}
                   </span>
                 </div>
               </div>
@@ -426,12 +638,19 @@ export default function ProductDetailModal({ product, userIngredients, onClose, 
                     {charCount}/60 HURUF
                   </span>
                   <div className="flex gap-2">
-                    {session?.user?.name && localReviews.find(r => r.user?.name === session.user?.name && !r.isDeleted) ? (
-                      <button type="button" onClick={() => handleDeleteReview(localReviews.find(r => r.user?.name === session.user?.name && !r.isDeleted).id)} className="px-4 py-2 bg-white dark:bg-slate-800 hover:bg-rose-50 dark:hover:bg-rose-950/50 text-rose-600 dark:text-rose-400 border border-rose-200 dark:border-rose-800 font-black rounded-xl text-xs transition-all active:scale-95 shadow-xs inline-flex items-center gap-1.5">
-                        <span>Hapus Ulasan</span>
-                        <AppIcon name="trash" size={14} />
-                      </button>
-                    ) : null}
+                    {(() => {
+                      const ownRev = session?.user?.name
+                        ? localReviews.find(
+                            (r) => r.user?.name === session.user?.name && !r.isDeleted && r.id
+                          )
+                        : null;
+                      return ownRev?.id ? (
+                        <button type="button" onClick={() => handleDeleteReview(ownRev.id!)} className="px-4 py-2 bg-white dark:bg-slate-800 hover:bg-rose-50 dark:hover:bg-rose-950/50 text-rose-600 dark:text-rose-400 border border-rose-200 dark:border-rose-800 font-black rounded-xl text-xs transition-all active:scale-95 shadow-xs inline-flex items-center gap-1.5">
+                          <span>Hapus Ulasan</span>
+                          <AppIcon name="trash" size={14} />
+                        </button>
+                      ) : null;
+                    })()}
                     <button 
                       disabled={isSubmitting || !comment.trim() || charCount > 60 || !session} 
                       className={`px-5 py-2 font-bold rounded-xl text-xs transition-all flex items-center justify-center gap-1.5 active:scale-95 ${
@@ -449,14 +668,14 @@ export default function ProductDetailModal({ product, userIngredients, onClose, 
 
               <div className="space-y-3.5 max-h-[300px] overflow-y-auto custom-scrollbar pr-1">
                 {filteredReviews.length > 0 ? (
-                  filteredReviews.map((rev: any, i: number) => (
+                  filteredReviews.map((rev: ProductReviewItem, i: number) => (
                     <motion.div initial={{ opacity: 0, x: 16 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: i * 0.05 }} key={i} className="bg-white dark:bg-slate-900 p-4 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-xs flex flex-col sm:flex-row gap-3 sm:gap-4 items-stretch overflow-hidden">
                       <div className="flex-shrink-0 w-full sm:w-[135px] flex flex-col justify-start border-b sm:border-b-0 sm:border-r border-slate-100 dark:border-slate-800 pb-2.5 sm:pb-0 sm:pr-3.5">
                         <span className="font-black text-teal-700 dark:text-teal-400 text-xs sm:text-sm leading-snug break-words">{rev.user?.name || "Pengguna Aplikasi"}</span>
                         <span className="text-[10px] italic text-slate-400 dark:text-slate-500 mt-0.5">
                           {rev.createdAt ? new Date(rev.createdAt).toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' }) : new Date().toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' })}
                         </span>
-                        {rev.editCount > 1 && (
+                        {(rev.editCount ?? 0) > 1 && (
                           <span className="text-[9px] font-bold text-slate-500 dark:text-slate-400 bg-slate-100 dark:bg-slate-800 px-1.5 py-0.5 rounded mt-1.5 w-fit">
                             Ditulis Ulang
                           </span>

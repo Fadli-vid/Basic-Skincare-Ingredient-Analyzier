@@ -648,8 +648,9 @@ export async function syncProductsToUnknownQueue(options: {
  * lalu tambahkan baris ProductIngredient secara otomatis sesuai orderIndex label.
  */
 export async function linkIngredientToExistingProducts(ingredientId: string): Promise<number> {
-  const ingredient = await prisma.ingredientDictionary.findUnique({
-    where: { id: ingredientId },
+  // Muat seluruh kamus agar pencocokan menggunakan pemenang terbaik global (EXACT/ALIAS selalu menang atas FUZZY),
+  // mencegah bahan baru membajak token bahan lain via fuzzy substring (mis. "disodium edta" vs "disodium edta-copper").
+  const allEntries = await prisma.ingredientDictionary.findMany({
     select: {
       id: true,
       name: true,
@@ -660,9 +661,10 @@ export async function linkIngredientToExistingProducts(ingredientId: string): Pr
     },
   });
 
+  const ingredient = allEntries.find((e) => e.id === ingredientId);
   if (!ingredient) return 0;
 
-  const singleIndex = buildIngredientMatchIndex([ingredient]);
+  const fullIndex = buildIngredientMatchIndex(allEntries);
   const inciLower = ingredient.name.trim().toLowerCase();
   const BATCH_SIZE = 50;
   let cursorId: string | undefined;
@@ -695,8 +697,8 @@ export async function linkIngredientToExistingProducts(ingredientId: string): Pr
         const cleanToken = tokens[tokenIdx].trim().toLowerCase();
         if (!cleanToken) continue;
 
-        const hit = matchSingleToken(cleanToken, singleIndex);
-        if (hit) {
+        const hit = matchSingleToken(cleanToken, fullIndex);
+        if (hit && hit.entry.id === ingredient.id) {
           toCreate.push({
             productId: product.id,
             ingredientId: ingredient.id,
