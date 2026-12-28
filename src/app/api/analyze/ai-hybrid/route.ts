@@ -43,11 +43,11 @@ export const maxDuration = 120;
 // ========================================================
 const PER_MODEL_TIMEOUT_MS = Math.max(
   8_000,
-  Number(process.env.AI_HYBRID_MODEL_TIMEOUT_MS) || 22_000
+  Number(process.env.AI_HYBRID_MODEL_TIMEOUT_MS) || 30_000
 );
 const TOTAL_CASCADE_BUDGET_MS = Math.max(
   PER_MODEL_TIMEOUT_MS + 10_000,
-  Number(process.env.AI_HYBRID_TOTAL_BUDGET_MS) || 50_000
+  Number(process.env.AI_HYBRID_TOTAL_BUDGET_MS) || 55_000
 );
 const MIN_REMAINING_BUDGET_MS = 6_000;
 
