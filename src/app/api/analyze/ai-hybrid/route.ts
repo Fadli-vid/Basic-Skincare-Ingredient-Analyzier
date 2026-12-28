@@ -21,8 +21,10 @@ import {
   estimateTokenCount,
   hasImmutableZeroLock,
   replaceNeutralizedFlags,
+  sanitizeAiCompactInsights,
   syncFormulationFocusOverride,
   validateAdjustments,
+  type AiCompactInsights,
   type PenaltyAdjustment,
 } from "@/lib/clinicalEvidence/aiHybridHelpers";
 
@@ -198,6 +200,7 @@ interface AiHybridResult {
     clarification: string;
     isTypoSuspected: boolean;
   }[];
+  compactInsights?: AiCompactInsights;
 }
 
 // Default fallback model list
@@ -515,6 +518,12 @@ Masukkan klarifikasi tersebut ke dalam array "toxicClarifications". Jangan ubah 
 ATURAN 10 — LARANGAN PLACEHOLDER KOSONG (MUTLAK):
 Anda DILARANG keras membiarkan simbol angka kosong atau tak lengkap seperti "#", "/", atau "(%)". Tuliskan nomor urut INCI, denominator rating, atau persentase konsentrasi secara lengkap (seperti "#8", "3/5", atau "<1%") sesuai data yang valid dari database dan daftar bahan.
 
+ATURAN 11 — ANALISIS FISIKOKIMIA FORMULA UTUH & RINGKASAN PRAKTIS (PRIVILEGE AI-HYBRID):
+Manfaatkan keahlian kimia formulasi Anda untuk menilai karakter keseluruhan produk secara holistik yang tidak bisa dihitung rumus kaku:
+- Deteksi basis pembersih: apakah sabun basa tersaponifikasi (kombinasi Potassium/Sodium Hydroxide + Lauric/Myristic/Palmitic/Stearic Acid → berpotensi kesat/pH basa) atau syndet lembut pH seimbang.
+- Deteksi estetika & kompatibilitas pakai: potensi white cast pada kulit sawo matang (jika Titanium Dioxide / Zinc Oxide / Tinosorb M berada di zona dominan), potensi pilling di bawah riasan (jika bertumpuk beberapa polimer pengental/silikon berat), atau risiko oksidasi bahan aktif sensitif (seperti L-Ascorbic Acid tanpa penstabil antioksidan).
+- Tuangkan temuan paling relevan dan praktis ke objek "compactInsights" dengan bahasa Indonesia awam yang jernih, ringkas (≤16 kata/poin), tanpa kontradiksi dengan skor keamanan/HARD_GATE. Jika skor keamanan <40 atau ada HARD_GATE/Alergi Mutlak, WAJIB set timing = "HINDARI" dan DILARANG menulis klaim "aman/ramah sensitif" pada "pros".
+
 === PARAMETER & KONDISI KLINIS MUTLAK (WAJIB DIPATUHI) ===
 
 1. DEFINISI KULIT SENSITIF (Untuk parameter safeForSensitive)
@@ -641,6 +650,17 @@ Kembalikan HANYA JSON valid tanpa markdown code block:
       "isTypoSuspected": true
     }
   ],
+  "compactInsights": {
+    "pros": ["Maks 3 poin kelebihan natural bahasa awam (<=16 kata per poin). Jangan tulis klaim aman jika ada HARD_GATE/Alergi/Keamanan <40."],
+    "cons": ["Maks 3 poin kekurangan/risiko terpenting bahasa awam (<=16 kata per poin), dahulukan HARD_GATE/Alergi jika ada."],
+    "usagePlan": {
+      "timing": "PAGI | MALAM | PAGI_MALAM | HINDARI",
+      "frequency": "Contoh: Harian | 2-3x/minggu | 1-2x/minggu | Tidak disarankan",
+      "shortTip": "1 kalimat cara pakai praktis sesuai profil kulit & tipe produk."
+    },
+    "formulationNotes": ["Opsional 0-2 catatan fisikokimia nyata (mis. basis sabun pH basa, potensi white cast, pilling, atau stabilitas); kosongkan [] jika tidak ada catatan khusus."],
+    "alternativeSearchCue": "1 kalimat kriteria produk pengganti ideal jika skor keamanan/kecocokan <80, atau null jika produk sudah sangat baik."
+  },
   "aiUnknownAnalysis": "analisis bahan asing atau 'Semua bahan terverifikasi'"
 }
 `;
@@ -935,6 +955,17 @@ Kembalikan HANYA JSON valid tanpa markdown code block:
       const getMatchLabel = (s: number) => s === 100 ? "Sempurna" : s >= 90 ? "Sangat Cocok" : s >= 75 ? "Cocok" : s >= 50 ? "Kurang Optimal" : "Tidak Cocok";
       const getSafetyLabel = (s: number) => s === 100 ? "Sangat Aman" : s >= 80 ? "Aman" : s >= 60 ? "Butuh Adaptasi / Hati-hati" : s >= 40 ? "Berisiko / Batasi Penggunaan" : "Hindari Mutlak";
 
+      // Sanitasi & Guard Konsistensi Server-Side untuk compactInsights (Opsi A: kunci HINDARI & anti-kontradiksi)
+      const sanitizedCompactInsights = sanitizeAiCompactInsights(
+        aiResult.compactInsights,
+        {
+          finalSafetyScore,
+          finalMatchScore,
+          productType: productType as "FACEWASH" | "MOISTURIZER" | "SUNSCREEN",
+          engineResult,
+        }
+      );
+
       // AI Hybrid data for frontend consultation card
       aiHybridData = {
         rekomendasiAkhir: aiResult.rekomendasiAkhir || "",
@@ -943,6 +974,7 @@ Kembalikan HANYA JSON valid tanpa markdown code block:
         synergyAnalysis: aiResult.synergyAnalysis || [],
         warningsAndAdvice: aiResult.warningsAndAdvice || { clashes: [] },
         aiUnknownAnalysis: aiResult.aiUnknownAnalysis || "",
+        compactInsights: sanitizedCompactInsights,
         adjustmentsSummary: validatedAdjustments.map(a => ({
           trigger: a.triggerIngredient,
           neutralizers: a.neutralizerIngredients,

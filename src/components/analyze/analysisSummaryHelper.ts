@@ -6,8 +6,19 @@ import type { AppIconName } from "@/components/ui/AppIcon";
 import type {
   FlagDetail,
   FullAnalysisResponse,
+  UsageTiming,
   UserProfileSummary,
 } from "./types";
+
+const CLIENT_FALSE_SAFETY_CLAIM_REGEX =
+  /\b(ramah\s*sensitif|sangat\s*aman|aman\s*(digunakan|dipakai|harian|untuk\s*(kulit|semua|harian|ibu\s*hamil))|minim\s*risiko\s*iritasi|bebas\s*(iritasi|alergi|risiko)|tidak\s*(menimbulkan\s*iritasi|berisiko)|cocok\s*untuk\s*(kulit\s*sensitif|rutinitas\s*harian))\b/i;
+
+const VALID_USAGE_TIMINGS = new Set<UsageTiming>([
+  "PAGI",
+  "MALAM",
+  "PAGI_MALAM",
+  "HINDARI",
+]);
 
 export interface CompactVerdictMeta {
   statusKey: string;
@@ -35,6 +46,14 @@ export interface CompactAiPrivilege {
   clashesCount: number;
   synergiesCount: number;
   modelLabel: string | null;
+  usagePlan: {
+    timing: UsageTiming;
+    frequency: string;
+    shortTip: string;
+  } | null;
+  formulationNotes: string[];
+  alternativeSearchCue: string | null;
+  usedAiCraftedBullets: boolean;
 }
 
 export interface CompactAnalysisSummary {
@@ -447,6 +466,9 @@ export function buildCompactAnalysisSummary(
 
   // 7. Privilege Khusus AI-Hybrid (ringkas, elegan, tidak memadatkan kartu!)
   let aiPrivilege: CompactAiPrivilege | null = null;
+  let finalPros = pros;
+  let finalCons = cons;
+
   if (result.aiHybridData) {
     const ai = result.aiHybridData;
     const rawFull =
@@ -471,6 +493,111 @@ export function buildCompactAnalysisSummary(
       (eng.safetyScore < 80 || eng.matchScore < 80) &&
       Boolean(ai.overallSummary?.alternativeSkinType?.trim());
 
+    // Defense-in-depth client guard untuk compactInsights AI-Hybrid V2
+    const ci = ai.compactInsights;
+    let usagePlan: CompactAiPrivilege["usagePlan"] = null;
+    let formulationNotes: string[] = [];
+    let alternativeSearchCue: string | null = null;
+    let usedAiCraftedBullets = false;
+
+    if (ci) {
+      const guardedAiPros: string[] = [];
+      for (const item of ci.pros || []) {
+        if (guardedAiPros.length >= 3) break;
+        const clean = typeof item === "string" ? item.replace(/\s+/g, " ").trim() : "";
+        if (!clean) continue;
+        if (isSevereSafetyRisk && CLIENT_FALSE_SAFETY_CLAIM_REGEX.test(clean)) {
+          continue;
+        }
+        if (!guardedAiPros.some((p) => p.toLowerCase() === clean.toLowerCase())) {
+          guardedAiPros.push(clean);
+        }
+      }
+
+      const guardedAiCons: string[] = [];
+      for (const item of ci.cons || []) {
+        const clean = typeof item === "string" ? item.replace(/\s+/g, " ").trim() : "";
+        if (!clean) continue;
+        if (!guardedAiCons.some((c) => c.toLowerCase() === clean.toLowerCase())) {
+          guardedAiCons.push(clean);
+        }
+      }
+
+      if (isSevereSafetyRisk) {
+        const blockingAlert =
+          criticalAlerts.find((a) => a.id === "allergy-hardgate") ||
+          criticalAlerts.find((a) => a.severity === "HARD_GATE");
+        if (blockingAlert) {
+          const priorityLine = `${blockingAlert.title}: ${blockingAlert.summary}`;
+          const firstLower = (guardedAiCons[0] || "").toLowerCase();
+          const alreadyMentionsHazard =
+            firstLower.includes("alergi") ||
+            firstLower.includes("dilarang") ||
+            firstLower.includes("terlarang") ||
+            firstLower.includes("hamil") ||
+            firstLower.includes(blockingAlert.title.toLowerCase().slice(0, 14));
+          if (!alreadyMentionsHazard) {
+            guardedAiCons.unshift(priorityLine);
+          }
+        }
+      }
+      const trimmedAiCons = guardedAiCons.slice(0, 3);
+
+      if (guardedAiPros.length > 0) {
+        finalPros = guardedAiPros;
+        usedAiCraftedBullets = true;
+      }
+      if (trimmedAiCons.length > 0) {
+        finalCons = trimmedAiCons;
+        usedAiCraftedBullets = true;
+      }
+
+      if (isSevereSafetyRisk) {
+        usagePlan = {
+          timing: "HINDARI",
+          frequency: "Tidak disarankan",
+          shortTip:
+            "Hindari pemakaian produk ini karena risiko keamanan tinggi bagi profilmu; pertimbangkan alternatif SkinTech Approved di bawah.",
+        };
+      } else if (ci.usagePlan) {
+        const rawTiming = String(ci.usagePlan.timing || "")
+          .trim()
+          .toUpperCase()
+          .replace(/[\s-]+/g, "_") as UsageTiming;
+        const timing: UsageTiming = VALID_USAGE_TIMINGS.has(rawTiming)
+          ? rawTiming
+          : "PAGI_MALAM";
+        usagePlan = {
+          timing,
+          frequency:
+            ci.usagePlan.frequency?.trim() ||
+            (eng.safetyScore >= 80 ? "Harian" : "2–3x/minggu"),
+          shortTip: ci.usagePlan.shortTip?.trim() || quickTip,
+        };
+      }
+
+      formulationNotes = (ci.formulationNotes || [])
+        .map((n) => (typeof n === "string" ? n.replace(/\s+/g, " ").trim() : ""))
+        .filter(Boolean)
+        .slice(0, 2);
+
+      if (
+        (eng.safetyScore < 80 || eng.matchScore < 80) &&
+        typeof ci.alternativeSearchCue === "string" &&
+        ci.alternativeSearchCue.trim().length > 0
+      ) {
+        alternativeSearchCue = ci.alternativeSearchCue.trim();
+      }
+    } else if (isSevereSafetyRisk) {
+      // Fallback aman untuk riwayat AI-Hybrid lama bila produk berstatus Hindari
+      usagePlan = {
+        timing: "HINDARI",
+        frequency: "Tidak disarankan",
+        shortTip:
+          "Hindari pemakaian produk ini karena risiko keamanan tinggi bagi profilmu; pertimbangkan alternatif SkinTech Approved di bawah.",
+      };
+    }
+
     aiPrivilege = {
       summaryText,
       fullText,
@@ -483,14 +610,18 @@ export function buildCompactAnalysisSummary(
       clashesCount: ai.warningsAndAdvice?.clashes?.length ?? 0,
       synergiesCount: ai.synergyAnalysis?.length ?? 0,
       modelLabel: ai.modelUsed ? ai.modelUsed.replace("openrouter/", "") : null,
+      usagePlan,
+      formulationNotes,
+      alternativeSearchCue,
+      usedAiCraftedBullets,
     };
   }
 
   return {
     verdict,
     profileLine,
-    pros,
-    cons,
+    pros: finalPros,
+    cons: finalCons,
     quickTip,
     aiPrivilege,
     criticalAlerts: criticalAlerts.slice(0, 2),

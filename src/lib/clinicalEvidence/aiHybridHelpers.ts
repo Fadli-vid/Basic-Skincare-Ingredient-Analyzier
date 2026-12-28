@@ -14,7 +14,21 @@ import {
   type UserProfile,
 } from "@/app/api/analyze/perhitunganlogic/scoringEngine";
 
-export const AI_HYBRID_PROMPT_VERSION = "v6.1-inci-position";
+export const AI_HYBRID_PROMPT_VERSION = "v6.2-smart-consultation";
+
+export type UsageTiming = "PAGI" | "MALAM" | "PAGI_MALAM" | "HINDARI";
+
+export interface AiCompactInsights {
+  pros: string[];
+  cons: string[];
+  usagePlan: {
+    timing: UsageTiming;
+    frequency: string;
+    shortTip: string;
+  };
+  formulationNotes: string[];
+  alternativeSearchCue: string | null;
+}
 
 export const FOCUS_CATEGORIES = [
   "Mencerahkan & Bekas Jerawat",
@@ -639,5 +653,199 @@ export function syncFormulationFocusOverride(params: {
     matchFlags: nextFlags,
     matchScore: nextScore,
     wasSynced: true,
+  };
+}
+
+const BLOCKING_REGULATORY_CATEGORIES = new Set([
+  "BPOM_BANNED",
+  "BPOM_DRUG_STATUS",
+  "BPOM_RINSE_OFF_VIOLATION",
+  "PREGNANCY_LACTATION",
+  "AGE_RESTRICTION",
+]);
+
+const FALSE_SAFETY_CLAIM_REGEX =
+  /\b(ramah\s*sensitif|sangat\s*aman|aman\s*(digunakan|dipakai|harian|untuk\s*(kulit|semua|harian|ibu\s*hamil))|minim\s*risiko\s*iritasi|bebas\s*(iritasi|alergi|risiko)|tidak\s*(menimbulkan\s*iritasi|berisiko)|cocok\s*untuk\s*(kulit\s*sensitif|rutinitas\s*harian))\b/i;
+
+function trimCompactLine(raw: unknown, maxLen: number): string {
+  if (typeof raw !== "string") return "";
+  const cleaned = raw.replace(/\s+/g, " ").trim();
+  if (!cleaned) return "";
+  if (cleaned.length <= maxLen) return cleaned;
+  return cleaned.slice(0, maxLen - 1).replace(/\s+\S*$/, "") + "…";
+}
+
+function getPrimaryHardGateReason(engineResult: EngineResult): string | null {
+  const allergyFlag = (engineResult.safetyFlags || []).find(
+    (f) =>
+      f.enforcementTier === "HARD_GATE" &&
+      f.message.toLowerCase().includes("alergi mutlak")
+  );
+  if (allergyFlag) {
+    const culprits = (allergyFlag.culprits || []).slice(0, 2).join(" & ");
+    return culprits
+      ? `Mengandung pemicu alergi tercatat di profilmu (${culprits}).`
+      : "Mengandung bahan pemicu alergi yang tercatat di profil kulitmu.";
+  }
+
+  const blockingAlert = (engineResult.regulatoryAlerts || []).find(
+    (a) =>
+      a.enforcementTier === "HARD_GATE" &&
+      BLOCKING_REGULATORY_CATEGORIES.has(a.category)
+  );
+  if (blockingAlert) {
+    const culprits = (blockingAlert.culprits || []).slice(0, 2).join(" & ");
+    return culprits
+      ? `${blockingAlert.title} (${culprits}).`
+      : `${blockingAlert.title}.`;
+  }
+
+  const hardFlag = (engineResult.safetyFlags || []).find(
+    (f) => f.enforcementTier === "HARD_GATE" && f.pointsDeducted >= 50
+  );
+  if (hardFlag) {
+    return trimCompactLine(hardFlag.message, 135);
+  }
+  return null;
+}
+
+/**
+ * Guard Konsistensi & Anti-Halusinasi Server-Side untuk `compactInsights` dari AI-Hybrid:
+ * - Memastikan jadwal terkunci "HINDARI" bila safetyScore < 40 atau ada HARD_GATE pemblokir.
+ * - Menyaring klaim "aman / ramah sensitif" dari `pros` saat produk berisiko tinggi.
+ * - Memastikan penyebab HARD_GATE / Alergi Mutlak selalu tampil di urutan #1 `cons`.
+ */
+export function sanitizeAiCompactInsights(
+  raw: unknown,
+  params: {
+    finalSafetyScore: number;
+    finalMatchScore: number;
+    productType: "FACEWASH" | "MOISTURIZER" | "SUNSCREEN";
+    engineResult: EngineResult;
+  }
+): AiCompactInsights | null {
+  if (!raw || typeof raw !== "object") return null;
+  const obj = raw as Record<string, unknown>;
+  const { finalSafetyScore, finalMatchScore, productType, engineResult } = params;
+
+  const hasBlockingAlert = (engineResult.regulatoryAlerts || []).some(
+    (a) =>
+      a.enforcementTier === "HARD_GATE" &&
+      BLOCKING_REGULATORY_CATEGORIES.has(a.category)
+  );
+  const isUnsafeLock =
+    finalSafetyScore < 40 ||
+    hasImmutableZeroLock(engineResult) ||
+    (hasBlockingAlert && finalSafetyScore < 70);
+
+  // 1. Pros (maks 3 item, bebas klaim aman palsu saat isUnsafeLock)
+  const rawPros = Array.isArray(obj.pros) ? obj.pros : [];
+  const pros: string[] = [];
+  for (const item of rawPros) {
+    if (pros.length >= 3) break;
+    const line = trimCompactLine(item, 135);
+    if (!line) continue;
+    if (isUnsafeLock && FALSE_SAFETY_CLAIM_REGEX.test(line)) continue;
+    if (!pros.some((p) => p.toLowerCase() === line.toLowerCase())) {
+      pros.push(line);
+    }
+  }
+
+  // 2. Cons (maks 3 item; wajib dahulukan HARD_GATE / Alergi Mutlak bila isUnsafeLock)
+  const rawCons = Array.isArray(obj.cons) ? obj.cons : [];
+  const cons: string[] = [];
+  for (const item of rawCons) {
+    const line = trimCompactLine(item, 145);
+    if (!line) continue;
+    if (!cons.some((c) => c.toLowerCase() === line.toLowerCase())) {
+      cons.push(line);
+    }
+  }
+
+  if (isUnsafeLock) {
+    const hardGateLine = getPrimaryHardGateReason(engineResult);
+    if (hardGateLine) {
+      const keyWord = hardGateLine.toLowerCase().slice(0, 18);
+      const alreadyFirst =
+        cons.length > 0 &&
+        (cons[0].toLowerCase().includes("alergi") ||
+          cons[0].toLowerCase().includes("dilarang") ||
+          cons[0].toLowerCase().includes("hamil") ||
+          cons[0].toLowerCase().includes("terlarang") ||
+          cons[0].toLowerCase().includes(keyWord));
+      if (!alreadyFirst) {
+        const filtered = cons.filter(
+          (c) => c.toLowerCase() !== hardGateLine.toLowerCase()
+        );
+        cons.length = 0;
+        cons.push(hardGateLine, ...filtered);
+      }
+    }
+  }
+  const finalCons = cons.slice(0, 3);
+
+  // 3. Usage Plan (terkunci HINDARI saat isUnsafeLock)
+  const rawPlan =
+    obj.usagePlan && typeof obj.usagePlan === "object"
+      ? (obj.usagePlan as Record<string, unknown>)
+      : {};
+  const rawTiming =
+    typeof rawPlan.timing === "string"
+      ? rawPlan.timing.trim().toUpperCase().replace(/[\s-]+/g, "_")
+      : "";
+  const validTimings = new Set<UsageTiming>([
+    "PAGI",
+    "MALAM",
+    "PAGI_MALAM",
+    "HINDARI",
+  ]);
+
+  let timing: UsageTiming = validTimings.has(rawTiming as UsageTiming)
+    ? (rawTiming as UsageTiming)
+    : productType === "SUNSCREEN"
+      ? "PAGI"
+      : "PAGI_MALAM";
+
+  let frequency =
+    trimCompactLine(rawPlan.frequency, 36) ||
+    (finalSafetyScore >= 80 ? "Harian" : "2–3x/minggu");
+  let shortTip =
+    trimCompactLine(rawPlan.shortTip, 165) ||
+    "Lakukan patch test 2–3 hari di area rahang sebelum pemakaian penuh.";
+
+  if (isUnsafeLock) {
+    timing = "HINDARI";
+    frequency = "Tidak disarankan";
+    shortTip =
+      "Hindari pemakaian produk ini karena risiko keamanan tinggi bagi profilmu; pertimbangkan alternatif SkinTech Approved di bawah.";
+  }
+
+  // 4. Catatan Fisikokimia Formula (opsional, 0-2 poin ringkas)
+  const rawNotes = Array.isArray(obj.formulationNotes) ? obj.formulationNotes : [];
+  const formulationNotes: string[] = [];
+  for (const n of rawNotes) {
+    if (formulationNotes.length >= 2) break;
+    const line = trimCompactLine(n, 145);
+    if (line && !formulationNotes.some((x) => x.toLowerCase() === line.toLowerCase())) {
+      formulationNotes.push(line);
+    }
+  }
+
+  // 5. Kriteria Pencarian Alternatif AI (hanya bila skor belum optimal)
+  const alternativeSearchCue =
+    finalSafetyScore < 80 || finalMatchScore < 80
+      ? trimCompactLine(obj.alternativeSearchCue, 140) || null
+      : null;
+
+  return {
+    pros,
+    cons: finalCons,
+    usagePlan: {
+      timing,
+      frequency,
+      shortTip,
+    },
+    formulationNotes,
+    alternativeSearchCue,
   };
 }

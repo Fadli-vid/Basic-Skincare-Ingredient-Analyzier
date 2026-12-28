@@ -1011,6 +1011,13 @@ export default function SingleAnalyzer({ points, onPointsChange }: SingleAnalyze
                       safetyScore: result.engineResult.safetyScore,
                     } satisfies AnalyzedSummaryForComparison
                   }
+                  aiAlternativeCue={
+                    result.engineResult.safetyScore < 80 ||
+                    result.engineResult.matchScore < 80
+                      ? (result.aiHybridData?.compactInsights
+                          ?.alternativeSearchCue ?? null)
+                      : null
+                  }
                   userIngredients={ingredients}
                   onAnalyzeThis={handleAnalyzeThis}
                   isOpen={expandedSections.recommendations}

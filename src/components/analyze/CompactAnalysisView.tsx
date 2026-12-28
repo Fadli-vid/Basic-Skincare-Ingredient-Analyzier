@@ -4,9 +4,50 @@
 
 import { useMemo, useState } from "react";
 import { ArrowRight, Check, ChevronDown, ChevronUp } from "lucide-react";
-import AppIcon from "@/components/ui/AppIcon";
+import AppIcon, { type AppIconName } from "@/components/ui/AppIcon";
 import { buildCompactAnalysisSummary } from "./analysisSummaryHelper";
-import type { FullAnalysisResponse, UserProfileSummary } from "./types";
+import type {
+  FullAnalysisResponse,
+  UsageTiming,
+  UserProfileSummary,
+} from "./types";
+
+function getUsageTimingMeta(timing: UsageTiming): {
+  icon: AppIconName;
+  label: string;
+  className: string;
+} {
+  switch (timing) {
+    case "PAGI":
+      return {
+        icon: "sun",
+        label: "Pagi saja",
+        className:
+          "bg-amber-50 dark:bg-amber-950/50 text-amber-700 dark:text-amber-300 border-amber-200/80 dark:border-amber-800/70",
+      };
+    case "MALAM":
+      return {
+        icon: "moon",
+        label: "Malam saja",
+        className:
+          "bg-indigo-100/80 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-300 border-indigo-200/80 dark:border-indigo-800/70",
+      };
+    case "HINDARI":
+      return {
+        icon: "prohibited",
+        label: "Tidak disarankan dipakai",
+        className:
+          "bg-rose-100/90 dark:bg-rose-950/60 text-rose-700 dark:text-rose-300 border-rose-200 dark:border-rose-800",
+      };
+    default:
+      return {
+        icon: "sparkles",
+        label: "Pagi & Malam",
+        className:
+          "bg-teal-50 dark:bg-teal-950/50 text-teal-700 dark:text-teal-300 border-teal-200/80 dark:border-teal-800/70",
+      };
+  }
+}
 
 interface CompactAnalysisViewProps {
   result: FullAnalysisResponse;
@@ -47,6 +88,7 @@ export default function CompactAnalysisView({
   onOpenDetailed,
 }: CompactAnalysisViewProps) {
   const [expandAiSummary, setExpandAiSummary] = useState(false);
+  const [expandOptionalGuide, setExpandOptionalGuide] = useState(false);
 
   const summary = useMemo(
     () => buildCompactAnalysisSummary(result, userProfile),
@@ -228,69 +270,172 @@ export default function CompactAnalysisView({
           </div>
         </div>
 
-        {/* PRIVILEGE AI-HYBRID (TERINTEGRASI RINGKAS) ATAU SARAN CEPAT */}
-        {summary.aiPrivilege ? (
-          <div className="rounded-2xl bg-gradient-to-br from-indigo-50/80 via-white to-violet-50/60 dark:from-indigo-950/35 dark:via-slate-900 dark:to-violet-950/30 border border-indigo-200/80 dark:border-indigo-800/70 p-3.5 sm:p-4 space-y-2.5">
-            <div className="flex items-center justify-between gap-2 flex-wrap">
-              <span className="inline-flex items-center gap-1.5 text-[11px] font-black text-indigo-800 dark:text-indigo-300">
-                <AppIcon name="sparkles" size={14} /> Kesimpulan &amp; Saran AI-Hybrid
-              </span>
-              {summary.aiPrivilege.neutralizedCount > 0 && (
-                <span className="inline-flex items-center gap-1 text-[10px] font-black px-2 py-0.5 rounded-full bg-emerald-100 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800">
-                  <Check className="w-2.5 h-2.5" strokeWidth={3} />
-                  {summary.aiPrivilege.neutralizedCount} risiko dinetralkan (+
-                  {summary.aiPrivilege.restoredPoints} poin)
-                </span>
-              )}
-            </div>
+        {/* PRIVILEGE AI-HYBRID (TERINTEGRASI RINGKAS + EXPAND/COLLAPSE OPSIONAL) ATAU SARAN CEPAT */}
+        {summary.aiPrivilege ? (() => {
+          const aiPriv = summary.aiPrivilege;
+          const usagePlan = aiPriv.usagePlan;
+          const timingMeta = usagePlan
+            ? getUsageTimingMeta(isUnsafeToUse ? "HINDARI" : usagePlan.timing)
+            : null;
+          const showAvoidChip =
+            Boolean(usagePlan) &&
+            (isUnsafeToUse || usagePlan?.timing === "HINDARI");
+          const hasOptionalGuide = Boolean(
+            usagePlan?.shortTip ||
+              aiPriv.formulationNotes.length > 0 ||
+              aiPriv.alternativeSkinType
+          );
 
-            <p className="text-xs sm:text-[13px] font-medium text-slate-700 dark:text-slate-200 leading-relaxed">
-              {expandAiSummary
-                ? summary.aiPrivilege.fullText
-                : summary.aiPrivilege.summaryText}
-              {summary.aiPrivilege.isTruncated && (
-                <button
-                  type="button"
-                  onClick={() => setExpandAiSummary((v) => !v)}
-                  className="ml-1.5 inline-flex items-center gap-0.5 text-[11px] font-bold text-indigo-600 dark:text-indigo-400 hover:underline cursor-pointer"
-                >
-                  {expandAiSummary ? (
-                    <>
-                      Ringkas <ChevronUp className="w-3 h-3" />
-                    </>
+          return (
+            <div className="rounded-2xl bg-gradient-to-br from-indigo-50/80 via-white to-violet-50/60 dark:from-indigo-950/35 dark:via-slate-900 dark:to-violet-950/30 border border-indigo-200/80 dark:border-indigo-800/70 p-3.5 sm:p-4 space-y-2.5">
+              <div className="flex items-center justify-between gap-2 flex-wrap">
+                <span className="inline-flex items-center gap-1.5 text-[11px] font-black text-indigo-800 dark:text-indigo-300">
+                  <AppIcon name="sparkles" size={14} /> Kesimpulan &amp; Saran AI-Hybrid
+                </span>
+                {aiPriv.neutralizedCount > 0 && (
+                  <span className="inline-flex items-center gap-1 text-[10px] font-black px-2 py-0.5 rounded-full bg-emerald-100 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800">
+                    <Check className="w-2.5 h-2.5" strokeWidth={3} />
+                    {aiPriv.neutralizedCount} risiko dinetralkan (+
+                    {aiPriv.restoredPoints} poin)
+                  </span>
+                )}
+              </div>
+
+              {/* MINI-CHIP JADWAL PAKAI (2 CHIP RINGKAS ATAU 1 CHIP HINDARI) */}
+              {usagePlan && timingMeta && (
+                <div className="flex items-center gap-1.5 flex-wrap">
+                  {showAvoidChip ? (
+                    <span className="inline-flex items-center gap-1 text-[10px] sm:text-[11px] font-black px-2.5 py-0.5 rounded-full bg-rose-100/90 dark:bg-rose-950/60 text-rose-700 dark:text-rose-300 border border-rose-200 dark:border-rose-800">
+                      <AppIcon name="prohibited" size={11} />
+                      <span>Tidak disarankan dipakai</span>
+                    </span>
                   ) : (
                     <>
-                      Baca penuh <ChevronDown className="w-3 h-3" />
+                      <span
+                        className={`inline-flex items-center gap-1 text-[10px] sm:text-[11px] font-bold px-2 py-0.5 rounded-full border ${timingMeta.className}`}
+                      >
+                        <AppIcon name={timingMeta.icon} size={11} />
+                        <span>{timingMeta.label}</span>
+                      </span>
+                      <span className="inline-flex items-center gap-1 text-[10px] sm:text-[11px] font-bold px-2 py-0.5 rounded-full bg-white/90 dark:bg-slate-800/80 text-slate-700 dark:text-slate-200 border border-slate-200/90 dark:border-slate-700">
+                        <AppIcon name="clock" size={11} />
+                        <span>{usagePlan.frequency}</span>
+                      </span>
                     </>
                   )}
-                </button>
+                </div>
               )}
-            </p>
 
-            {summary.aiPrivilege.alternativeSkinType && (
-              <p className="text-[11px] font-semibold text-indigo-700/85 dark:text-indigo-300/85">
-                Lebih ideal untuk: {summary.aiPrivilege.alternativeSkinType}
+              <p className="text-xs sm:text-[13px] font-medium text-slate-700 dark:text-slate-200 leading-relaxed">
+                {expandAiSummary ? aiPriv.fullText : aiPriv.summaryText}
+                {aiPriv.isTruncated && (
+                  <button
+                    type="button"
+                    onClick={() => setExpandAiSummary((v) => !v)}
+                    className="ml-1.5 inline-flex items-center gap-0.5 text-[11px] font-bold text-indigo-600 dark:text-indigo-400 hover:underline cursor-pointer"
+                  >
+                    {expandAiSummary ? (
+                      <>
+                        Ringkas <ChevronUp className="w-3 h-3" />
+                      </>
+                    ) : (
+                      <>
+                        Baca penuh <ChevronDown className="w-3 h-3" />
+                      </>
+                    )}
+                  </button>
+                )}
               </p>
-            )}
 
-            <div className="pt-1 flex items-center justify-between gap-2 flex-wrap border-t border-indigo-100/80 dark:border-indigo-900/50">
-              <span className="text-[10px] font-semibold text-slate-500 dark:text-slate-400">
-                {summary.aiPrivilege.synergiesCount > 0 ||
-                summary.aiPrivilege.clashesCount > 0
-                  ? `${summary.aiPrivilege.synergiesCount} sinergi · ${summary.aiPrivilege.clashesCount} potensi bentrok`
-                  : "Tersedia rincian mitigasi & interaksi bahan"}
-              </span>
-              <button
-                type="button"
-                onClick={() => onOpenDetailed("ai-hybrid-dashboard")}
-                className="text-[11px] font-black text-indigo-700 dark:text-indigo-300 hover:underline inline-flex items-center gap-1 cursor-pointer"
-              >
-                Lihat Mitigasi &amp; Sinergi AI
-                <ArrowRight className="w-3.5 h-3.5" />
-              </button>
+              {/* EXPAND/COLLAPSE OPSIONAL: CARA PAKAI, CATATAN FORMULA, & ALTERNATIF TIPE KULIT (DEFAULT TERTUTUP) */}
+              {hasOptionalGuide && (
+                <div className="space-y-2">
+                  <button
+                    type="button"
+                    onClick={() => setExpandOptionalGuide((v) => !v)}
+                    aria-expanded={expandOptionalGuide}
+                    className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[11px] font-bold bg-white/80 hover:bg-white dark:bg-slate-800/70 dark:hover:bg-slate-800 text-indigo-700 dark:text-indigo-300 border border-indigo-200/70 dark:border-indigo-800/60 transition-colors cursor-pointer"
+                  >
+                    <AppIcon name="bulb" size={12} />
+                    <span>
+                      {aiPriv.formulationNotes.length > 0
+                        ? "Panduan Pakai & Catatan Formula"
+                        : "Panduan Pakai"}
+                    </span>
+                    {expandOptionalGuide ? (
+                      <ChevronUp className="w-3.5 h-3.5 shrink-0" />
+                    ) : (
+                      <ChevronDown className="w-3.5 h-3.5 shrink-0" />
+                    )}
+                  </button>
+
+                  {expandOptionalGuide && (
+                    <div className="rounded-xl bg-white/85 dark:bg-slate-900/70 border border-indigo-100 dark:border-indigo-900/60 p-2.5 sm:p-3 space-y-2 text-[11px] sm:text-xs text-slate-700 dark:text-slate-200 leading-relaxed">
+                      {usagePlan?.shortTip && (
+                        <div className="flex items-start gap-2">
+                          <AppIcon name="bulb" size={13} className="shrink-0 mt-0.5" />
+                          <p>
+                            <span className="font-bold text-slate-900 dark:text-slate-100">
+                              Cara Pakai:{" "}
+                            </span>
+                            {usagePlan.shortTip}
+                          </p>
+                        </div>
+                      )}
+
+                      {aiPriv.formulationNotes.length > 0 && (
+                        <div className="flex items-start gap-2">
+                          <AppIcon name="testTube" size={13} className="shrink-0 mt-0.5" />
+                          <div className="min-w-0 space-y-1">
+                            <p className="font-bold text-slate-900 dark:text-slate-100">
+                              Catatan Karakter Formula:
+                            </p>
+                            <ul className="space-y-1">
+                              {aiPriv.formulationNotes.map((note, idx) => (
+                                <li key={idx} className="flex items-start gap-1.5">
+                                  <span className="w-1 h-1 rounded-full bg-indigo-400 mt-1.5 shrink-0" />
+                                  <span>{note}</span>
+                                </li>
+                              ))}
+                            </ul>
+                          </div>
+                        </div>
+                      )}
+
+                      {aiPriv.alternativeSkinType && (
+                        <div className="flex items-start gap-2">
+                          <AppIcon name="user" size={13} className="shrink-0 mt-0.5" />
+                          <p>
+                            <span className="font-bold text-slate-900 dark:text-slate-100">
+                              Lebih ideal untuk:{" "}
+                            </span>
+                            {aiPriv.alternativeSkinType}
+                          </p>
+                        </div>
+                      )}
+                    </div>
+                  )}
+                </div>
+              )}
+
+              <div className="pt-1 flex items-center justify-between gap-2 flex-wrap border-t border-indigo-100/80 dark:border-indigo-900/50">
+                <span className="text-[10px] font-semibold text-slate-500 dark:text-slate-400">
+                  {aiPriv.synergiesCount > 0 || aiPriv.clashesCount > 0
+                    ? `${aiPriv.synergiesCount} sinergi · ${aiPriv.clashesCount} potensi bentrok`
+                    : "Tersedia rincian mitigasi & interaksi bahan"}
+                </span>
+                <button
+                  type="button"
+                  onClick={() => onOpenDetailed("ai-hybrid-dashboard")}
+                  className="text-[11px] font-black text-indigo-700 dark:text-indigo-300 hover:underline inline-flex items-center gap-1 cursor-pointer"
+                >
+                  Lihat Mitigasi &amp; Sinergi AI
+                  <ArrowRight className="w-3.5 h-3.5" />
+                </button>
+              </div>
             </div>
-          </div>
-        ) : (
+          );
+        })() : (
           <div className="rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200/80 dark:border-slate-700/70 px-3.5 py-2.5 flex items-start gap-2.5">
             <AppIcon name="bulb" size={16} className="shrink-0 mt-0.5" />
             <p className="text-xs font-medium text-slate-700 dark:text-slate-200 leading-relaxed">
