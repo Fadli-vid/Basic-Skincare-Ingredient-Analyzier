@@ -5,12 +5,26 @@ import { useState, useEffect, useMemo, useSyncExternalStore } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { motion } from "framer-motion";
+import {
+  Check,
+  ChevronLeft,
+  ChevronRight,
+  Clock,
+  Download,
+  Plus,
+  RotateCcw,
+  Search,
+  Trash2,
+  X,
+} from "lucide-react";
 import { AccessDeniedModal } from "@/components/admin/AccessDeniedModal";
 import AdminHeader from "@/components/admin/AdminHeader";
+import AppIcon from "@/components/ui/AppIcon";
 import { splitAliasesRaw } from "@/lib/splitAliases";
 
 const ITEMS_PER_PAGE = 10;
 const SEARCH_DEBOUNCE_MS = 500;
+const MAX_VISIBLE_ALIASES = 3;
 
 interface Ingredient {
   id: string;
@@ -49,7 +63,10 @@ function readSessionValue(key: string, fallback: string): string {
   return sessionStorage.getItem(key) ?? fallback;
 }
 
-function getPaginationRange(currentPage: number, totalPages: number): (number | "ellipsis")[] {
+function getPaginationRange(
+  currentPage: number,
+  totalPages: number
+): (number | "ellipsis")[] {
   if (totalPages <= 7) {
     return Array.from({ length: totalPages }, (_, i) => i + 1);
   }
@@ -74,13 +91,26 @@ function formatCategory(cat: string): string {
     .join(" ");
 }
 
+function getTypeBadgeStyle(type: string): string {
+  switch (type) {
+    case "TOXIC":
+      return "bg-rose-50 dark:bg-rose-950/60 text-rose-700 dark:text-rose-300 border-rose-200/90 dark:border-rose-800/70";
+    case "HARSH":
+      return "bg-amber-50 dark:bg-amber-950/60 text-amber-700 dark:text-amber-300 border-amber-200/90 dark:border-amber-800/70";
+    case "BUFFER":
+      return "bg-sky-50 dark:bg-sky-950/60 text-sky-700 dark:text-sky-300 border-sky-200/90 dark:border-sky-800/70";
+    default:
+      return "bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-700";
+  }
+}
+
 const containerVariants = {
   hidden: { opacity: 0 },
-  visible: { opacity: 1, transition: { staggerChildren: 0.03 } },
+  visible: { opacity: 1, transition: { staggerChildren: 0.025 } },
 };
 
 const itemVariants = {
-  hidden: { opacity: 0, y: 8 },
+  hidden: { opacity: 0, y: 6 },
   visible: { opacity: 1, y: 0 },
 };
 
@@ -105,7 +135,9 @@ export default function AdminDashboard() {
   const [settledKey, setSettledKey] = useState("");
 
   // STATE FILTER, SORT, DEBOUNCE SEARCH & PAGINATION
-  const [searchQuery, setSearchQuery] = useState(() => readSessionValue("admin_search", ""));
+  const [searchQuery, setSearchQuery] = useState(() =>
+    readSessionValue("admin_search", "")
+  );
   const [debouncedSearch, setDebouncedSearch] = useState(() =>
     readSessionValue("admin_search", "")
   );
@@ -115,7 +147,9 @@ export default function AdminDashboard() {
   const [filterCategory, setFilterCategory] = useState(() =>
     readSessionValue("admin_category", "ALL")
   );
-  const [sortBy, setSortBy] = useState(() => readSessionValue("admin_sort", "NEWEST"));
+  const [sortBy, setSortBy] = useState(() =>
+    readSessionValue("admin_sort", "NEWEST")
+  );
   const [currentPage, setCurrentPage] = useState(() =>
     Math.max(1, Number.parseInt(readSessionValue("admin_page", "1"), 10) || 1)
   );
@@ -165,7 +199,8 @@ export default function AdminDashboard() {
           isViewer: isViewOnly,
           isSuperAdmin: superAdminCheck,
           hasBannerPermission: false,
-          accessDeniedMessage: "Anda tidak memiliki wewenang untuk mengelola Kamus Bahan.",
+          accessDeniedMessage:
+            "Anda tidak memiliki wewenang untuk mengelola Kamus Bahan.",
         };
       }
 
@@ -176,7 +211,8 @@ export default function AdminDashboard() {
         isViewer: isViewOnly,
         isSuperAdmin: superAdminCheck,
         hasBannerPermission:
-          superAdminCheck || (role === "ADMIN" && permissions.includes("MANAGE_BENNER")),
+          superAdminCheck ||
+          (role === "ADMIN" && permissions.includes("MANAGE_BENNER")),
         accessDeniedMessage: "",
       };
     } catch {
@@ -225,7 +261,14 @@ export default function AdminDashboard() {
     sessionStorage.setItem("admin_category", filterCategory);
     sessionStorage.setItem("admin_sort", sortBy);
     sessionStorage.setItem("admin_page", String(currentPage));
-  }, [searchQuery, filterVerified, filterCategory, sortBy, currentPage, isHydrated]);
+  }, [
+    searchQuery,
+    filterVerified,
+    filterCategory,
+    sortBy,
+    currentPage,
+    isHydrated,
+  ]);
 
   const requestKey = `${currentPage}|${debouncedSearch.trim()}|${filterVerified}|${filterCategory}|${sortBy}|${refreshNonce}`;
   const isFetching = isAuthorized && settledKey !== requestKey;
@@ -325,7 +368,6 @@ export default function AdminDashboard() {
             console.error("Gagal menyimpan log:", e);
           }
         }
-        // Picu reload halaman aktif agar slot tabel & badge statistik tetap sinkron
         setRefreshNonce((n) => n + 1);
       } else {
         alert("Gagal menghapus bahan.");
@@ -355,17 +397,32 @@ export default function AdminDashboard() {
   };
 
   const hasActiveFilter =
-    debouncedSearch.trim() !== "" || filterVerified !== "ALL" || filterCategory !== "ALL";
+    debouncedSearch.trim() !== "" ||
+    filterVerified !== "ALL" ||
+    filterCategory !== "ALL" ||
+    sortBy !== "NEWEST";
   const isSearchPending = searchQuery !== debouncedSearch;
 
+  const unverifiedCount = Math.max(0, stats.total - stats.verified);
+  const verifiedPercent =
+    stats.total > 0 ? Math.round((stats.verified / stats.total) * 100) : 0;
+
   const startItem =
-    pagination.totalItems === 0 ? 0 : (pagination.page - 1) * pagination.limit + 1;
-  const endItem = Math.min(pagination.page * pagination.limit, pagination.totalItems);
-  const pageNumbers = getPaginationRange(pagination.page, pagination.totalPages);
+    pagination.totalItems === 0
+      ? 0
+      : (pagination.page - 1) * pagination.limit + 1;
+  const endItem = Math.min(
+    pagination.page * pagination.limit,
+    pagination.totalItems
+  );
+  const pageNumbers = getPaginationRange(
+    pagination.page,
+    pagination.totalPages
+  );
 
   if (authState.status === "denied") {
     return (
-      <div className="min-h-screen bg-slate-50 dark:bg-slate-950 flex items-center justify-center">
+      <div className="min-h-screen gradient-mesh-bg flex items-center justify-center p-4">
         <AccessDeniedModal
           isOpen={true}
           message={authState.accessDeniedMessage}
@@ -377,119 +434,171 @@ export default function AdminDashboard() {
 
   if (!isAuthorized) {
     return (
-      <div className="min-h-screen bg-slate-50 dark:bg-slate-950 flex items-center justify-center">
-        <div className="w-10 h-10 border-4 border-slate-200 dark:border-slate-700 border-t-blue-600 rounded-full animate-spin"></div>
+      <div className="min-h-screen gradient-mesh-bg flex items-center justify-center">
+        <div className="w-10 h-10 border-4 border-slate-200 dark:border-slate-700 border-t-teal-600 rounded-full animate-spin" />
       </div>
     );
   }
 
   return (
-    <div className="min-h-screen bg-slate-50 dark:bg-slate-950 relative overflow-hidden p-4 md:p-8 lg:p-12">
-      <div className="max-w-7xl mx-auto space-y-8 relative z-10">
+    <div className="min-h-screen gradient-mesh-bg relative overflow-x-clip p-3 sm:p-5 md:p-8">
+      <div className="max-w-7xl mx-auto space-y-4 sm:space-y-5 relative z-10">
+        {/* HEADER & NAVIGASI TERPUSAT */}
         <AdminHeader
           adminName={authState.adminName}
           adminRole={authState.adminRole}
           onLogout={handleLogout}
-          title="Admin Control Panel"
-          subtitle="Kelola database bahan untuk logika Analyzer AI."
+          title="Kamus Bahan Utama"
+          subtitle="Kelola database bahan terverifikasi untuk logika Analyzer AI."
+          hasBannerPermission={authState.hasBannerPermission}
+          navBadges={{
+            ingredientsTotal: stats.total,
+            ingredientsVerified: stats.verified,
+          }}
         />
 
-        {/* Menu Navigasi Utama */}
-        <motion.div
-          initial={{ opacity: 0, y: -10 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.3, delay: 0.1 }}
-          className="flex flex-nowrap overflow-x-auto gap-2 pb-2 -mx-4 px-4 md:mx-0 md:px-0 md:overflow-visible md:flex-wrap md:pb-0 custom-scrollbar"
-        >
-          <div className="shrink-0 px-5 py-2.5 font-bold text-sm rounded-lg flex items-center gap-2 transition-all bg-slate-900 text-white shadow-md cursor-default">
-            <span>📚 Kamus Bahan Utama</span>
-            <div className="flex gap-1 ml-1">
-              <span
-                title="Total Bahan"
-                className="bg-slate-700 text-white text-[10px] px-2 py-0.5 rounded-md transition-all duration-300"
-              >
-                {stats.total}
+        {/* RINGKASAN STATISTIK MINIMALIS (KLIKABEL SEBAGAI FILTER CEPAT) */}
+        <div className="grid grid-cols-3 gap-2.5 sm:gap-4">
+          <button
+            type="button"
+            onClick={() => {
+              setFilterVerified("ALL");
+              setCurrentPage(1);
+            }}
+            className={`text-left p-3 sm:p-4 rounded-2xl border transition-all cursor-pointer ${
+              filterVerified === "ALL"
+                ? "bg-white dark:bg-slate-900 border-teal-400/90 dark:border-teal-600 shadow-sm ring-2 ring-teal-500/10"
+                : "bg-white/90 dark:bg-slate-900/90 border-slate-200/85 dark:border-slate-800 hover:border-slate-300 dark:hover:border-slate-700"
+            }`}
+          >
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-[10px] sm:text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider truncate">
+                Total Bahan
               </span>
-              <span
-                title="Bahan Terverifikasi"
-                className="bg-emerald-500 text-white text-[10px] px-2 py-0.5 rounded-md flex items-center gap-1 transition-all duration-300"
-              >
-                <svg className="w-3 h-3" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={3} d="M5 13l4 4L19 7" />
-                </svg>
+              <AppIcon name="books" size={16} className="hidden sm:inline-block" />
+            </div>
+            <p className="text-lg sm:text-2xl font-black text-slate-900 dark:text-slate-100 mt-1 tabular-nums leading-none">
+              {stats.total}
+            </p>
+            <p className="text-[10px] sm:text-[11px] font-medium text-slate-400 dark:text-slate-500 mt-1 truncate">
+              Tercatat di kamus induk
+            </p>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => {
+              setFilterVerified("VERIFIED");
+              setCurrentPage(1);
+            }}
+            className={`text-left p-3 sm:p-4 rounded-2xl border transition-all cursor-pointer ${
+              filterVerified === "VERIFIED"
+                ? "bg-white dark:bg-slate-900 border-emerald-400/90 dark:border-emerald-600 shadow-sm ring-2 ring-emerald-500/10"
+                : "bg-white/90 dark:bg-slate-900/90 border-slate-200/85 dark:border-slate-800 hover:border-emerald-300 dark:hover:border-emerald-800"
+            }`}
+          >
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-[10px] sm:text-xs font-bold text-emerald-700 dark:text-emerald-400 uppercase tracking-wider truncate">
+                Ditinjau
+              </span>
+              <AppIcon name="check" size={16} className="hidden sm:inline-block" />
+            </div>
+            <div className="flex items-baseline gap-1.5 mt-1">
+              <p className="text-lg sm:text-2xl font-black text-emerald-700 dark:text-emerald-400 tabular-nums leading-none">
                 {stats.verified}
+              </p>
+              <span className="text-[10px] sm:text-xs font-bold text-emerald-600/80 dark:text-emerald-400/80">
+                ({verifiedPercent}%)
               </span>
             </div>
-          </div>
+            <p className="text-[10px] sm:text-[11px] font-medium text-slate-400 dark:text-slate-500 mt-1 truncate">
+              Terverifikasi manual
+            </p>
+          </button>
 
-          <Link
-            href="/admin/reportbahan"
-            className="shrink-0 px-5 py-2.5 font-bold text-sm rounded-lg transition-all flex items-center gap-2 bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800 hover:text-slate-900 dark:hover:text-white"
+          <button
+            type="button"
+            onClick={() => {
+              setFilterVerified("UNVERIFIED");
+              setCurrentPage(1);
+            }}
+            className={`text-left p-3 sm:p-4 rounded-2xl border transition-all cursor-pointer ${
+              filterVerified === "UNVERIFIED"
+                ? "bg-white dark:bg-slate-900 border-amber-400/90 dark:border-amber-600 shadow-sm ring-2 ring-amber-500/10"
+                : "bg-white/90 dark:bg-slate-900/90 border-slate-200/85 dark:border-slate-800 hover:border-amber-300 dark:hover:border-amber-800"
+            }`}
           >
-            <span>❓ Pusat Tinjauan</span>
-          </Link>
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-[10px] sm:text-xs font-bold text-amber-700 dark:text-amber-400 uppercase tracking-wider truncate">
+                Tertunda
+              </span>
+              <AppIcon name="clock" size={16} className="hidden sm:inline-block" />
+            </div>
+            <p className="text-lg sm:text-2xl font-black text-slate-900 dark:text-slate-100 mt-1 tabular-nums leading-none">
+              {unverifiedCount}
+            </p>
+            <p className="text-[10px] sm:text-[11px] font-medium text-slate-400 dark:text-slate-500 mt-1 truncate">
+              Menunggu tinjauan admin
+            </p>
+          </button>
+        </div>
 
-          <Link
-            href="/admin/products"
-            className="shrink-0 px-5 py-2.5 font-bold text-sm rounded-lg transition-all flex items-center gap-2 bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800 hover:text-slate-900 dark:hover:text-white"
-          >
-            <span>🛒 Katalog Produk</span>
-          </Link>
-
-          <Link
-            href="/admin/products/review"
-            className="shrink-0 px-5 py-2.5 font-bold text-sm rounded-lg transition-all flex items-center gap-2 bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800 hover:text-slate-900 dark:hover:text-white"
-          >
-            <span>⭐ Moderasi Ulasan</span>
-          </Link>
-
-          {authState.hasBannerPermission && (
-            <Link
-              href="/admin/benner"
-              className="shrink-0 px-5 py-2.5 font-bold text-sm rounded-lg transition-all flex items-center gap-2 bg-white dark:bg-slate-900 text-indigo-600 dark:text-indigo-400 border border-indigo-200 dark:border-indigo-800 hover:bg-indigo-50 dark:hover:bg-indigo-950/50"
-            >
-              <span>🖼️ Kelola Banner</span>
-            </Link>
-          )}
-
-          {(authState.isSuperAdmin || authState.adminRole === "ADMIN") && (
-            <Link
-              href="/admin/pusat-ai"
-              className="shrink-0 px-5 py-2.5 font-bold text-sm rounded-lg transition-all flex items-center gap-2 bg-white dark:bg-slate-900 text-emerald-600 dark:text-emerald-400 border border-emerald-200 dark:border-emerald-800 hover:bg-emerald-50 dark:hover:bg-emerald-950/50"
-            >
-              <span>🧠 Pusat AI</span>
-            </Link>
-          )}
-        </motion.div>
-
+        {/* KARTU UTAMA: TOOLBAR TERPADU + TABEL BAHAN */}
         <motion.div
-          initial={{ opacity: 0, y: 10 }}
+          initial={{ opacity: 0, y: 8 }}
           animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.3, delay: 0.2 }}
-          className="bg-white dark:bg-slate-900 min-h-[500px] p-6 md:p-8 rounded-2xl shadow-sm border border-slate-200 dark:border-slate-700"
+          transition={{ duration: 0.25 }}
+          className="bg-white/95 dark:bg-slate-900/95 backdrop-blur-xl rounded-2xl sm:rounded-3xl shadow-sm border border-slate-200/85 dark:border-slate-800 overflow-hidden"
         >
-          <div className="flex flex-col lg:flex-row lg:justify-between lg:items-center gap-4 mb-6">
-            <div className="flex items-center gap-3">
-              <h2 className="text-xl font-bold text-slate-900 dark:text-slate-100">
-                Daftar Bahan Terverifikasi
-              </h2>
-              {isFetching && !isLoadingData && (
-                <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold bg-blue-50 dark:bg-blue-950/60 text-blue-600 dark:text-blue-400 border border-blue-200 dark:border-blue-800">
-                  <span className="w-2.5 h-2.5 border-2 border-blue-600 dark:border-blue-400 border-t-transparent rounded-full animate-spin"></span>
-                  Memuat...
+          {/* BARIS JUDUL & AKSI UTAMA */}
+          <div className="p-4 sm:px-6 sm:pt-5 sm:pb-4 border-b border-slate-100 dark:border-slate-800 space-y-3.5">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div className="flex items-center gap-2.5 min-w-0">
+                <h2 className="text-base sm:text-lg font-black text-slate-900 dark:text-slate-100 tracking-tight truncate">
+                  Daftar Bahan INCI
+                </h2>
+                <span className="text-[11px] font-bold px-2 py-0.5 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 tabular-nums shrink-0">
+                  {pagination.totalItems} hasil
                 </span>
+                {isFetching && !isLoadingData && (
+                  <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-teal-50 dark:bg-teal-950/60 text-teal-700 dark:text-teal-300 border border-teal-200/80 dark:border-teal-800 shrink-0">
+                    <span className="w-2.5 h-2.5 border-2 border-teal-600 dark:border-teal-400 border-t-transparent rounded-full animate-spin" />
+                    Memuat
+                  </span>
+                )}
+              </div>
+
+              {!authState.isViewer && (
+                <div className="flex items-center gap-2 shrink-0">
+                  <Link
+                    href="/admin/dashboard/downloadfile"
+                    className="px-3.5 py-2 rounded-xl text-xs font-bold bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 hover:border-teal-300 dark:hover:border-teal-700 hover:bg-slate-50 dark:hover:bg-slate-700/80 transition-all inline-flex items-center gap-1.5"
+                  >
+                    <Download className="w-3.5 h-3.5" />
+                    <span>Ekspor</span>
+                  </Link>
+                  <Link
+                    href="/admin/dashboard/create"
+                    className="px-4 py-2 rounded-xl text-xs font-bold bg-[#111827] hover:bg-black dark:bg-teal-600 dark:hover:bg-teal-500 text-white shadow-xs transition-all inline-flex items-center gap-1.5"
+                  >
+                    <Plus className="w-3.5 h-3.5" strokeWidth={2.5} />
+                    <span>Tambah Bahan</span>
+                  </Link>
+                </div>
               )}
             </div>
 
-            <div className="flex flex-col sm:flex-row gap-3 w-full lg:w-auto">
-              <div className="relative flex-1 sm:w-72">
-                <span className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400">🔍</span>
+            {/* BARIS PENCARIAN + FILTER TERPADU (PROPORSIONAL & MINIMALIS) */}
+            <div className="flex flex-col lg:flex-row gap-2.5">
+              {/* Input Cari */}
+              <div className="relative flex-1 min-w-0">
+                <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
                 <input
                   type="text"
-                  placeholder="Cari nama atau alias..."
+                  placeholder="Cari nama INCI atau alias..."
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
-                  className="w-full pl-10 pr-9 py-2.5 rounded-xl border border-slate-300 dark:border-slate-600 text-sm font-bold text-slate-900 dark:text-slate-100 bg-white dark:bg-slate-800 placeholder-slate-400 focus:ring-2 focus:ring-blue-600 outline-none transition-all shadow-inner"
+                  className="w-full pl-10 pr-9 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 text-xs sm:text-sm font-semibold text-slate-900 dark:text-slate-100 bg-slate-50/80 dark:bg-slate-800/80 focus:bg-white dark:focus:bg-slate-800 placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:border-teal-500 dark:focus:border-teal-400 focus:ring-4 focus:ring-teal-500/10 outline-none transition-all"
                 />
                 {searchQuery && (
                   <button
@@ -497,407 +606,398 @@ export default function AdminDashboard() {
                     onClick={handleClearSearch}
                     title="Hapus pencarian"
                     aria-label="Hapus pencarian"
-                    className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 text-xs font-bold w-5 h-5 flex items-center justify-center rounded-full hover:bg-slate-100 dark:hover:bg-slate-700 transition-colors"
+                    className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 w-6 h-6 flex items-center justify-center rounded-lg hover:bg-slate-200/70 dark:hover:bg-slate-700 transition-colors cursor-pointer"
                   >
                     {isSearchPending ? (
                       <span className="w-3 h-3 border-2 border-slate-400 border-t-transparent rounded-full animate-spin" />
                     ) : (
-                      "✕"
+                      <X className="w-3.5 h-3.5" />
                     )}
                   </button>
                 )}
               </div>
 
-              {!authState.isViewer && (
-                <>
-                  <Link
-                    href="/admin/dashboard/downloadfile"
-                    className="bg-indigo-600 text-white px-5 py-2.5 rounded-xl text-sm font-bold hover:bg-indigo-700 transition-all flex items-center justify-center gap-2 whitespace-nowrap shadow-sm"
-                  >
-                    <span>📥</span> Ekspor
-                  </Link>
-                  <Link
-                    href="/admin/dashboard/create"
-                    className="bg-slate-900 text-white px-5 py-2.5 rounded-xl text-sm font-bold hover:bg-black transition-all flex items-center justify-center gap-2 whitespace-nowrap"
-                  >
-                    <span>✨</span> Tambah Baru
-                  </Link>
-                </>
-              )}
-            </div>
-          </div>
-
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 mb-8 p-4 bg-slate-100 dark:bg-slate-800/50 rounded-2xl border border-slate-200 dark:border-slate-700">
-            <div className="flex flex-col gap-1.5">
-              <label
-                htmlFor="filterVerified"
-                className="text-[10px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-widest"
-              >
-                Status Verifikasi
-              </label>
-              <select
-                id="filterVerified"
-                aria-label="Status Verifikasi"
-                value={filterVerified}
-                onChange={(e) => {
-                  setFilterVerified(e.target.value);
-                  setCurrentPage(1);
-                }}
-                className="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-600 text-sm font-bold text-slate-700 dark:text-slate-200 bg-white dark:bg-slate-800 outline-none focus:ring-2 focus:ring-blue-500 cursor-pointer shadow-sm"
-              >
-                <option value="ALL">Semua Status</option>
-                <option value="VERIFIED">✅ Sudah Ditinjau</option>
-                <option value="UNVERIFIED">⏳ Belum Ditinjau</option>
-              </select>
-            </div>
-
-            <div className="flex flex-col gap-1.5">
-              <label
-                htmlFor="filterCategory"
-                className="text-[10px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-widest"
-              >
-                Kategori Logika
-              </label>
-              <select
-                id="filterCategory"
-                aria-label="Kategori Logika"
-                value={filterCategory}
-                onChange={(e) => {
-                  setFilterCategory(e.target.value);
-                  setCurrentPage(1);
-                }}
-                className="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-600 text-sm font-bold text-slate-700 dark:text-slate-200 bg-white dark:bg-slate-800 outline-none focus:ring-2 focus:ring-blue-500 cursor-pointer shadow-sm"
-              >
-                <option value="ALL">Semua Kategori</option>
-                <option value="HERO">⭐ Bintang Utama</option>
-                <option value="BASIC">Standar (Basic)</option>
-                <option value="HARSH">Keras (Harsh)</option>
-                <option value="BUFFER">Penenang (Buffer)</option>
-                <option value="TOXIC">Berbahaya (Toxic)</option>
-              </select>
-            </div>
-
-            <div className="flex flex-col gap-1.5">
-              <label
-                htmlFor="sortBy"
-                className="text-[10px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-widest"
-              >
-                Urutkan Berdasarkan
-              </label>
-              <select
-                id="sortBy"
-                aria-label="Urutkan Berdasarkan"
-                value={sortBy}
-                onChange={(e) => {
-                  setSortBy(e.target.value);
-                  setCurrentPage(1);
-                }}
-                className="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-600 text-sm font-bold text-slate-700 dark:text-slate-200 bg-white dark:bg-slate-800 outline-none focus:ring-2 focus:ring-blue-500 cursor-pointer shadow-sm"
-              >
-                <option value="NEWEST">⏳ Tanggal: Terbaru ke Terlama</option>
-                <option value="OLDEST">🕰️ Tanggal: Terlama ke Terbaru</option>
-                <option value="A_Z">🔤 Abjad: A - Z</option>
-                <option value="Z_A">🔠 Abjad: Z - A</option>
-              </select>
-            </div>
-          </div>
-
-          {isLoadingData ? (
-            <div className="flex flex-col items-center justify-center py-20 opacity-50">
-              <div className="w-10 h-10 border-4 border-slate-200 dark:border-slate-800 border-t-blue-600 rounded-full animate-spin mb-4"></div>
-              <p className="text-slate-500 dark:text-slate-400 font-medium animate-pulse">
-                Memuat data dari server...
-              </p>
-            </div>
-          ) : stats.total === 0 ? (
-            <div className="text-center py-24 bg-slate-50 dark:bg-slate-950/50 rounded-2xl border border-dashed border-slate-200 dark:border-slate-800">
-              <span className="text-4xl block mb-3 opacity-50">📂</span>
-              <p className="text-slate-500 dark:text-slate-400 font-medium">
-                Tabel kosong. Belum ada bahan yang ditambahkan.
-              </p>
-            </div>
-          ) : ingredients.length === 0 ? (
-            <div className="text-center py-24 bg-slate-50 dark:bg-slate-950/50 rounded-2xl border border-dashed border-slate-200 dark:border-slate-800 space-y-3">
-              <span className="text-4xl block opacity-50">🔍</span>
-              <p className="text-slate-500 dark:text-slate-400 font-medium">
-                Tidak ada bahan yang cocok dengan filter ini.
-              </p>
-              {hasActiveFilter && (
-                <button
-                  type="button"
-                  onClick={handleResetFilters}
-                  className="px-4 py-2 text-xs font-bold rounded-lg bg-slate-900 dark:bg-slate-700 text-white hover:bg-black dark:hover:bg-slate-600 transition-colors"
+              {/* 3 Dropdown Filter + Reset */}
+              <div className="grid grid-cols-2 sm:grid-cols-3 lg:flex items-center gap-2 shrink-0">
+                <select
+                  id="filterVerified"
+                  aria-label="Status Verifikasi"
+                  value={filterVerified}
+                  onChange={(e) => {
+                    setFilterVerified(e.target.value);
+                    setCurrentPage(1);
+                  }}
+                  className="px-3 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 text-xs font-bold text-slate-700 dark:text-slate-200 bg-white dark:bg-slate-800 outline-none focus:border-teal-500 cursor-pointer"
                 >
-                  Reset Filter
-                </button>
-              )}
-            </div>
-          ) : (
-            <>
-              <div
-                className={`overflow-x-auto custom-scrollbar rounded-2xl border border-slate-200 dark:border-slate-700 shadow-sm transition-opacity duration-200 ${
-                  isFetching ? "opacity-60 pointer-events-none" : "opacity-100"
-                }`}
-              >
-                <table className="w-full text-left text-sm text-slate-700 dark:text-slate-300">
-                  <thead className="bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400 font-bold border-b border-slate-200 dark:border-slate-700">
-                    <tr>
-                      <th className="p-4 whitespace-nowrap w-24 sticky left-0 z-20 bg-slate-100 dark:bg-slate-800">
-                        Status
-                      </th>
-                      <th className="p-4 whitespace-nowrap sticky left-[96px] z-20 bg-slate-100 dark:bg-slate-800 shadow-[4px_0_10px_rgba(0,0,0,0.03)]">
-                        Nama Bahan (INCI)
-                      </th>
-                      <th className="p-4 whitespace-nowrap">Alias</th>
-                      <th className="p-4 whitespace-nowrap">Kategori Logika</th>
-                      <th className="p-4 whitespace-nowrap">Fungsi Utama</th>
-                      <th className="p-4 whitespace-nowrap text-center">Dipakai di</th>
-                      <th className="p-4 whitespace-nowrap text-right sticky right-0 bg-slate-100 dark:bg-slate-800 shadow-[-4px_0_10px_rgba(0,0,0,0.03)] z-20">
-                        Aksi
-                      </th>
-                    </tr>
-                  </thead>
-                  <motion.tbody
-                    key={`${pagination.page}-${debouncedSearch}-${filterVerified}-${filterCategory}-${sortBy}`}
-                    variants={containerVariants}
-                    initial="hidden"
-                    animate="visible"
-                    className="divide-y divide-slate-100 dark:divide-slate-800 bg-white dark:bg-slate-900"
+                  <option value="ALL">Semua Status</option>
+                  <option value="VERIFIED">Sudah Ditinjau</option>
+                  <option value="UNVERIFIED">Belum Ditinjau</option>
+                </select>
+
+                <select
+                  id="filterCategory"
+                  aria-label="Kategori Logika"
+                  value={filterCategory}
+                  onChange={(e) => {
+                    setFilterCategory(e.target.value);
+                    setCurrentPage(1);
+                  }}
+                  className="px-3 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 text-xs font-bold text-slate-700 dark:text-slate-200 bg-white dark:bg-slate-800 outline-none focus:border-teal-500 cursor-pointer"
+                >
+                  <option value="ALL">Semua Kategori</option>
+                  <option value="HERO">Bintang Utama</option>
+                  <option value="BASIC">Standar (Basic)</option>
+                  <option value="HARSH">Keras (Harsh)</option>
+                  <option value="BUFFER">Penenang (Buffer)</option>
+                  <option value="TOXIC">Berbahaya (Toxic)</option>
+                </select>
+
+                <select
+                  id="sortBy"
+                  aria-label="Urutkan Berdasarkan"
+                  value={sortBy}
+                  onChange={(e) => {
+                    setSortBy(e.target.value);
+                    setCurrentPage(1);
+                  }}
+                  className="col-span-2 sm:col-span-1 px-3 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 text-xs font-bold text-slate-700 dark:text-slate-200 bg-white dark:bg-slate-800 outline-none focus:border-teal-500 cursor-pointer"
+                >
+                  <option value="NEWEST">Terbaru ke Terlama</option>
+                  <option value="OLDEST">Terlama ke Terbaru</option>
+                  <option value="A_Z">Abjad A – Z</option>
+                  <option value="Z_A">Abjad Z – A</option>
+                </select>
+
+                {hasActiveFilter && (
+                  <button
+                    type="button"
+                    onClick={handleResetFilters}
+                    title="Reset semua filter"
+                    className="col-span-2 sm:col-span-3 lg:col-span-1 px-3 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/80 hover:bg-slate-100 dark:hover:bg-slate-700 text-xs font-bold text-slate-600 dark:text-slate-300 inline-flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
                   >
-                    {ingredients.map((item) => (
-                      <motion.tr
-                        variants={itemVariants}
-                        key={item.id}
-                        onClick={() => handleRowClick(item.id)}
-                        className={`cursor-pointer transition-colors group ${
-                          item.isVerified
-                            ? "bg-emerald-50/60 dark:bg-emerald-950/30 hover:bg-emerald-100/60 dark:hover:bg-emerald-950/50"
-                            : "hover:bg-blue-50/50 dark:hover:bg-slate-800/50"
-                        }`}
-                      >
-                        <td
-                          className={`p-4 sticky left-0 z-10 ${
-                            item.isVerified
-                              ? "bg-emerald-50/60 dark:bg-emerald-950/30 group-hover:bg-emerald-100/60 dark:group-hover:bg-emerald-950/50"
-                              : "bg-white dark:bg-slate-900 group-hover:bg-blue-50/50 dark:group-hover:bg-slate-800/50"
-                          } transition-colors`}
-                        >
-                          {item.isVerified ? (
-                            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-[10px] font-black tracking-wider uppercase bg-emerald-100 dark:bg-emerald-900/60 text-emerald-800 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-700 shadow-sm">
-                              <svg
-                                className="w-3 h-3"
-                                fill="none"
-                                viewBox="0 0 24 24"
-                                stroke="currentColor"
-                              >
-                                <path
-                                  strokeLinecap="round"
-                                  strokeLinejoin="round"
-                                  strokeWidth={3}
-                                  d="M5 13l4 4L19 7"
-                                />
-                              </svg>
-                              Ditinjau
-                            </span>
-                          ) : (
-                            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-[10px] font-black tracking-wider uppercase bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400 border border-slate-200 dark:border-slate-700 shadow-sm">
-                              <span className="w-2 h-2 rounded-full bg-slate-400 animate-pulse"></span>
-                              Tertunda
-                            </span>
-                          )}
-                        </td>
-
-                        <td
-                          className={`p-4 font-bold text-slate-900 dark:text-slate-100 group-hover:text-blue-700 dark:group-hover:text-blue-400 transition-colors capitalize sticky left-[96px] z-10 shadow-[4px_0_10px_rgba(0,0,0,0.03)] ${
-                            item.isVerified
-                              ? "bg-emerald-50/60 dark:bg-emerald-950/30 group-hover:bg-emerald-100/60 dark:group-hover:bg-emerald-950/50"
-                              : "bg-white dark:bg-slate-900 group-hover:bg-blue-50/50 dark:group-hover:bg-slate-800/50"
-                          }`}
-                        >
-                          <div className="flex flex-wrap items-center gap-2 min-w-[150px] max-w-[250px] whitespace-normal break-words leading-tight">
-                            {item.name}
-                            {item.hasAiContext && !item.isVerified && (
-                              <span
-                                title="Dihasilkan oleh AI"
-                                className="inline-flex items-center gap-1 bg-indigo-50 dark:bg-indigo-950/50 text-indigo-700 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-700 text-[9px] px-2 py-0.5 rounded-full font-black uppercase tracking-widest shadow-sm whitespace-nowrap"
-                              >
-                                🤖 AI
-                              </span>
-                            )}
-                          </div>
-                        </td>
-
-                        <td className="p-4 text-xs font-medium text-slate-500 dark:text-slate-400">
-                          {item.aliases ? (
-                            <div className="flex flex-wrap gap-1 min-w-[150px] max-w-[250px]">
-                              {splitAliasesRaw(item.aliases).map((alias, i) => (
-                                <span
-                                  key={i}
-                                  className={`px-2 py-0.5 rounded border ${
-                                    item.isVerified
-                                      ? "bg-white dark:bg-slate-800 border-emerald-200 dark:border-emerald-700"
-                                      : "bg-slate-100 dark:bg-slate-800 border-slate-200 dark:border-slate-700"
-                                  }`}
-                                >
-                                  {alias}
-                                </span>
-                              ))}
-                            </div>
-                          ) : (
-                            <span className="opacity-50">-</span>
-                          )}
-                        </td>
-
-                        <td className="p-4">
-                          {item.isKeyActive ? (
-                            <span className="inline-flex items-center gap-1 text-[10px] font-black tracking-wider px-2.5 py-1 rounded-full bg-emerald-100 dark:bg-emerald-900/60 text-emerald-800 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-700 shadow-sm whitespace-nowrap">
-                              ⭐ BINTANG UTAMA
-                            </span>
-                          ) : (
-                            <span
-                              className={`text-[10px] font-black tracking-wider px-2.5 py-1 rounded-full border whitespace-nowrap ${
-                                item.type === "TOXIC"
-                                  ? "bg-rose-100 dark:bg-rose-900/50 text-rose-800 dark:text-rose-300 border-rose-200 dark:border-rose-700"
-                                  : item.type === "HARSH"
-                                    ? "bg-orange-100 dark:bg-orange-900/50 text-orange-800 dark:text-orange-300 border-orange-200 dark:border-orange-700"
-                                    : item.type === "BUFFER"
-                                      ? "bg-blue-100 dark:bg-blue-900/50 text-blue-800 dark:text-blue-300 border-blue-200 dark:border-blue-700"
-                                      : "bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400 border-slate-200 dark:border-slate-700"
-                              }`}
-                            >
-                              {item.type}
-                            </span>
-                          )}
-                        </td>
-
-                        <td className="p-4 font-bold text-xs text-slate-600 dark:text-slate-400 whitespace-nowrap">
-                          <span
-                            className={`px-2 py-1 rounded-md border ${
-                              item.isVerified
-                                ? "bg-white dark:bg-slate-800 border-emerald-200 dark:border-emerald-700"
-                                : "bg-slate-50 dark:bg-slate-800 border-slate-200 dark:border-slate-700"
-                            }`}
-                          >
-                            {formatCategory(item.functionalCategory)}
-                          </span>
-                        </td>
-
-                        <td className="p-4 text-center whitespace-nowrap">
-                          {(item.productCount ?? 0) > 0 ? (
-                            <span
-                              title={`Terhubung ke ${item.productCount} produk di katalog`}
-                              className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-black bg-indigo-50 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-800 shadow-sm"
-                            >
-                              🛒 {item.productCount} Produk
-                            </span>
-                          ) : (
-                            <span
-                              title="Belum digunakan pada produk katalog"
-                              className="inline-flex items-center px-2.5 py-1 rounded-full text-[10px] font-bold bg-slate-50 dark:bg-slate-800/60 text-slate-400 dark:text-slate-500 border border-slate-200 dark:border-slate-700"
-                            >
-                              0 Produk
-                            </span>
-                          )}
-                        </td>
-
-                        <td
-                          className={`p-4 text-right whitespace-nowrap sticky right-0 shadow-[-4px_0_10px_rgba(0,0,0,0.03)] transition-colors z-10 ${
-                            item.isVerified
-                              ? "bg-emerald-50/60 dark:bg-emerald-950/30 group-hover:bg-emerald-100/60 dark:group-hover:bg-emerald-950/50"
-                              : "bg-white dark:bg-slate-900 group-hover:bg-blue-50/50 dark:group-hover:bg-slate-800/50"
-                          }`}
-                        >
-                          {!authState.isViewer ? (
-                            <button
-                              onClick={(e) => {
-                                e.stopPropagation();
-                                handleDelete(item.id, item.name);
-                              }}
-                              className="text-red-500 dark:text-red-400 font-bold hover:text-red-700 dark:hover:text-red-300 transition-colors bg-red-50/50 dark:bg-red-950/30 hover:bg-red-100 dark:hover:bg-red-900/40 px-3 py-1.5 rounded-lg active:scale-95 opacity-50 group-hover:opacity-100 border border-transparent hover:border-red-200 dark:hover:border-red-700"
-                            >
-                              Hapus
-                            </button>
-                          ) : (
-                            <span className="text-[10px] font-bold text-slate-400 italic">
-                              Hanya Pantau
-                            </span>
-                          )}
-                        </td>
-                      </motion.tr>
-                    ))}
-                  </motion.tbody>
-                </table>
-              </div>
-
-              {/* KONTROL PAGINASI */}
-              <div className="mt-6 flex flex-col sm:flex-row items-center justify-between gap-4 pt-4 border-t border-slate-200 dark:border-slate-800">
-                <p className="text-xs font-semibold text-slate-500 dark:text-slate-400">
-                  Menampilkan{" "}
-                  <span className="font-bold text-slate-800 dark:text-slate-200">
-                    {startItem}–{endItem}
-                  </span>{" "}
-                  dari{" "}
-                  <span className="font-bold text-slate-800 dark:text-slate-200">
-                    {pagination.totalItems}
-                  </span>{" "}
-                  bahan{" "}
-                  <span className="text-slate-400 dark:text-slate-500">
-                    (Halaman {pagination.page} / {pagination.totalPages})
-                  </span>
-                </p>
-
-                {pagination.totalPages > 1 && (
-                  <div className="flex flex-wrap items-center justify-center gap-1.5">
-                    <button
-                      type="button"
-                      disabled={pagination.page <= 1 || isFetching}
-                      onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
-                      className="px-3 py-1.5 rounded-lg text-xs font-bold border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-700 disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
-                    >
-                      ‹ Sebelumnya
-                    </button>
-
-                    {pageNumbers.map((entry, idx) =>
-                      entry === "ellipsis" ? (
-                        <span
-                          key={`ellipsis-${idx}`}
-                          className="px-2 py-1.5 text-xs font-bold text-slate-400 dark:text-slate-500 select-none"
-                        >
-                          ...
-                        </span>
-                      ) : (
-                        <button
-                          key={entry}
-                          type="button"
-                          disabled={isFetching}
-                          onClick={() => setCurrentPage(entry)}
-                          aria-current={entry === pagination.page ? "page" : undefined}
-                          className={`min-w-[34px] px-2.5 py-1.5 rounded-lg text-xs font-bold border transition-colors ${
-                            entry === pagination.page
-                              ? "bg-slate-900 dark:bg-blue-600 text-white border-slate-900 dark:border-blue-600 shadow-sm"
-                              : "bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-300 border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-700"
-                          } disabled:cursor-not-allowed`}
-                        >
-                          {entry}
-                        </button>
-                      )
-                    )}
-
-                    <button
-                      type="button"
-                      disabled={pagination.page >= pagination.totalPages || isFetching}
-                      onClick={() =>
-                        setCurrentPage((p) => Math.min(pagination.totalPages, p + 1))
-                      }
-                      className="px-3 py-1.5 rounded-lg text-xs font-bold border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-700 disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
-                    >
-                      Berikutnya ›
-                    </button>
-                  </div>
+                    <RotateCcw className="w-3.5 h-3.5" />
+                    <span>Reset</span>
+                  </button>
                 )}
               </div>
-            </>
-          )}
+            </div>
+          </div>
+
+          {/* KONTEN TABEL */}
+          <div className="p-4 sm:p-6">
+            {isLoadingData ? (
+              <div className="flex flex-col items-center justify-center py-20 gap-3">
+                <div className="w-9 h-9 border-3 border-slate-200 dark:border-slate-700 border-t-teal-600 rounded-full animate-spin" />
+                <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400 font-semibold">
+                  Memuat daftar bahan...
+                </p>
+              </div>
+            ) : stats.total === 0 ? (
+              <div className="text-center py-20 bg-slate-50/70 dark:bg-slate-950/40 rounded-2xl border border-dashed border-slate-200 dark:border-slate-800 space-y-2.5">
+                <AppIcon name="folder" size={38} className="mx-auto opacity-75" />
+                <p className="text-sm font-bold text-slate-700 dark:text-slate-300">
+                  Kamus bahan masih kosong
+                </p>
+                <p className="text-xs text-slate-500 dark:text-slate-400">
+                  Tambahkan bahan pertama untuk mulai mengisi kamus induk.
+                </p>
+              </div>
+            ) : ingredients.length === 0 ? (
+              <div className="text-center py-20 bg-slate-50/70 dark:bg-slate-950/40 rounded-2xl border border-dashed border-slate-200 dark:border-slate-800 space-y-3">
+                <AppIcon name="search" size={36} className="mx-auto opacity-75" />
+                <p className="text-sm font-bold text-slate-700 dark:text-slate-300">
+                  Tidak ada bahan yang cocok dengan filter ini
+                </p>
+                {hasActiveFilter && (
+                  <button
+                    type="button"
+                    onClick={handleResetFilters}
+                    className="px-4 py-2 text-xs font-bold rounded-xl bg-slate-900 dark:bg-teal-600 text-white hover:opacity-90 transition-opacity inline-flex items-center gap-1.5 cursor-pointer"
+                  >
+                    <RotateCcw className="w-3.5 h-3.5" />
+                    Reset Filter
+                  </button>
+                )}
+              </div>
+            ) : (
+              <>
+                <div
+                  className={`overflow-x-auto custom-scrollbar rounded-2xl border border-slate-200/90 dark:border-slate-800 transition-opacity duration-200 ${
+                    isFetching ? "opacity-60 pointer-events-none" : "opacity-100"
+                  }`}
+                >
+                  <table className="w-full text-left text-xs sm:text-sm text-slate-700 dark:text-slate-300">
+                    <thead className="bg-slate-50 dark:bg-slate-800/90 text-[11px] uppercase tracking-wider text-slate-500 dark:text-slate-400 font-bold border-b border-slate-200/90 dark:border-slate-800">
+                      <tr>
+                        <th className="px-4 py-3 whitespace-nowrap w-[108px] sticky left-0 z-20 bg-slate-50 dark:bg-slate-800">
+                          Status
+                        </th>
+                        <th className="px-4 py-3 whitespace-nowrap sticky left-[108px] z-20 bg-slate-50 dark:bg-slate-800 shadow-[4px_0_10px_rgba(0,0,0,0.03)]">
+                          Nama Bahan (INCI)
+                        </th>
+                        <th className="px-4 py-3 whitespace-nowrap">Alias</th>
+                        <th className="px-4 py-3 whitespace-nowrap">Kategori</th>
+                        <th className="px-4 py-3 whitespace-nowrap">Fungsi</th>
+                        <th className="px-4 py-3 whitespace-nowrap text-center">
+                          Produk
+                        </th>
+                        <th className="px-4 py-3 whitespace-nowrap text-right sticky right-0 z-20 bg-slate-50 dark:bg-slate-800 shadow-[-4px_0_10px_rgba(0,0,0,0.03)]">
+                          Aksi
+                        </th>
+                      </tr>
+                    </thead>
+
+                    <motion.tbody
+                      key={`${pagination.page}-${debouncedSearch}-${filterVerified}-${filterCategory}-${sortBy}`}
+                      variants={containerVariants}
+                      initial="hidden"
+                      animate="visible"
+                      className="divide-y divide-slate-100 dark:divide-slate-800/80 bg-white dark:bg-slate-900"
+                    >
+                      {ingredients.map((item) => {
+                        const aliases = item.aliases
+                          ? splitAliasesRaw(item.aliases)
+                          : [];
+                        const visibleAliases = aliases.slice(
+                          0,
+                          MAX_VISIBLE_ALIASES
+                        );
+                        const hiddenAliasCount = Math.max(
+                          0,
+                          aliases.length - MAX_VISIBLE_ALIASES
+                        );
+
+                        // Latar solid pada kolom sticky agar teks tidak tembus saat scroll horizontal
+                        const stickyBgClass = item.isVerified
+                          ? "bg-[#f2fdf7] dark:bg-[#092019] group-hover:bg-[#e7faef] dark:group-hover:bg-[#0d2a21]"
+                          : "bg-white dark:bg-slate-900 group-hover:bg-slate-50 dark:group-hover:bg-slate-800";
+
+                        return (
+                          <motion.tr
+                            variants={itemVariants}
+                            key={item.id}
+                            onClick={() => handleRowClick(item.id)}
+                            className={`cursor-pointer transition-colors group ${
+                              item.isVerified
+                                ? "bg-[#f2fdf7] dark:bg-[#092019] hover:bg-[#e7faef] dark:hover:bg-[#0d2a21]"
+                                : "hover:bg-slate-50 dark:hover:bg-slate-800/80"
+                            }`}
+                          >
+                            {/* STATUS */}
+                            <td
+                              className={`px-4 py-3.5 sticky left-0 z-10 transition-colors ${stickyBgClass}`}
+                            >
+                              {item.isVerified ? (
+                                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-black tracking-wide uppercase bg-emerald-100 dark:bg-emerald-900/60 text-emerald-700 dark:text-emerald-300 border border-emerald-200/80 dark:border-emerald-800">
+                                  <Check className="w-3 h-3" strokeWidth={3} />
+                                  Ditinjau
+                                </span>
+                              ) : (
+                                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-bold tracking-wide uppercase bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400 border border-slate-200 dark:border-slate-700">
+                                  <Clock className="w-3 h-3" />
+                                  Tertunda
+                                </span>
+                              )}
+                            </td>
+
+                            {/* NAMA INCI */}
+                            <td
+                              className={`px-4 py-3.5 font-bold text-slate-900 dark:text-slate-100 group-hover:text-teal-700 dark:group-hover:text-teal-400 transition-colors capitalize sticky left-[108px] z-10 shadow-[4px_0_10px_rgba(0,0,0,0.03)] ${stickyBgClass}`}
+                            >
+                              <div className="flex flex-wrap items-center gap-1.5 min-w-[150px] max-w-[240px] whitespace-normal break-words leading-snug">
+                                <span>{item.name}</span>
+                                {item.hasAiContext && !item.isVerified && (
+                                  <span
+                                    title="Diperkaya oleh AI"
+                                    className="inline-flex items-center gap-1 bg-indigo-50 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-300 border border-indigo-200/80 dark:border-indigo-800 text-[9px] px-1.5 py-0.5 rounded-md font-black uppercase tracking-wider whitespace-nowrap"
+                                  >
+                                    <AppIcon name="robot" size={10} />
+                                    AI
+                                  </span>
+                                )}
+                              </div>
+                            </td>
+
+                            {/* ALIAS (MAKS 3 CHIP + SISA AGAR TINGGI BARIS RAPI) */}
+                            <td className="px-4 py-3.5 text-[11px] font-medium text-slate-500 dark:text-slate-400">
+                              {aliases.length > 0 ? (
+                                <div className="flex flex-wrap items-center gap-1 min-w-[140px] max-w-[230px]">
+                                  {visibleAliases.map((alias, i) => (
+                                    <span
+                                      key={i}
+                                      className="px-2 py-0.5 rounded-md bg-slate-100/90 dark:bg-slate-800 text-slate-600 dark:text-slate-300 border border-slate-200/80 dark:border-slate-700/80 truncate max-w-[140px]"
+                                      title={alias}
+                                    >
+                                      {alias}
+                                    </span>
+                                  ))}
+                                  {hiddenAliasCount > 0 && (
+                                    <span
+                                      title={aliases
+                                        .slice(MAX_VISIBLE_ALIASES)
+                                        .join(", ")}
+                                      className="px-1.5 py-0.5 rounded-md bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400 font-bold text-[10px]"
+                                    >
+                                      +{hiddenAliasCount}
+                                    </span>
+                                  )}
+                                </div>
+                              ) : (
+                                <span className="text-slate-300 dark:text-slate-600">
+                                  —
+                                </span>
+                              )}
+                            </td>
+
+                            {/* KATEGORI LOGIKA */}
+                            <td className="px-4 py-3.5 whitespace-nowrap">
+                              {item.isKeyActive ? (
+                                <span className="inline-flex items-center gap-1 text-[10px] font-black tracking-wide px-2.5 py-1 rounded-full bg-teal-50 dark:bg-teal-950/60 text-teal-700 dark:text-teal-300 border border-teal-200/90 dark:border-teal-800">
+                                  <AppIcon name="star" size={11} />
+                                  BINTANG UTAMA
+                                </span>
+                              ) : (
+                                <span
+                                  className={`inline-flex items-center text-[10px] font-black tracking-wide px-2.5 py-1 rounded-full border ${getTypeBadgeStyle(
+                                    item.type
+                                  )}`}
+                                >
+                                  {item.type}
+                                </span>
+                              )}
+                            </td>
+
+                            {/* FUNGSI UTAMA */}
+                            <td className="px-4 py-3.5 whitespace-nowrap">
+                              <span className="inline-block px-2 py-0.5 rounded-md text-[11px] font-semibold bg-slate-50 dark:bg-slate-800/90 text-slate-600 dark:text-slate-300 border border-slate-200/80 dark:border-slate-700">
+                                {formatCategory(item.functionalCategory)}
+                              </span>
+                            </td>
+
+                            {/* DIPAKAI DI PRODUK */}
+                            <td className="px-4 py-3.5 text-center whitespace-nowrap">
+                              {(item.productCount ?? 0) > 0 ? (
+                                <span
+                                  title={`Terhubung ke ${item.productCount} produk katalog`}
+                                  className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-indigo-50 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-300 border border-indigo-200/80 dark:border-indigo-800 tabular-nums"
+                                >
+                                  <AppIcon name="cart" size={12} />
+                                  {item.productCount}
+                                </span>
+                              ) : (
+                                <span className="text-[11px] font-semibold text-slate-400 dark:text-slate-500 tabular-nums">
+                                  0
+                                </span>
+                              )}
+                            </td>
+
+                            {/* AKSI */}
+                            <td
+                              className={`px-4 py-3.5 text-right whitespace-nowrap sticky right-0 z-10 shadow-[-4px_0_10px_rgba(0,0,0,0.03)] transition-colors ${stickyBgClass}`}
+                            >
+                              {!authState.isViewer ? (
+                                <button
+                                  type="button"
+                                  onClick={(e) => {
+                                    e.stopPropagation();
+                                    handleDelete(item.id, item.name);
+                                  }}
+                                  title={`Hapus ${item.name}`}
+                                  className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-bold text-rose-600 dark:text-rose-400 bg-rose-50/80 dark:bg-rose-950/40 hover:bg-rose-600 hover:text-white dark:hover:bg-rose-600 dark:hover:text-white border border-rose-200/70 dark:border-rose-900/60 transition-colors cursor-pointer"
+                                >
+                                  <Trash2 className="w-3.5 h-3.5" />
+                                  <span className="hidden sm:inline">Hapus</span>
+                                </button>
+                              ) : (
+                                <span className="text-[10px] font-semibold text-slate-400 italic">
+                                  Pantau
+                                </span>
+                              )}
+                            </td>
+                          </motion.tr>
+                        );
+                      })}
+                    </motion.tbody>
+                  </table>
+                </div>
+
+                {/* PAGINASI */}
+                <div className="mt-5 flex flex-col sm:flex-row items-center justify-between gap-3 pt-4 border-t border-slate-100 dark:border-slate-800">
+                  <p className="text-xs font-medium text-slate-500 dark:text-slate-400">
+                    Menampilkan{" "}
+                    <span className="font-bold text-slate-800 dark:text-slate-200 tabular-nums">
+                      {startItem}–{endItem}
+                    </span>{" "}
+                    dari{" "}
+                    <span className="font-bold text-slate-800 dark:text-slate-200 tabular-nums">
+                      {pagination.totalItems}
+                    </span>{" "}
+                    bahan
+                  </p>
+
+                  {pagination.totalPages > 1 && (
+                    <div className="flex flex-wrap items-center justify-center gap-1.5">
+                      <button
+                        type="button"
+                        disabled={pagination.page <= 1 || isFetching}
+                        onClick={() =>
+                          setCurrentPage((p) => Math.max(1, p - 1))
+                        }
+                        className="px-2.5 py-1.5 rounded-xl text-xs font-bold border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-700 disabled:opacity-40 disabled:cursor-not-allowed transition-colors inline-flex items-center gap-1 cursor-pointer"
+                      >
+                        <ChevronLeft className="w-3.5 h-3.5" />
+                        <span className="hidden sm:inline">Sebelumnya</span>
+                      </button>
+
+                      {pageNumbers.map((entry, idx) =>
+                        entry === "ellipsis" ? (
+                          <span
+                            key={`ellipsis-${idx}`}
+                            className="px-1.5 py-1.5 text-xs font-bold text-slate-400 dark:text-slate-500 select-none"
+                          >
+                            …
+                          </span>
+                        ) : (
+                          <button
+                            key={entry}
+                            type="button"
+                            disabled={isFetching}
+                            onClick={() => setCurrentPage(entry)}
+                            aria-current={
+                              entry === pagination.page ? "page" : undefined
+                            }
+                            className={`min-w-[32px] px-2.5 py-1.5 rounded-xl text-xs font-bold border transition-colors tabular-nums cursor-pointer ${
+                              entry === pagination.page
+                                ? "bg-slate-900 dark:bg-teal-600 text-white border-slate-900 dark:border-teal-600 shadow-xs"
+                                : "bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-300 border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-700"
+                            } disabled:cursor-not-allowed`}
+                          >
+                            {entry}
+                          </button>
+                        )
+                      )}
+
+                      <button
+                        type="button"
+                        disabled={
+                          pagination.page >= pagination.totalPages || isFetching
+                        }
+                        onClick={() =>
+                          setCurrentPage((p) =>
+                            Math.min(pagination.totalPages, p + 1)
+                          )
+                        }
+                        className="px-2.5 py-1.5 rounded-xl text-xs font-bold border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-700 disabled:opacity-40 disabled:cursor-not-allowed transition-colors inline-flex items-center gap-1 cursor-pointer"
+                      >
+                        <span className="hidden sm:inline">Berikutnya</span>
+                        <ChevronRight className="w-3.5 h-3.5" />
+                      </button>
+                    </div>
+                  )}
+                </div>
+              </>
+            )}
+          </div>
         </motion.div>
       </div>
     </div>

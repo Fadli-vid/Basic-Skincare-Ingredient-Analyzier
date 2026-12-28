@@ -510,62 +510,11 @@ export default function AdminProductsDashboard() {
           adminName={authState.adminName}
           adminRole={authState.adminRole}
           onLogout={handleLogout}
-          title="Admin Control Panel"
-          subtitle="Etalase Manajemen Produk Afiliasi & Rekomendasi Pintar."
+          title="Katalog Produk"
+          subtitle="Etalase manajemen produk afiliasi & rekomendasi pintar."
+          hasBannerPermission={authState.hasBannerPermission}
+          navBadges={{ productsTotal: stats.total }}
         />
-
-        <motion.div
-          initial={{ opacity: 0, y: -10 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.3, delay: 0.1 }}
-          className="flex flex-nowrap overflow-x-auto gap-2 pb-2 -mx-4 px-4 md:mx-0 md:px-0 md:overflow-visible md:flex-wrap md:pb-0 custom-scrollbar"
-        >
-          <Link
-            href="/admin/dashboard"
-            className="shrink-0 px-5 py-2.5 font-bold text-sm rounded-lg transition-all flex items-center gap-2 bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800 hover:text-slate-900 dark:hover:text-white"
-          >
-            <span>📚 Kamus Bahan Utama</span>
-          </Link>
-
-          <Link
-            href="/admin/reportbahan"
-            className="shrink-0 px-5 py-2.5 font-bold text-sm rounded-lg transition-all flex items-center gap-2 bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800 hover:text-slate-900 dark:hover:text-white"
-          >
-            <span>❓ Pusat Tinjauan</span>
-          </Link>
-
-          <div className="shrink-0 px-5 py-2.5 font-bold text-sm rounded-lg flex items-center gap-2 bg-slate-900 text-white shadow-md cursor-default">
-            <span>🛒 Katalog Produk</span>
-            <span className="bg-slate-700 text-white text-[10px] px-2 py-0.5 rounded-md">
-              {stats.total}
-            </span>
-          </div>
-
-          <Link
-            href="/admin/products/review"
-            className="shrink-0 px-5 py-2.5 font-bold text-sm rounded-lg transition-all flex items-center gap-2 bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800 hover:text-slate-900 dark:hover:text-white"
-          >
-            <span>⭐ Moderasi Ulasan</span>
-          </Link>
-
-          {authState.hasBannerPermission && (
-            <Link
-              href="/admin/benner"
-              className="shrink-0 px-5 py-2.5 font-bold text-sm rounded-lg transition-all flex items-center gap-2 bg-white dark:bg-slate-900 text-indigo-600 dark:text-indigo-400 border border-indigo-200 dark:border-indigo-800 hover:bg-indigo-50 dark:hover:bg-indigo-950/50"
-            >
-              <span>🖼️ Kelola Banner</span>
-            </Link>
-          )}
-
-          {(authState.isSuperAdmin || authState.adminRole === "ADMIN") && (
-            <Link
-              href="/admin/pusat-ai"
-              className="shrink-0 px-5 py-2.5 font-bold text-sm rounded-lg transition-all flex items-center gap-2 bg-white dark:bg-slate-900 text-emerald-600 dark:text-emerald-400 border border-emerald-200 dark:border-emerald-800 hover:bg-emerald-50 dark:hover:bg-emerald-950/50"
-            >
-              <span>🧠 Pusat AI</span>
-            </Link>
-          )}
-        </motion.div>
 
         <motion.div
           initial={{ opacity: 0, y: 10 }}

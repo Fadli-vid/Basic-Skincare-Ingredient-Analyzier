@@ -206,16 +206,15 @@ export default function AdminSubscriptionPage() {
   };
 
   return (
-    <div className="min-h-screen bg-slate-50 dark:bg-slate-900 text-slate-800 dark:text-slate-100 transition-colors duration-300">
-      <AdminHeader 
-        adminName={adminName} 
-        adminRole={adminRole} 
-        onLogout={handleLogout}
-        title="Pengaturan Langganan & Transaksi"
-        subtitle="Halaman khusus SUPERADMIN untuk mengatur harga paket, kuota poin, dan memantau transaksi masuk."
-      />
-
-      <div className="max-w-7xl mx-auto px-3 sm:px-4 md:px-6 lg:px-8 py-4 sm:py-8">
+    <div className="min-h-screen bg-slate-50 dark:bg-slate-950 text-slate-800 dark:text-slate-100 p-4 md:p-8 lg:p-12 transition-colors duration-300">
+      <div className="max-w-7xl mx-auto space-y-8">
+        <AdminHeader
+          adminName={adminName}
+          adminRole={adminRole}
+          onLogout={handleLogout}
+          title="Pengaturan Langganan & Transaksi"
+          subtitle="Kelola harga paket, kuota poin, dan pantau transaksi masuk."
+        />
         {/* Tautan Kembali & Judul */}
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between mb-8 gap-4">
           <div>

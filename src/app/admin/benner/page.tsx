@@ -126,45 +126,14 @@ export default function AdminBannerPage() {
     <div className="min-h-screen bg-slate-50 dark:bg-slate-950 p-4 md:p-8 lg:p-12 relative overflow-hidden">
       <div className="max-w-7xl mx-auto space-y-8 relative z-10">
         
-        {/* HEADER */}
-        <AdminHeader 
+        {/* HEADER & NAVIGASI TERPUSAT */}
+        <AdminHeader
           adminName={adminName}
           adminRole={adminRole}
           onLogout={handleLogout}
           title="Manajemen Banner"
           subtitle="Kelola gambar banner dinamis yang muncul di halaman beranda."
         />
-
-        {/* Menu Navigasi Utama */}
-        <motion.div initial={{ opacity: 0, y: -10 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.3, delay: 0.1 }} className="flex flex-nowrap overflow-x-auto gap-2 pb-2 -mx-4 px-4 md:mx-0 md:px-0 md:overflow-visible md:flex-wrap md:pb-0 custom-scrollbar">
-          <Link href="/admin/dashboard" className="shrink-0 px-5 py-2.5 font-bold text-sm rounded-lg transition-all flex items-center gap-2 bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800 hover:text-slate-900 dark:hover:text-white">
-            <span>📚 Kamus Bahan Utama</span>
-          </Link>
-
-          <Link href="/admin/reportbahan" className="shrink-0 px-5 py-2.5 font-bold text-sm rounded-lg transition-all flex items-center gap-2 bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800 hover:text-slate-900 dark:hover:text-white">
-            <span>❓ Pusat Tinjauan</span>
-          </Link>
-
-          <Link href="/admin/products" className="shrink-0 px-5 py-2.5 font-bold text-sm rounded-lg transition-all flex items-center gap-2 bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800 hover:text-slate-900 dark:hover:text-white">
-            <span>🛒 Katalog Produk</span>
-          </Link>
-
-          <Link href="/admin/products/review" className="shrink-0 px-5 py-2.5 font-bold text-sm rounded-lg transition-all flex items-center gap-2 bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800 hover:text-slate-900 dark:hover:text-white">
-            <span>⭐ Moderasi Ulasan</span>
-          </Link>
-
-          {/* TAB AKTIF */}
-          <div className="shrink-0 px-5 py-2.5 font-bold text-sm rounded-lg flex items-center gap-2 bg-slate-900 text-white shadow-md cursor-default">
-            <span>🖼️ Kelola Banner</span>
-          </div>
-
-          {/* PERENDERAN BERSYARAT: Tombol Pusat AI */}
-          {(isSuperAdmin || adminRole === "ADMIN") && (
-            <Link href="/admin/pusat-ai" className="shrink-0 px-5 py-2.5 font-bold text-sm rounded-lg transition-all flex items-center gap-2 bg-white dark:bg-slate-900 text-emerald-600 dark:text-emerald-400 border border-emerald-200 dark:border-emerald-800 hover:bg-emerald-50 dark:hover:bg-emerald-950/50">
-              <span>🧠 Pusat AI</span>
-            </Link>
-          )}
-        </motion.div>
 
         {/* KONTEN */}
         <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} className="bg-white dark:bg-slate-900 p-6 md:p-8 rounded-2xl shadow-sm border border-slate-200 dark:border-slate-700">

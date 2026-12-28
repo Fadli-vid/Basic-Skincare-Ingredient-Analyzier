@@ -1289,85 +1289,20 @@ export default function AdminReportBahan() {
       </AnimatePresence>
 
       <div className="max-w-7xl mx-auto space-y-8 relative z-10">
-        {/* Header Admin */}
+        {/* Header Admin Terpusat (Dengan Lencana Real-time) */}
         <AdminHeader
           adminName={authState.adminName}
           adminRole={authState.adminRole}
           onLogout={handleLogout}
-          title="Admin Control Panel"
-          subtitle="Kelola antrean pelaporan bahan untuk AI."
+          title="Pusat Tinjauan"
+          subtitle="Kelola antrean bahan asing, laporan pengguna, & produk baru."
+          hasBannerPermission={authState.hasBannerPermission}
+          navBadges={{
+            unknownCount: stats.unknownCount,
+            mismatchCount: stats.mismatchGroupCount,
+            pendingProductsCount: pendingTotalCount,
+          }}
         />
-
-        {/* Menu Navigasi (Dengan 3 Lencana Real-time) */}
-        <motion.div
-          initial={{ opacity: 0, y: -10 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.3, delay: 0.1 }}
-          className="flex flex-nowrap overflow-x-auto gap-2 pb-2 -mx-4 px-4 md:mx-0 md:px-0 md:overflow-visible md:flex-wrap md:pb-0 custom-scrollbar"
-        >
-          <Link
-            href="/admin/dashboard"
-            className="shrink-0 px-5 py-2.5 font-bold text-sm rounded-lg transition-all flex items-center gap-2 bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800 hover:text-slate-900 dark:hover:text-white"
-          >
-            <span>📚 Kamus Bahan Utama</span>
-          </Link>
-
-          <div className="shrink-0 px-5 py-2.5 font-bold text-sm rounded-lg flex items-center gap-2 bg-slate-900 text-white shadow-md cursor-default">
-            <span>❓ Pusat Tinjauan</span>
-            <div className="flex gap-1 ml-1">
-              <span
-                title="Laporan Sistem (Bahan Asing)"
-                className="bg-slate-700 text-white text-[10px] px-2 py-0.5 rounded-md transition-all duration-300"
-              >
-                🤖 {stats.unknownCount}
-              </span>
-              <span
-                title="Laporan Pengguna (Keluhan Bahan)"
-                className="bg-rose-500 text-white text-[10px] px-2 py-0.5 rounded-md transition-all duration-300"
-              >
-                👤 {stats.mismatchGroupCount}
-              </span>
-              <span
-                title="Antrean Produk Baru"
-                className="bg-blue-600 text-white text-[10px] px-2 py-0.5 rounded-md transition-all duration-300"
-              >
-                🛒 {pendingTotalCount}
-              </span>
-            </div>
-          </div>
-
-          <Link
-            href="/admin/products"
-            className="shrink-0 px-5 py-2.5 font-bold text-sm rounded-lg transition-all flex items-center gap-2 bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800 hover:text-slate-900 dark:hover:text-white"
-          >
-            <span>🛒 Katalog Produk</span>
-          </Link>
-
-          <Link
-            href="/admin/products/review"
-            className="shrink-0 px-5 py-2.5 font-bold text-sm rounded-lg transition-all flex items-center gap-2 bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800 hover:text-slate-900 dark:hover:text-white"
-          >
-            <span>⭐ Moderasi Ulasan</span>
-          </Link>
-
-          {authState.hasBannerPermission && (
-            <Link
-              href="/admin/benner"
-              className="shrink-0 px-5 py-2.5 font-bold text-sm rounded-lg transition-all flex items-center gap-2 bg-white dark:bg-slate-900 text-indigo-600 dark:text-indigo-400 border border-indigo-200 dark:border-indigo-800 hover:bg-indigo-50 dark:hover:bg-indigo-950/50"
-            >
-              <span>🖼️ Kelola Banner</span>
-            </Link>
-          )}
-
-          {(authState.isSuperAdmin || authState.adminRole === "ADMIN") && (
-            <Link
-              href="/admin/pusat-ai"
-              className="shrink-0 px-5 py-2.5 font-bold text-sm rounded-lg transition-all flex items-center gap-2 bg-white dark:bg-slate-900 text-emerald-600 dark:text-emerald-400 border border-emerald-200 dark:border-emerald-800 hover:bg-emerald-50 dark:hover:bg-emerald-950/50"
-            >
-              <span>🧠 Pusat AI</span>
-            </Link>
-          )}
-        </motion.div>
 
         {/* Konten Utama */}
         <div className="bg-white dark:bg-slate-900 min-h-[500px] p-6 md:p-8 rounded-2xl shadow-sm border border-slate-200 dark:border-slate-700">
