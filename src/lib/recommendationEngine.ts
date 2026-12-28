@@ -242,7 +242,6 @@ export function evaluateSkinTechApproved(
 
   const hasStrictRegAlert = (analysis.regulatoryAlerts || []).some(
     (a) =>
-      a.enforcementTier === "HARD_GATE" ||
       a.category === "BPOM_BANNED" ||
       a.category === "BPOM_DRUG_STATUS" ||
       a.category === "BPOM_RINSE_OFF_VIOLATION" ||

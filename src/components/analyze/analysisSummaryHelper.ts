@@ -211,7 +211,14 @@ export function buildCompactAnalysisSummary(
   }
   const profileLine = profileParts.join(" · ") || "Profil standar";
 
-  // 2. Alert Darurat Kritis (HANYA HARD_GATE / URGENT SpKK untuk P0)
+  // 2. Alert Darurat Kritis (HANYA larangan/bahaya nyata — KECUALIKAN BPOM_LIMIT_INFO & BPOM_LABEL_REQUIRED!)
+  const BLOCKING_REGULATORY_CATEGORIES = new Set([
+    "BPOM_BANNED",
+    "BPOM_DRUG_STATUS",
+    "BPOM_RINSE_OFF_VIOLATION",
+    "PREGNANCY_LACTATION",
+    "AGE_RESTRICTION",
+  ]);
   const criticalAlerts: CompactCriticalAlert[] = [];
   if (eng.redFlagReferral?.triggered && eng.redFlagReferral.level === "URGENT") {
     criticalAlerts.push({
@@ -225,7 +232,10 @@ export function buildCompactAnalysisSummary(
     });
   }
   for (const alert of eng.regulatoryAlerts || []) {
-    if (alert.enforcementTier === "HARD_GATE") {
+    if (
+      alert.enforcementTier === "HARD_GATE" &&
+      BLOCKING_REGULATORY_CATEGORIES.has(alert.category)
+    ) {
       criticalAlerts.push({
         id: `reg-${alert.ruleId}`,
         title: alert.title,
@@ -284,7 +294,9 @@ export function buildCompactAnalysisSummary(
     : detected.filter((i) => i.type === "TOXIC" || i.type === "HARSH");
 
   // 4. Susun KELEBIHAN / MANFAAT UTAMA (maks 3 poin singkat bahasa awam, konsisten dengan skor keamanan!)
-  const isSevereSafetyRisk = eng.safetyScore < 40 || criticalAlerts.length > 0;
+  const hasBlockingHardGate = criticalAlerts.some((a) => a.severity === "HARD_GATE");
+  const isSevereSafetyRisk =
+    eng.safetyScore < 40 || (hasBlockingHardGate && eng.safetyScore < 70);
   const pros: string[] = [];
   const addPro = (line: string) => {
     const clean = line.trim();
@@ -419,7 +431,7 @@ export function buildCompactAnalysisSummary(
   // 6. Saran Singkat Praktis (untuk Sistem Cepat)
   let quickTip =
     "Lakukan patch test di area rahang/belakang telinga selama 2–3 hari sebelum pemakaian penuh.";
-  if (criticalAlerts.length > 0 || eng.safetyScore < 40) {
+  if (isSevereSafetyRisk) {
     quickTip =
       "Sebaiknya hentikan atau hindari pemakaian produk ini, lalu pilih alternatif SkinTech Approved di bawah.";
   } else if (eng.matchedRuleIds?.includes("MR-BPOM-007")) {

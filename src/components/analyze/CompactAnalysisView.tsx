@@ -53,8 +53,12 @@ export default function CompactAnalysisView({
     [result, userProfile]
   );
 
+  const hasBlockingHardGate = summary.criticalAlerts.some(
+    (a) => a.severity === "HARD_GATE"
+  );
   const isUnsafeToUse =
-    result.engineResult.safetyScore < 40 || summary.criticalAlerts.length > 0;
+    result.engineResult.safetyScore < 40 ||
+    (hasBlockingHardGate && result.engineResult.safetyScore < 70);
   const matchTone = isUnsafeToUse
     ? {
         text: "text-slate-600 dark:text-slate-300",
