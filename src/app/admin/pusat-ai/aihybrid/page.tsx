@@ -15,6 +15,19 @@ interface ModelConfig {
   label?: string;
   useReasoning?: boolean;
   reasoningEffort?: ReasoningEffortLevel;
+  timeoutSeconds?: number;
+}
+
+const DEFAULT_MODEL_TIMEOUT_SECONDS = 30;
+const MIN_MODEL_TIMEOUT_SECONDS = 8;
+const MAX_MODEL_TIMEOUT_SECONDS = 110;
+
+function clampTimeoutSeconds(raw: number): number {
+  if (!Number.isFinite(raw)) return DEFAULT_MODEL_TIMEOUT_SECONDS;
+  return Math.max(
+    MIN_MODEL_TIMEOUT_SECONDS,
+    Math.min(MAX_MODEL_TIMEOUT_SECONDS, Math.round(raw))
+  );
 }
 
 const REASONING_EFFORT_OPTIONS: { value: ReasoningEffortLevel; label: string }[] = [
@@ -55,6 +68,7 @@ export default function AIHybridConfigPage() {
     model: "",
     label: "",
     reasoningEffort: "auto",
+    timeoutSeconds: DEFAULT_MODEL_TIMEOUT_SECONDS,
   });
   const [hybridUseExternal, setHybridUseExternal] = useState(false);
   const [hybridReferences, setHybridReferences] = useState("CIR (Cosmetic Ingredient Review), PubChem, JCAD, Paula's Choice Ingredient Dictionary, SkinSort, SCCS");
@@ -116,12 +130,20 @@ export default function AIHybridConfigPage() {
   const handleSave = async () => {
     setIsSaving(true);
     try {
+      const normalizedModels = hybridModels.map((m) => ({
+        ...m,
+        timeoutSeconds: clampTimeoutSeconds(
+          m.timeoutSeconds ?? DEFAULT_MODEL_TIMEOUT_SECONDS
+        ),
+      }));
+      setHybridModels(normalizedModels);
+
       const res = await fetch("/api/admin/deep-research/ai-config", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           aihybridPromptingredient: hybridPrompt,
-          aihybridModelPriority: JSON.stringify(hybridModels),
+          aihybridModelPriority: JSON.stringify(normalizedModels),
           aihybridUseExternalSources: hybridUseExternal,
           aihybridReferenceSources: hybridReferences,
         }),
@@ -221,16 +243,20 @@ export default function AIHybridConfigPage() {
                     <div className="flex flex-col items-center justify-center border-r border-slate-100 dark:border-slate-700 pr-3 shrink-0 text-slate-300 hover:text-slate-500 transition-colors" title="Tahan dan geser">
                       <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={2.5} stroke="currentColor" className="w-6 h-6"><path strokeLinecap="round" strokeLinejoin="round" d="M3.75 9h16.5m-16.5 6.75h16.5" /></svg>
                     </div>
-                    <div className="flex-1 min-w-0 flex items-center gap-3">
+                    <div className="flex-1 min-w-0 flex flex-wrap sm:flex-nowrap items-center gap-2 sm:gap-3">
                       <span className="shrink-0 w-6 h-6 flex items-center justify-center bg-indigo-100 text-indigo-700 dark:bg-indigo-900 dark:text-indigo-300 rounded-full text-xs font-bold">{hybridModels.indexOf(item) + 1}</span>
                       <span className={`shrink-0 text-xs font-bold px-2 py-1 rounded ${item.provider === 'gemini' ? 'bg-emerald-100 text-emerald-700' : item.provider === 'byteplus' ? 'bg-blue-100 text-blue-700' : item.provider === 'grok' ? 'bg-slate-900 text-white dark:bg-slate-100 dark:text-slate-900' : 'bg-orange-100 text-orange-700'}`}>{item.provider.toUpperCase()}</span>
-                      <div className="flex flex-col truncate flex-1 min-w-0">
+                      <div className="flex flex-col truncate flex-1 min-w-[140px]">
                         <span className="font-mono text-sm font-bold text-slate-800 dark:text-slate-200 truncate">{item.model}</span>
                         {item.label && <span className="text-xs text-slate-500 truncate">{item.label}</span>}
                       </div>
 
                       {/* Konfigurasi Reasoning Effort (General untuk semua provider yang mendukung) */}
-                      <label className="flex items-center gap-1 shrink-0 px-2 py-1 rounded-md bg-purple-50 dark:bg-purple-900/15 border border-purple-200 dark:border-purple-800/70" title="Tingkat penalaran internal (reasoning_effort). Gunakan Low untuk model flagship reasoning seperti Grok 4.7 agar respons cepat & bebas timeout.">
+                      <label
+                        className="flex items-center gap-1 shrink-0 px-2 py-1 rounded-md bg-purple-50 dark:bg-purple-900/15 border border-purple-200 dark:border-purple-800/70"
+                        title="Tingkat penalaran internal (reasoning_effort). Gunakan Low untuk model flagship reasoning seperti Grok 4.7 agar respons cepat & bebas timeout."
+                        onPointerDown={(e) => e.stopPropagation()}
+                      >
                         <span className="text-[10px] font-black text-purple-700 dark:text-purple-300 select-none">🧠</span>
                         <select
                           aria-label={`Reasoning effort untuk ${item.model}`}
@@ -258,6 +284,43 @@ export default function AIHybridConfigPage() {
                             </option>
                           ))}
                         </select>
+                      </label>
+
+                      {/* Konfigurasi Timeout Per-Model (detik, 8-110s) */}
+                      <label
+                        className="flex items-center gap-1 shrink-0 px-2 py-1 rounded-md bg-amber-50 dark:bg-amber-900/15 border border-amber-200 dark:border-amber-800/70"
+                        title="Batas waktu tunggu model ini (8–110 detik). Naikkan ke 60–90 detik untuk menguji model thinking yang lama."
+                        onPointerDown={(e) => e.stopPropagation()}
+                      >
+                        <span className="text-[10px] font-black text-amber-700 dark:text-amber-300 select-none">⏱️</span>
+                        <input
+                          type="number"
+                          min={MIN_MODEL_TIMEOUT_SECONDS}
+                          max={MAX_MODEL_TIMEOUT_SECONDS}
+                          aria-label={`Timeout detik untuk ${item.model}`}
+                          value={item.timeoutSeconds ?? DEFAULT_MODEL_TIMEOUT_SECONDS}
+                          onChange={(e) => {
+                            const parsed = Number(e.target.value);
+                            const newArr = [...hybridModels];
+                            const ci = hybridModels.indexOf(item);
+                            newArr[ci] = {
+                              ...item,
+                              timeoutSeconds: Number.isNaN(parsed)
+                                ? DEFAULT_MODEL_TIMEOUT_SECONDS
+                                : parsed,
+                            };
+                            setHybridModels(newArr);
+                          }}
+                          onBlur={(e) => {
+                            const clamped = clampTimeoutSeconds(Number(e.target.value));
+                            const newArr = [...hybridModels];
+                            const ci = hybridModels.indexOf(item);
+                            newArr[ci] = { ...item, timeoutSeconds: clamped };
+                            setHybridModels(newArr);
+                          }}
+                          className="w-11 bg-transparent text-[11px] font-black text-amber-800 dark:text-amber-300 outline-none text-center tabular-nums"
+                        />
+                        <span className="text-[10px] font-bold text-amber-700/80 dark:text-amber-400/80 select-none">s</span>
                       </label>
 
                       {/* Lencana Jumlah Cache */}
@@ -332,42 +395,74 @@ export default function AIHybridConfigPage() {
                       className="w-full px-3 py-2 rounded-lg border border-indigo-200 dark:border-indigo-700 bg-white dark:bg-slate-800 text-sm outline-none" />
                   </div>
                 </div>
-                <div className="mb-4 flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-3">
-                  <label className="flex items-center gap-2 text-xs font-bold text-slate-700 dark:text-slate-300 shrink-0">
-                    <span>🧠 Reasoning Effort:</span>
-                    <select
-                      value={newModelConfig.reasoningEffort || "auto"}
-                      onChange={(e) => {
-                        const val = e.target.value as ReasoningEffortLevel;
-                        setNewModelConfig({
-                          ...newModelConfig,
-                          reasoningEffort: val,
-                          useReasoning: val === "low" || val === "medium" || val === "high",
-                        });
-                      }}
-                      className="px-2.5 py-1.5 rounded-lg border border-indigo-200 dark:border-indigo-700 bg-white dark:bg-slate-800 text-xs font-bold text-slate-800 dark:text-slate-200 outline-none"
-                    >
-                      {REASONING_EFFORT_OPTIONS.map((opt) => (
-                        <option key={opt.value} value={opt.value}>
-                          {opt.label}
-                        </option>
-                      ))}
-                    </select>
-                  </label>
+                <div className="mb-4 flex flex-col gap-2">
+                  <div className="flex flex-wrap items-center gap-3">
+                    <label className="flex items-center gap-2 text-xs font-bold text-slate-700 dark:text-slate-300 shrink-0">
+                      <span>🧠 Reasoning Effort:</span>
+                      <select
+                        value={newModelConfig.reasoningEffort || "auto"}
+                        onChange={(e) => {
+                          const val = e.target.value as ReasoningEffortLevel;
+                          setNewModelConfig({
+                            ...newModelConfig,
+                            reasoningEffort: val,
+                            useReasoning: val === "low" || val === "medium" || val === "high",
+                          });
+                        }}
+                        className="px-2.5 py-1.5 rounded-lg border border-indigo-200 dark:border-indigo-700 bg-white dark:bg-slate-800 text-xs font-bold text-slate-800 dark:text-slate-200 outline-none"
+                      >
+                        {REASONING_EFFORT_OPTIONS.map((opt) => (
+                          <option key={opt.value} value={opt.value}>
+                            {opt.label}
+                          </option>
+                        ))}
+                      </select>
+                    </label>
+
+                    <label className="flex items-center gap-2 text-xs font-bold text-slate-700 dark:text-slate-300 shrink-0">
+                      <span>⏱️ Timeout:</span>
+                      <div className="flex items-center gap-1 px-2.5 py-1 rounded-lg border border-indigo-200 dark:border-indigo-700 bg-white dark:bg-slate-800">
+                        <input
+                          type="number"
+                          min={MIN_MODEL_TIMEOUT_SECONDS}
+                          max={MAX_MODEL_TIMEOUT_SECONDS}
+                          value={newModelConfig.timeoutSeconds ?? DEFAULT_MODEL_TIMEOUT_SECONDS}
+                          onChange={(e) =>
+                            setNewModelConfig({
+                              ...newModelConfig,
+                              timeoutSeconds: Number(e.target.value),
+                            })
+                          }
+                          onBlur={(e) =>
+                            setNewModelConfig({
+                              ...newModelConfig,
+                              timeoutSeconds: clampTimeoutSeconds(Number(e.target.value)),
+                            })
+                          }
+                          className="w-12 bg-transparent text-xs font-bold text-slate-800 dark:text-slate-200 outline-none text-center tabular-nums"
+                        />
+                        <span className="text-[11px] font-semibold text-slate-500">detik</span>
+                      </div>
+                    </label>
+                  </div>
                   <span className="text-[11px] text-slate-500 dark:text-slate-400">
-                    Gunakan <strong>Low (Cepat)</strong> untuk model reasoning (seperti Grok 4.7) agar respons stabil di bawah 30 detik. Model yang tidak mendukung parameter ini akan otomatis menyesuaikannya.
+                    Gunakan <strong>Low (Cepat)</strong> + timeout <strong>45–90 detik</strong> untuk menguji model thinking berat (seperti Grok 4.7 / DeepSeek R1). Batas aman: 8–110 detik.
                   </span>
                 </div>
                 <button
                   onClick={() => {
                     if (!newModelConfig.model.trim()) return alert("Model ID harus diisi!");
                     const eff = newModelConfig.reasoningEffort || "auto";
+                    const timeoutSec = clampTimeoutSeconds(
+                      newModelConfig.timeoutSeconds ?? DEFAULT_MODEL_TIMEOUT_SECONDS
+                    );
                     setHybridModels([
                       ...hybridModels,
                       {
                         ...newModelConfig,
                         reasoningEffort: eff,
                         useReasoning: eff === "low" || eff === "medium" || eff === "high",
+                        timeoutSeconds: timeoutSec,
                       },
                     ]);
                     setNewModelConfig({
@@ -375,6 +470,7 @@ export default function AIHybridConfigPage() {
                       model: "",
                       label: "",
                       reasoningEffort: "auto",
+                      timeoutSeconds: DEFAULT_MODEL_TIMEOUT_SECONDS,
                     });
                   }}
                   className="px-4 py-2 bg-white dark:bg-slate-800 border border-indigo-200 dark:border-indigo-700 hover:bg-indigo-50 dark:hover:bg-indigo-900/30 text-indigo-700 dark:text-indigo-300 font-bold text-sm rounded-lg transition-colors w-full sm:w-auto">Tambahkan ke Antrean</button>

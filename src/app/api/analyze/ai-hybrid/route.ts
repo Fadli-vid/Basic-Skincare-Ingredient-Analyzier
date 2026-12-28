@@ -41,13 +41,17 @@ export const maxDuration = 120;
 // Memastikan setiap model gagal cepat (fail-fast) sebelum proxy/gateway (504/502)
 // memutus koneksi HTTP, sehingga fallback ke model berikutnya selalu sempat berjalan.
 // ========================================================
+const MIN_MODEL_TIMEOUT_MS = 8_000;
+const MAX_MODEL_TIMEOUT_MS = 110_000;
+const MAX_CASCADE_BUDGET_MS = 115_000;
+
 const PER_MODEL_TIMEOUT_MS = Math.max(
-  8_000,
-  Number(process.env.AI_HYBRID_MODEL_TIMEOUT_MS) || 30_000
+  MIN_MODEL_TIMEOUT_MS,
+  Math.min(MAX_MODEL_TIMEOUT_MS, Number(process.env.AI_HYBRID_MODEL_TIMEOUT_MS) || 30_000)
 );
 const TOTAL_CASCADE_BUDGET_MS = Math.max(
   PER_MODEL_TIMEOUT_MS + 10_000,
-  Number(process.env.AI_HYBRID_TOTAL_BUDGET_MS) || 55_000
+  Math.min(MAX_CASCADE_BUDGET_MS, Number(process.env.AI_HYBRID_TOTAL_BUDGET_MS) || 55_000)
 );
 const MIN_REMAINING_BUDGET_MS = 6_000;
 
@@ -200,6 +204,7 @@ export interface ModelConfig {
   label?: string;
   useReasoning?: boolean;
   reasoningEffort?: ReasoningEffortLevel;
+  timeoutSeconds?: number;
 }
 
 const VALID_REASONING_EFFORTS = new Set<ReasoningEffortLevel>([
@@ -222,6 +227,20 @@ function resolveEffectiveReasoningEffort(config: ModelConfig): ReasoningEffortLe
     return "low";
   }
   return "auto";
+}
+
+function resolveModelTimeoutMs(config: ModelConfig): number {
+  if (
+    typeof config.timeoutSeconds === "number" &&
+    Number.isFinite(config.timeoutSeconds) &&
+    config.timeoutSeconds > 0
+  ) {
+    return Math.max(
+      MIN_MODEL_TIMEOUT_MS,
+      Math.min(MAX_MODEL_TIMEOUT_MS, Math.round(config.timeoutSeconds * 1000))
+    );
+  }
+  return PER_MODEL_TIMEOUT_MS;
 }
 
 interface AiHybridResult {
@@ -645,16 +664,25 @@ ${focusTallyCtx}
     );
 
     // ========================
-    // 7. CALL AI (CASCADE PER-MODEL WITH CACHING & UNIFORM TIMEOUT BUDGET)
+    // 7. CALL AI (CASCADE PER-MODEL WITH CACHING & ADAPTIVE TIMEOUT BUDGET)
     // ========================
     let aiResult: AiHybridResult | null = null;
     let usedModel = "";
-    const cascadeDeadline = Date.now() + TOTAL_CASCADE_BUDGET_MS;
+    const maxConfiguredTimeoutMs = modelList.reduce(
+      (max, cfg) => Math.max(max, resolveModelTimeoutMs(cfg)),
+      PER_MODEL_TIMEOUT_MS
+    );
+    const effectiveCascadeBudgetMs = Math.min(
+      MAX_CASCADE_BUDGET_MS,
+      Math.max(TOTAL_CASCADE_BUDGET_MS, maxConfiguredTimeoutMs + 15_000)
+    );
+    const cascadeDeadline = Date.now() + effectiveCascadeBudgetMs;
 
     for (const modelConfig of modelList) {
       const currentModel = modelConfig.model;
       const provider = modelConfig.provider;
       const effectiveEffort = resolveEffectiveReasoningEffort(modelConfig);
+      const configuredModelTimeoutMs = resolveModelTimeoutMs(modelConfig);
 
       // Hitung SHA-256 cacheKey berversi + effort (agar ganti reasoningEffort di Admin menghasilkan cache baru)
       const cacheKey = crypto
@@ -686,9 +714,10 @@ ${focusTallyCtx}
         break;
       }
 
-      const effectiveTimeoutMs = Math.min(PER_MODEL_TIMEOUT_MS, remainingBudgetMs);
+      const effectiveTimeoutMs = Math.min(configuredModelTimeoutMs, remainingBudgetMs);
 
-      // Cache Miss: Jalankan API Model dengan batas waktu seragam & split system/user
+      // Cache Miss: Jalankan API Model dengan batas waktu per-model & split system/user
+      const modelStartedAt = Date.now();
       try {
         console.log(
           `[AI-Hybrid] 🤖 CACHE MISS: Mencoba model API: ${currentModel} (${provider}, effort=${effectiveEffort}, timeout=${Math.round(effectiveTimeoutMs / 1000)}s)...`
@@ -780,7 +809,8 @@ ${focusTallyCtx}
         }
 
         usedModel = currentModel;
-        console.log(`[AI-Hybrid] ✅ Berhasil memanggil API model: ${currentModel} (effort=${effectiveEffort})`);
+        const elapsedSec = ((Date.now() - modelStartedAt) / 1000).toFixed(2);
+        console.log(`[AI-Hybrid] ✅ Berhasil memanggil API model: ${currentModel} (effort=${effectiveEffort}) dalam ${elapsedSec}s`);
 
         // Simpan hasil ke cache database secara aman
         try {
