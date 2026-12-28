@@ -283,7 +283,8 @@ export function buildCompactAnalysisSummary(
         )
     : detected.filter((i) => i.type === "TOXIC" || i.type === "HARSH");
 
-  // 4. Susun KELEBIHAN / MANFAAT UTAMA (maks 3 poin singkat bahasa awam)
+  // 4. Susun KELEBIHAN / MANFAAT UTAMA (maks 3 poin singkat bahasa awam, konsisten dengan skor keamanan!)
+  const isSevereSafetyRisk = eng.safetyScore < 40 || criticalAlerts.length > 0;
   const pros: string[] = [];
   const addPro = (line: string) => {
     const clean = line.trim();
@@ -293,43 +294,62 @@ export function buildCompactAnalysisSummary(
     }
   };
 
-  // a) Keselarasan fokus utama
+  // a) Keselarasan fokus utama (kontekstual jika keamanan sangat rendah / alergi mutlak)
   const focusSuccess = (eng.matchFlags || []).find((f) => f.type === "SUCCESS");
   if (focusSuccess && eng.primaryProductFocus) {
-    addPro(`Selaras dengan tujuan perawatanmu (${eng.primaryProductFocus}).`);
+    addPro(
+      isSevereSafetyRisk
+        ? `Fokus formulasi sebenarnya selaras (${eng.primaryProductFocus}), namun tidak aman dipakai karena risiko di samping.`
+        : `Selaras dengan tujuan perawatanmu (${eng.primaryProductFocus}).`
+    );
   } else if (eng.primaryProductFocus) {
     addPro(`Fokus utama formulasi: ${eng.primaryProductFocus}.`);
   }
 
-  // b) Flag positif klinis utama (Syndet Lembut, Filter UV Mineral, Sinergi Barrier, dll.)
-  const positiveSafetyFlags = (eng.safetyFlags || []).filter(
-    (f) => f.type === "SUCCESS"
-  );
-  for (const sf of positiveSafetyFlags) {
-    if (pros.length >= 2) break;
-    addPro(simplifyFlagMessage(sf.message));
+  // b) Flag positif klinis utama — JANGAN tampilkan klaim aman/ramah sensitif bila produk berisiko!
+  if (!isSevereSafetyRisk) {
+    const positiveSafetyFlags = (eng.safetyFlags || []).filter(
+      (f) => f.type === "SUCCESS"
+    );
+    for (const sf of positiveSafetyFlags) {
+      if (pros.length >= 2) break;
+      const lowerMsg = sf.message.toLowerCase();
+      if (lowerMsg.includes("ramah sensitif") && eng.safetyScore < 75) {
+        continue;
+      }
+      addPro(simplifyFlagMessage(sf.message));
+    }
   }
 
-  // c) Bahan unggulan/penenang teratas (1 kalimat ringkas)
+  // c) Bahan unggulan/penenang teratas (1 kalimat ringkas, jujur jika ada pemicu alergi/iritan)
   if (beneficialList.length > 0 && pros.length < 3) {
     const topNames = beneficialList
       .slice(0, 3)
       .map((i) => cleanInciDisplay(i.canonicalName || i.name));
     const hasBuffer = beneficialList.some((i) => i.type === "BUFFER");
-    addPro(
-      `Didukung ${topNames.join(", ")}${
-        hasBuffer ? " untuk membantu menenangkan & menjaga barrier." : " sebagai bahan aktif utama."
-      }`
-    );
+    if (isSevereSafetyRisk) {
+      addPro(
+        `Mengandung ${topNames.join(", ")}, namun tidak cukup menetralkan pemicu alergi/iritan di produk ini.`
+      );
+    } else {
+      addPro(
+        `Didukung ${topNames.join(", ")}${
+          hasBuffer
+            ? " untuk membantu menenangkan & menjaga barrier."
+            : " sebagai bahan aktif utama."
+        }`
+      );
+    }
   }
 
   // d) Fallback bila masih kurang dan keamanan tinggi
-  if (pros.length === 0 && eng.safetyScore >= 80) {
+  if (pros.length === 0 && !isSevereSafetyRisk && eng.safetyScore >= 80) {
     addPro("Formulasi tergolong lembut dan minim risiko iritasi untuk profil kulitmu.");
   }
 
-  // 5. Susun KEKURANGAN / PERLU DIWASPADAI (maks 3 poin singkat bahasa awam)
+  // 5. Susun KEKURANGAN / PERLU DIWASPADAI (maks 3 poin singkat bahasa awam, anti-duplikasi culprit!)
   const cons: string[] = [];
+  const mentionedCulprits = new Set<string>();
   const addCon = (line: string) => {
     const clean = line.trim();
     if (!clean || cons.length >= 3) return;
@@ -351,6 +371,12 @@ export function buildCompactAnalysisSummary(
   for (const rf of allRiskFlags) {
     if (cons.length >= 2) break;
     const msg = simplifyFlagMessage(rf.message);
+    if (rf.culprits && rf.culprits.length > 0) {
+      rf.culprits.forEach((c) => {
+        mentionedCulprits.add(c.toLowerCase().trim());
+        mentionedCulprits.add(cleanInciDisplay(c).toLowerCase());
+      });
+    }
     if (rf.culprits && rf.culprits.length > 0 && msg.length < 95) {
       const culpritNames = rf.culprits
         .slice(0, 2)
@@ -362,15 +388,25 @@ export function buildCompactAnalysisSummary(
     }
   }
 
-  // Tambah ringkasan bahan ATTENTION teratas bila masih ada slot
-  if (attentionList.length > 0 && cons.length < 3) {
-    const topAtt = attentionList[0];
-    const attName = cleanInciDisplay(topAtt.canonicalName || topAtt.name);
-    const attReason = topAtt.profileHighlight?.reasons?.[0];
+  // Tambah ringkasan bahan ATTENTION teratas yang BELUM disebut di poin risiko sebelumnya (anti-duplikasi!)
+  for (const att of attentionList) {
+    if (cons.length >= 3) break;
+    const rawName = (att.canonicalName || att.name).toLowerCase().trim();
+    const displayName = cleanInciDisplay(att.canonicalName || att.name);
+    if (
+      mentionedCulprits.has(rawName) ||
+      mentionedCulprits.has(displayName.toLowerCase()) ||
+      mentionedCulprits.has(att.name.toLowerCase().trim())
+    ) {
+      continue;
+    }
+    mentionedCulprits.add(rawName);
+    mentionedCulprits.add(displayName.toLowerCase());
+    const attReason = att.profileHighlight?.reasons?.[0];
     if (attReason) {
-      addCon(`${attName}: ${attReason}.`);
+      addCon(`${displayName}: ${attReason}.`);
     } else {
-      addCon(`Perlu perhatian pada ${attName} (aktif kuat/berisiko untuk profilmu).`);
+      addCon(`Perlu perhatian pada ${displayName} (aktif kuat/berisiko untuk profilmu).`);
     }
   }
 

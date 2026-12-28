@@ -11,16 +11,10 @@ import type { FullAnalysisResponse, UserProfileSummary } from "./types";
 interface CompactAnalysisViewProps {
   result: FullAnalysisResponse;
   productName: string;
-  productType: string;
+  productType?: string;
   userProfile: UserProfileSummary | null;
   onOpenDetailed: (targetElementId?: string) => void;
 }
-
-const PRODUCT_TYPE_LABEL: Record<string, string> = {
-  FACEWASH: "Face Wash",
-  MOISTURIZER: "Moisturizer",
-  SUNSCREEN: "Sunscreen",
-};
 
 function getScoreTone(score: number, isSafety: boolean) {
   const high = isSafety ? 80 : 75;
@@ -49,7 +43,6 @@ function getScoreTone(score: number, isSafety: boolean) {
 export default function CompactAnalysisView({
   result,
   productName,
-  productType,
   userProfile,
   onOpenDetailed,
 }: CompactAnalysisViewProps) {
@@ -60,7 +53,15 @@ export default function CompactAnalysisView({
     [result, userProfile]
   );
 
-  const matchTone = getScoreTone(result.engineResult.matchScore, false);
+  const isUnsafeToUse =
+    result.engineResult.safetyScore < 40 || summary.criticalAlerts.length > 0;
+  const matchTone = isUnsafeToUse
+    ? {
+        text: "text-slate-600 dark:text-slate-300",
+        bar: "bg-slate-400 dark:bg-slate-500",
+        bg: "bg-slate-50/80 dark:bg-slate-800/50 border-slate-200/80 dark:border-slate-700/70",
+      }
+    : getScoreTone(result.engineResult.matchScore, false);
   const safetyTone = getScoreTone(result.engineResult.safetyScore, true);
 
   return (
@@ -105,16 +106,13 @@ export default function CompactAnalysisView({
         {/* HEADER: NAMA PRODUK, VERDICT, & PROFIL UJI 1 BARIS */}
         <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-2.5 pb-3 border-b border-slate-100 dark:border-slate-800">
           <div className="min-w-0 space-y-1">
-            <div className="flex items-center gap-1.5 flex-wrap">
-              <span className="text-[10px] font-black uppercase tracking-wider px-2 py-0.5 rounded-md bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300">
-                {PRODUCT_TYPE_LABEL[productType] || productType}
-              </span>
-              {summary.aiPrivilege && (
+            {summary.aiPrivilege && (
+              <div className="flex items-center gap-1.5 flex-wrap">
                 <span className="inline-flex items-center gap-1 text-[10px] font-black px-2 py-0.5 rounded-md bg-gradient-to-r from-indigo-50 to-violet-50 dark:from-indigo-950/60 dark:to-violet-950/60 text-indigo-700 dark:text-indigo-300 border border-indigo-200/80 dark:border-indigo-800/70">
                   <AppIcon name="robot" size={11} /> AI-Hybrid
                 </span>
-              )}
-            </div>
+              </div>
+            )}
             <h2 className="text-sm sm:text-lg font-black text-slate-900 dark:text-slate-100 leading-snug line-clamp-2">
               {productName.trim() || "Hasil Analisis Produk"}
             </h2>
@@ -151,7 +149,9 @@ export default function CompactAnalysisView({
               />
             </div>
             <p className="text-[10px] sm:text-xs font-bold text-slate-600 dark:text-slate-300 truncate">
-              {result.engineResult.matchLabel}
+              {isUnsafeToUse
+                ? "Fokus sesuai · Tidak aman dipakai"
+                : result.engineResult.matchLabel}
             </p>
           </div>
 
