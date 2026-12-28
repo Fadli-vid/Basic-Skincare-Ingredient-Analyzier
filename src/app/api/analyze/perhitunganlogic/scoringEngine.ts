@@ -622,6 +622,7 @@ export function runScoringEngine(
   const uvCulprits: string[] = [];
   const sensitiveRiskCulprits: string[] = [];
   let sensitiveRiskWeightSum = 0;
+  let skinBlacklistHitsCount = 0;
   const allergyCulprits: string[] = [];
 
   // Lacak bobot posisi tertinggi ("Worst Culprit Wins") per kategori risiko tekstur
@@ -723,6 +724,7 @@ export function runScoringEngine(
       ing.blacklistedSkinTypes.toLowerCase().includes(userBaseSkinType)
     ) {
       hitSkinBlacklist = true;
+      skinBlacklistHitsCount++;
       const basePenalty = ing.blacklistPenalty ?? 50;
       const blacklistPosMult = isPositionExempt
         ? 1.0
@@ -1007,13 +1009,27 @@ export function runScoringEngine(
         });
       }
     } else if ((isSensitive || hasBarrierCondition) && rawBufferLoad >= 6) {
-      safetyScore += 10;
-      safetyFlags.push({
-        type: "SUCCESS",
-        message:
-          "Ramah Sensitif: Memiliki lapisan penenang yang sangat baik untuk meredam kemerahan.",
-        pointsDeducted: 0,
-      });
+      // Guard Klinis: Klaim "Ramah Sensitif" (+10) HANYA sah bila produk benar-benar bebas alergi mutlak,
+      // bebas alergen sensitif (EU 2023/1545), bebas bahan blacklisted, bebas sulfat/harsh, dan aman secara menyeluruh.
+      const isTrulySensitiveFriendly =
+        !ruleEval.forceSafetyZero &&
+        allergyCulprits.length === 0 &&
+        skinBlacklistHitsCount === 0 &&
+        sensitiveRiskCulprits.length === 0 &&
+        !allergenSummary.hasHighSensitizer &&
+        ruleEval.sulfateCulprits.length === 0 &&
+        loadHarsh === 0 &&
+        safetyScore >= 75;
+
+      if (isTrulySensitiveFriendly) {
+        safetyScore += 10;
+        safetyFlags.push({
+          type: "SUCCESS",
+          message:
+            "Ramah Sensitif: Memiliki lapisan penenang yang sangat baik untuk meredam kemerahan.",
+          pointsDeducted: 0,
+        });
+      }
     }
 
     // 2. Validasi UV Filter (SUNSCREEN WAJIB & FACEWASH DILARANG!)

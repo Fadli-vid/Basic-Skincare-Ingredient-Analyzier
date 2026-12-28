@@ -19,6 +19,10 @@ import { ekstrakDaftarBahan } from "@/lib/pemisahBahan";
 
 // Dynamic imports — these components only render AFTER analysis completes,
 // so they don't need to be in the initial bundle (~400KB savings)
+const CompactAnalysisView = dynamic(() => import("./CompactAnalysisView"), {
+  ssr: false,
+  loading: () => <div className="skeleton w-full h-[260px] rounded-2xl" />,
+});
 const SingleAnalyzerHasil = dynamic(() => import("./SingleAnalyzerHasil"), {
   ssr: false,
   loading: () => <div className="skeleton w-full h-[200px] rounded-2xl" />,
@@ -46,6 +50,9 @@ interface ProductSuggestion {
 }
 
 const PRODUCT_SEARCH_DEBOUNCE_MS = 500;
+const RESULT_VIEW_MODE_STORAGE_KEY = "skintech_result_view_mode";
+
+type ResultViewMode = "COMPACT" | "DETAILED";
 
 const PRODUCT_TYPE_META: Record<string, { label: string; shortLabel: string; icon: AppIconName }> = {
   FACEWASH: { label: "Face Wash", shortLabel: "Wash", icon: "droplet" },
@@ -63,7 +70,7 @@ const DEFAULT_EXPANDED_SECTIONS: ExpandedSectionsMap = {
   recommendations: true,
 };
 
-// Opsi A Mobile: hanya P0 (alert ringkas) + P1 (skor) terbuka di awal agar hemat scroll ~70%
+// Opsi A Mobile: di Detail Klinis hanya P0 + P1 & Rekomendasi terbuka di awal agar hemat scroll
 const MOBILE_EXPANDED_SECTIONS: ExpandedSectionsMap = {
   formulation: false,
   clinicalInsights: false,
@@ -71,7 +78,7 @@ const MOBILE_EXPANDED_SECTIONS: ExpandedSectionsMap = {
   aiHybrid: false,
   detectedIngredients: false,
   citations: false,
-  recommendations: false,
+  recommendations: true,
 };
 
 interface SingleAnalyzerProps {
@@ -121,7 +128,34 @@ export default function SingleAnalyzer({ points, onPointsChange }: SingleAnalyze
   const [expandedSections, setExpandedSections] = useState<ExpandedSectionsMap>(
     DEFAULT_EXPANDED_SECTIONS
   );
+  const [resultViewMode, setResultViewMode] = useState<ResultViewMode>("COMPACT");
   const [isOcrOpen, setIsOcrOpen] = useState(false);
+
+  const handleChangeViewMode = (mode: ResultViewMode) => {
+    setResultViewMode(mode);
+    if (typeof window !== "undefined") {
+      try {
+        window.localStorage.setItem(RESULT_VIEW_MODE_STORAGE_KEY, mode);
+      } catch {
+        // Abaikan jika storage tidak tersedia (private mode)
+      }
+    }
+  };
+
+  const handleOpenDetailedFromCompact = (targetElementId?: string) => {
+    handleChangeViewMode("DETAILED");
+    if (targetElementId === "ai-hybrid-dashboard") {
+      setExpandedSections((prev) => ({ ...prev, aiHybrid: true }));
+    }
+    if (targetElementId) {
+      setTimeout(() => {
+        const el = document.getElementById(targetElementId);
+        if (el) {
+          el.scrollIntoView({ behavior: "smooth", block: "start" });
+        }
+      }, 180);
+    }
+  };
 
   // Autocomplete Produk dari Katalog (Debounce 0.5 detik)
   const productBoxRef = useRef<HTMLDivElement>(null);
@@ -251,6 +285,15 @@ export default function SingleAnalyzer({ points, onPointsChange }: SingleAnalyze
     setExpandedSections(
       isMobileViewport ? MOBILE_EXPANDED_SECTIONS : DEFAULT_EXPANDED_SECTIONS
     );
+    // Opsi A: Mulai di Mode Ringkas secara default, namun ingat pilihan Detail Klinis user di browser ini
+    if (typeof window !== "undefined") {
+      try {
+        const savedMode = window.localStorage.getItem(RESULT_VIEW_MODE_STORAGE_KEY);
+        setResultViewMode(savedMode === "DETAILED" ? "DETAILED" : "COMPACT");
+      } catch {
+        setResultViewMode("COMPACT");
+      }
+    }
     setRecommendationData(null); // Reset rekomendasi lama setiap mulai analisis baru
 
     try {
@@ -794,113 +837,170 @@ export default function SingleAnalyzer({ points, onPointsChange }: SingleAnalyze
 
       {/* === AREA HASIL (HASIL ANALISIS & REKOMENDASI) === */}
       {result && !isAnalyzing && (
-        <div ref={resultRef} className="animate-in fade-in zoom-in-95 duration-500 scroll-mt-40 pt-1 sm:pt-2 space-y-3.5 sm:space-y-6">
+        <div ref={resultRef} className="animate-in fade-in zoom-in-95 duration-500 scroll-mt-40 pt-1 sm:pt-2 space-y-3.5 sm:space-y-5">
 
-          {/* QUICK-JUMP NAVIGATION BAR (1 BARIS KOMPAK DI MOBILE + STICKY DI DESKTOP) */}
-          <div className="relative lg:sticky lg:top-[8.25rem] z-30 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-2xl px-2 py-2 sm:px-3 sm:py-2.5 shadow-sm sm:shadow-md flex flex-nowrap items-center justify-between gap-1.5 sm:gap-2.5">
-            <div className="flex items-center gap-1 sm:gap-1.5 overflow-x-auto min-w-0 flex-1 scrollbar-hide" style={{ scrollbarWidth: "none" }}>
-              <button
-                type="button"
-                onClick={() => scrollToSection("section-scorecard")}
-                className="shrink-0 px-2 py-1 sm:px-2.5 sm:py-1.5 rounded-lg text-[10px] sm:text-[11px] font-bold bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 transition-colors inline-flex items-center gap-1"
-              >
-                <AppIcon name="chart" size={14} /> Skor
-              </button>
-              {hasFormulationFocus && (
-                <button
-                  type="button"
-                  onClick={() => scrollToSection("section-formulation", "formulation")}
-                  className="shrink-0 px-2 py-1 sm:px-2.5 sm:py-1.5 rounded-lg text-[10px] sm:text-[11px] font-bold bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 transition-colors inline-flex items-center gap-1"
-                >
-                  <AppIcon name="target" size={14} /> Formulasi
-                </button>
-              )}
-              {hasClinicalInsights && (
-                <button
-                  type="button"
-                  onClick={() => scrollToSection("section-clinical-insights", "clinicalInsights")}
-                  className="shrink-0 px-2 py-1 sm:px-2.5 sm:py-1.5 rounded-lg text-[10px] sm:text-[11px] font-bold bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 transition-colors inline-flex items-center gap-1"
-                >
-                  <AppIcon name="testTube" size={14} /> <span className="sm:hidden">Klinis</span><span className="hidden sm:inline">Insight Klinis</span>
-                </button>
-              )}
-              {hasHighlights && (
-                <button
-                  type="button"
-                  onClick={() => scrollToSection("section-highlights", "highlights")}
-                  className="shrink-0 px-2 py-1 sm:px-2.5 sm:py-1.5 rounded-lg text-[10px] sm:text-[11px] font-bold bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 transition-colors inline-flex items-center gap-1"
-                >
-                  <AppIcon name="scale" size={14} /> <span className="sm:hidden">Sorotan</span><span className="hidden sm:inline">Sorotan Bahan</span>
-                </button>
-              )}
-              {result.aiHybridData && (
-                <button
-                  type="button"
-                  onClick={() => scrollToSection("ai-hybrid-dashboard", "aiHybrid")}
-                  className="shrink-0 px-2 py-1 sm:px-2.5 sm:py-1.5 rounded-lg text-[10px] sm:text-[11px] font-bold bg-indigo-50 hover:bg-indigo-100 dark:bg-indigo-950/60 dark:hover:bg-indigo-900/60 text-indigo-700 dark:text-indigo-300 border border-indigo-200/70 dark:border-indigo-800/60 transition-colors inline-flex items-center gap-1"
-                >
-                  <AppIcon name="microscope" size={14} /> <span className="sm:hidden">AI</span><span className="hidden sm:inline">AI Hybrid</span>
-                </button>
-              )}
-              <button
-                type="button"
-                onClick={() => scrollToSection("section-detected-ingredients", "detectedIngredients")}
-                className="shrink-0 px-2 py-1 sm:px-2.5 sm:py-1.5 rounded-lg text-[10px] sm:text-[11px] font-bold bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 transition-colors inline-flex items-center gap-1"
-              >
-                <AppIcon name="clipboard" size={14} /> <span className="sm:hidden">INCI</span><span className="hidden sm:inline">Daftar INCI</span>
-              </button>
-              {result.engineResult.citations && result.engineResult.citations.length > 0 && (
-                <button
-                  type="button"
-                  onClick={() => scrollToSection("section-citations", "citations")}
-                  className="shrink-0 px-2 py-1 sm:px-2.5 sm:py-1.5 rounded-lg text-[10px] sm:text-[11px] font-bold bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 transition-colors inline-flex items-center gap-1"
-                >
-                  <AppIcon name="books" size={14} /> {result.engineResult.citations.length}
-                </button>
-              )}
-              {recommendationData && recommendationData.items.length > 0 && (
-                <button
-                  type="button"
-                  onClick={() => scrollToSection("section-recommendations", "recommendations")}
-                  className="shrink-0 px-2 py-1 sm:px-2.5 sm:py-1.5 rounded-lg text-[10px] sm:text-[11px] font-bold bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 transition-colors inline-flex items-center gap-1"
-                >
-                  <AppIcon name="shoppingBags" size={14} /> <span className="sm:hidden">Produk</span><span className="hidden sm:inline">Rekomendasi</span>
-                </button>
-              )}
-            </div>
-
-            <button
-              type="button"
-              onClick={handleToggleAllSections}
-              title={allSectionsOpen ? "Ringkas semua bagian" : "Buka semua detail"}
-              aria-label={allSectionsOpen ? "Ringkas semua bagian" : "Buka semua detail"}
-              className="shrink-0 px-2.5 py-1.5 sm:px-3 rounded-xl text-[10px] sm:text-[11px] font-black bg-teal-50 hover:bg-teal-100 dark:bg-teal-950/50 dark:hover:bg-teal-900/60 text-teal-700 dark:text-teal-300 border border-teal-200/80 dark:border-teal-800/70 transition-colors inline-flex items-center gap-1"
+          {/* SEGMENTED TOGGLE: RINGKAS (DEFAULT) vs DETAIL KLINIS (MOBILE-FIRST FULL WIDTH) */}
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+            <div
+              role="tablist"
+              aria-label="Mode tampilan hasil analisis"
+              className="grid grid-cols-2 sm:inline-grid bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 p-1 rounded-2xl shadow-xs w-full sm:w-auto"
             >
-              {allSectionsOpen ? <ChevronsUp className="w-3.5 h-3.5" /> : <ChevronsDown className="w-3.5 h-3.5" />}
-              <span className="sm:hidden">{allSectionsOpen ? "Ringkas" : "Semua"}</span>
-              <span className="hidden sm:inline">{allSectionsOpen ? "Mode Ringkas" : "Buka Semua Detail"}</span>
-            </button>
+              <button
+                type="button"
+                role="tab"
+                aria-selected={resultViewMode === "COMPACT"}
+                onClick={() => handleChangeViewMode("COMPACT")}
+                className={`min-h-[38px] px-3 sm:px-4 py-1.5 rounded-xl text-xs font-black transition-all inline-flex items-center justify-center gap-1.5 cursor-pointer ${
+                  resultViewMode === "COMPACT"
+                    ? "bg-slate-900 dark:bg-teal-600 text-white shadow-sm"
+                    : "text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200"
+                }`}
+              >
+                <AppIcon name="bolt" size={14} />
+                <span>Ringkas</span>
+              </button>
+              <button
+                type="button"
+                role="tab"
+                aria-selected={resultViewMode === "DETAILED"}
+                onClick={() => handleChangeViewMode("DETAILED")}
+                className={`min-h-[38px] px-3 sm:px-4 py-1.5 rounded-xl text-xs font-black transition-all inline-flex items-center justify-center gap-1.5 cursor-pointer ${
+                  resultViewMode === "DETAILED"
+                    ? "bg-slate-900 dark:bg-teal-600 text-white shadow-sm"
+                    : "text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200"
+                }`}
+              >
+                <AppIcon name="microscope" size={14} />
+                <span>Detail Klinis</span>
+              </button>
+            </div>
+            <p className="hidden sm:block text-[11px] font-medium text-slate-500 dark:text-slate-400">
+              {resultViewMode === "COMPACT"
+                ? "Menampilkan skor, kelebihan & kekurangan, saran utama, dan rekomendasi produk."
+                : "Menampilkan bedah laboratorium lengkap, daftar INCI zona 1%, & rujukan jurnal."}
+            </p>
           </div>
 
-          {/* BAGIAN A: Evaluasi Klinis (P0 Critical Banner + P1 Hero Scorecard + P2-P6 Terstruktur) */}
-          <div className="space-y-3 sm:space-y-5">
-            <SingleAnalyzerHasil
+          {resultViewMode === "COMPACT" ? (
+            /* MODE RINGKAS (DEFAULT — HEMAT SCROLL, FOKUS INTI) */
+            <CompactAnalysisView
               result={result}
+              productName={productName}
+              productType={productType}
               userProfile={userProfile}
-              onGoToAiSummary={handleGoToAiSummary}
+              onOpenDetailed={handleOpenDetailedFromCompact}
             />
-            <SingleAnalyzerHasil2
-              result={result}
-              expandedSections={expandedSections}
-              onToggleSection={toggleSection}
-            />
-          </div>
+          ) : (
+            /* MODE DETAIL KLINIS (TAMPILAN LABORATORIUM LENGKAP + QUICK-JUMP) */
+            <>
+              {/* QUICK-JUMP NAVIGATION BAR (1 BARIS KOMPAK DI MOBILE + STICKY DI DESKTOP) */}
+              <div className="relative lg:sticky lg:top-[8.25rem] z-30 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-2xl px-2 py-2 sm:px-3 sm:py-2.5 shadow-sm sm:shadow-md flex flex-nowrap items-center justify-between gap-1.5 sm:gap-2.5">
+                <div className="flex items-center gap-1 sm:gap-1.5 overflow-x-auto min-w-0 flex-1 scrollbar-hide" style={{ scrollbarWidth: "none" }}>
+                  <button
+                    type="button"
+                    onClick={() => scrollToSection("section-scorecard")}
+                    className="shrink-0 px-2 py-1 sm:px-2.5 sm:py-1.5 rounded-lg text-[10px] sm:text-[11px] font-bold bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 transition-colors inline-flex items-center gap-1"
+                  >
+                    <AppIcon name="chart" size={14} /> Skor
+                  </button>
+                  {hasFormulationFocus && (
+                    <button
+                      type="button"
+                      onClick={() => scrollToSection("section-formulation", "formulation")}
+                      className="shrink-0 px-2 py-1 sm:px-2.5 sm:py-1.5 rounded-lg text-[10px] sm:text-[11px] font-bold bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 transition-colors inline-flex items-center gap-1"
+                    >
+                      <AppIcon name="target" size={14} /> Formulasi
+                    </button>
+                  )}
+                  {hasClinicalInsights && (
+                    <button
+                      type="button"
+                      onClick={() => scrollToSection("section-clinical-insights", "clinicalInsights")}
+                      className="shrink-0 px-2 py-1 sm:px-2.5 sm:py-1.5 rounded-lg text-[10px] sm:text-[11px] font-bold bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 transition-colors inline-flex items-center gap-1"
+                    >
+                      <AppIcon name="testTube" size={14} /> <span className="sm:hidden">Klinis</span><span className="hidden sm:inline">Insight Klinis</span>
+                    </button>
+                  )}
+                  {hasHighlights && (
+                    <button
+                      type="button"
+                      onClick={() => scrollToSection("section-highlights", "highlights")}
+                      className="shrink-0 px-2 py-1 sm:px-2.5 sm:py-1.5 rounded-lg text-[10px] sm:text-[11px] font-bold bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 transition-colors inline-flex items-center gap-1"
+                    >
+                      <AppIcon name="scale" size={14} /> <span className="sm:hidden">Sorotan</span><span className="hidden sm:inline">Sorotan Bahan</span>
+                    </button>
+                  )}
+                  {result.aiHybridData && (
+                    <button
+                      type="button"
+                      onClick={() => scrollToSection("ai-hybrid-dashboard", "aiHybrid")}
+                      className="shrink-0 px-2 py-1 sm:px-2.5 sm:py-1.5 rounded-lg text-[10px] sm:text-[11px] font-bold bg-indigo-50 hover:bg-indigo-100 dark:bg-indigo-950/60 dark:hover:bg-indigo-900/60 text-indigo-700 dark:text-indigo-300 border border-indigo-200/70 dark:border-indigo-800/60 transition-colors inline-flex items-center gap-1"
+                    >
+                      <AppIcon name="microscope" size={14} /> <span className="sm:hidden">AI</span><span className="hidden sm:inline">AI Hybrid</span>
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    onClick={() => scrollToSection("section-detected-ingredients", "detectedIngredients")}
+                    className="shrink-0 px-2 py-1 sm:px-2.5 sm:py-1.5 rounded-lg text-[10px] sm:text-[11px] font-bold bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 transition-colors inline-flex items-center gap-1"
+                  >
+                    <AppIcon name="clipboard" size={14} /> <span className="sm:hidden">INCI</span><span className="hidden sm:inline">Daftar INCI</span>
+                  </button>
+                  {result.engineResult.citations && result.engineResult.citations.length > 0 && (
+                    <button
+                      type="button"
+                      onClick={() => scrollToSection("section-citations", "citations")}
+                      className="shrink-0 px-2 py-1 sm:px-2.5 sm:py-1.5 rounded-lg text-[10px] sm:text-[11px] font-bold bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 transition-colors inline-flex items-center gap-1"
+                    >
+                      <AppIcon name="books" size={14} /> {result.engineResult.citations.length}
+                    </button>
+                  )}
+                  {recommendationData && recommendationData.items.length > 0 && (
+                    <button
+                      type="button"
+                      onClick={() => scrollToSection("section-recommendations", "recommendations")}
+                      className="shrink-0 px-2 py-1 sm:px-2.5 sm:py-1.5 rounded-lg text-[10px] sm:text-[11px] font-bold bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 transition-colors inline-flex items-center gap-1"
+                    >
+                      <AppIcon name="shoppingBags" size={14} /> <span className="sm:hidden">Produk</span><span className="hidden sm:inline">Rekomendasi</span>
+                    </button>
+                  )}
+                </div>
 
-          {/* BAGIAN B: Katalog Rekomendasi V2 (SkinTech Approved + Sadar Konteks + Pairing Rutinitas) */}
+                <button
+                  type="button"
+                  onClick={handleToggleAllSections}
+                  title={allSectionsOpen ? "Ringkas semua bagian" : "Buka semua detail"}
+                  aria-label={allSectionsOpen ? "Ringkas semua bagian" : "Buka semua detail"}
+                  className="shrink-0 px-2.5 py-1.5 sm:px-3 rounded-xl text-[10px] sm:text-[11px] font-black bg-teal-50 hover:bg-teal-100 dark:bg-teal-950/50 dark:hover:bg-teal-900/60 text-teal-700 dark:text-teal-300 border border-teal-200/80 dark:border-teal-800/70 transition-colors inline-flex items-center gap-1"
+                >
+                  {allSectionsOpen ? <ChevronsUp className="w-3.5 h-3.5" /> : <ChevronsDown className="w-3.5 h-3.5" />}
+                  <span className="sm:hidden">{allSectionsOpen ? "Tutup" : "Semua"}</span>
+                  <span className="hidden sm:inline">{allSectionsOpen ? "Tutup Semua" : "Buka Semua"}</span>
+                </button>
+              </div>
+
+              {/* BAGIAN A: Evaluasi Klinis (P0 Critical Banner + P1 Hero Scorecard + P2-P6 Terstruktur) */}
+              <div className="space-y-3 sm:space-y-5">
+                <SingleAnalyzerHasil
+                  result={result}
+                  userProfile={userProfile}
+                  onGoToAiSummary={handleGoToAiSummary}
+                />
+                <SingleAnalyzerHasil2
+                  result={result}
+                  expandedSections={expandedSections}
+                  onToggleSection={toggleSection}
+                />
+              </div>
+            </>
+          )}
+
+          {/* BAGIAN B: Katalog Rekomendasi V2 (Selalu Tampil di Mode Ringkas maupun Detail Klinis) */}
           {recommendationData &&
             (recommendationData.items.length > 0 ||
               (recommendationData.complementaryRoutine?.items.length ?? 0) > 0) && (
-              <div className="pt-4">
+              <div className="pt-1 sm:pt-2">
                 <ProductRecommendation
                   recommendationData={recommendationData}
                   analyzedSummary={
@@ -910,6 +1010,13 @@ export default function SingleAnalyzer({ points, onPointsChange }: SingleAnalyze
                       matchScore: result.engineResult.matchScore,
                       safetyScore: result.engineResult.safetyScore,
                     } satisfies AnalyzedSummaryForComparison
+                  }
+                  aiAlternativeCue={
+                    result.engineResult.safetyScore < 80 ||
+                    result.engineResult.matchScore < 80
+                      ? (result.aiHybridData?.compactInsights
+                          ?.alternativeSearchCue ?? null)
+                      : null
                   }
                   userIngredients={ingredients}
                   onAnalyzeThis={handleAnalyzeThis}

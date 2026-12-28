@@ -20,6 +20,7 @@ import type {
 interface ProductRecommendationProps {
   recommendationData: RecommendationResponse;
   analyzedSummary?: AnalyzedSummaryForComparison | null;
+  aiAlternativeCue?: string | null;
   userIngredients: string;
   onAnalyzeThis: (payload: string | AnalyzeAgainPayload) => void;
   isOpen?: boolean;
@@ -64,6 +65,7 @@ function getPairingIcon(targetType: string): AppIconName {
 export default function ProductRecommendation({
   recommendationData,
   analyzedSummary,
+  aiAlternativeCue,
   userIngredients,
   onAnalyzeThis,
   isOpen,
@@ -86,6 +88,7 @@ export default function ProductRecommendation({
   const itemsPerPage = 10;
 
   const isUpgradeMode = recommendationData.contextMode === "UPGRADE_SAFER";
+  const trimmedAiCue = aiAlternativeCue?.trim() || null;
 
   const enrichWithLocalReviews = (
     list: EnrichedRecommendationProduct[]
@@ -280,20 +283,35 @@ export default function ProductRecommendation({
         }
         contentClassName="p-3 sm:p-5 lg:p-6 space-y-4 sm:space-y-5"
       >
-        {/* BANNER KONTEKS RINGKAS (KHUSUS MODE UPGRADE_SAFER) */}
-        {isUpgradeMode && recommendationData.contextBanner && (
+        {/* BANNER KONTEKS RINGKAS (KHUSUS MODE UPGRADE_SAFER, DIPERKAYA KRITERIA AI-HYBRID) */}
+        {isUpgradeMode && recommendationData.contextBanner ? (
           <div className="p-3 sm:p-3.5 rounded-xl bg-teal-50/75 dark:bg-teal-950/30 border border-teal-200/80 dark:border-teal-800/70 flex items-start gap-2.5">
             <AppIcon name="shield" size={18} className="shrink-0 mt-0.5" />
             <div className="min-w-0">
-              <p className="text-xs font-black text-teal-900 dark:text-teal-200 leading-snug">
-                {recommendationData.contextBanner.title}
-              </p>
-              <p className="text-[11px] font-medium text-teal-800/80 dark:text-teal-300/80 mt-0.5 leading-relaxed">
-                {recommendationData.contextBanner.subtitle}
+              <div className="flex items-center gap-1.5 flex-wrap">
+                <p className="text-xs font-black text-teal-900 dark:text-teal-200 leading-snug">
+                  {recommendationData.contextBanner.title}
+                </p>
+                {trimmedAiCue && (
+                  <span className="inline-flex items-center gap-0.5 text-[9px] font-black px-1.5 py-0.5 rounded bg-indigo-100/90 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-300 border border-indigo-200/80 dark:border-indigo-800/70">
+                    <AppIcon name="robot" size={10} /> AI-Hybrid
+                  </span>
+                )}
+              </div>
+              <p className="text-[11px] font-medium text-teal-800/85 dark:text-teal-300/85 mt-0.5 leading-relaxed">
+                {trimmedAiCue || recommendationData.contextBanner.subtitle}
               </p>
             </div>
           </div>
-        )}
+        ) : trimmedAiCue ? (
+          <div className="px-3 py-2 rounded-xl bg-indigo-50/60 dark:bg-indigo-950/25 border border-indigo-200/70 dark:border-indigo-800/60 flex items-start gap-2">
+            <AppIcon name="sparkles" size={14} className="shrink-0 mt-0.5" />
+            <p className="text-[11px] font-medium text-indigo-900/90 dark:text-indigo-200/90 leading-snug">
+              <span className="font-black">Saran Pencarian AI-Hybrid: </span>
+              {trimmedAiCue}
+            </p>
+          </div>
+        ) : null}
 
         {/* 4 TAB ADAPTIF BERSIH */}
         <div
@@ -332,9 +350,9 @@ export default function ProductRecommendation({
           })}
         </div>
 
-        {/* QUICK CHEMICAL FILTER CHIPS (MINIMALIS & BERBASIS KIMIA V6.2) */}
+        {/* QUICK CHEMICAL FILTER CHIPS (MOBILE: RAPI 3 KOLOM x 2 BARIS | DESKTOP: FLEX WRAP) */}
         {availableChemChips.length > 0 && (
-          <div className="flex items-center gap-1.5 flex-wrap">
+          <div className="grid grid-cols-3 gap-1.5 sm:flex sm:items-center sm:flex-wrap">
             {availableChemChips.map((chip) => {
               const active = activeChemFilters.includes(chip.key);
               return (
@@ -342,18 +360,18 @@ export default function ProductRecommendation({
                   key={chip.key}
                   type="button"
                   onClick={() => toggleChemFilter(chip.key)}
-                  className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-bold border transition-colors cursor-pointer ${
+                  className={`inline-flex items-center justify-center sm:justify-start gap-1 px-1.5 sm:px-2.5 py-1.5 sm:py-1 rounded-lg text-[10px] sm:text-[11px] font-bold border transition-colors cursor-pointer min-w-0 ${
                     active
                       ? "bg-teal-600 text-white border-teal-600 shadow-xs"
                       : "bg-slate-50 dark:bg-slate-800/70 text-slate-600 dark:text-slate-300 border-slate-200/90 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-700"
                   }`}
                 >
                   {active ? (
-                    <Check className="w-3 h-3" strokeWidth={3} />
+                    <Check className="w-3 h-3 shrink-0" strokeWidth={3} />
                   ) : (
-                    <AppIcon name={chip.icon} size={12} />
+                    <AppIcon name={chip.icon} size={12} className="shrink-0" />
                   )}
-                  <span>{chip.label}</span>
+                  <span className="truncate">{chip.label}</span>
                 </button>
               );
             })}
@@ -364,9 +382,9 @@ export default function ProductRecommendation({
                   setActiveChemFilters([]);
                   setCurrentPage(1);
                 }}
-                className="inline-flex items-center gap-1 px-2 py-1 rounded-lg text-[11px] font-bold text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-slate-200 transition-colors cursor-pointer"
+                className="col-span-3 sm:col-span-1 inline-flex items-center justify-center gap-1 px-2 py-1 rounded-lg text-[11px] font-bold text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-slate-200 transition-colors cursor-pointer"
               >
-                <RotateCcw className="w-3 h-3" /> Reset
+                <RotateCcw className="w-3 h-3" /> Reset Filter
               </button>
             )}
           </div>

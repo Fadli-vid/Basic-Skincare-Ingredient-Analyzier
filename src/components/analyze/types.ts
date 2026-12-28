@@ -93,6 +93,20 @@ export interface AiAnalysis {
   recommendations: string[];
 }
 
+export type UsageTiming = "PAGI" | "MALAM" | "PAGI_MALAM" | "HINDARI";
+
+export interface AiCompactInsights {
+  pros: string[];
+  cons: string[];
+  usagePlan: {
+    timing: UsageTiming;
+    frequency: string;
+    shortTip: string;
+  };
+  formulationNotes: string[];
+  alternativeSearchCue: string | null;
+}
+
 export interface AiHybridData {
   overallVerdict?: string;
   rekomendasiAkhir?: string;
@@ -135,6 +149,7 @@ export interface AiHybridData {
     reasoning?: string;
     scientificBasis?: string;
   }[];
+  compactInsights?: AiCompactInsights | null;
   modelUsed?: string;
 }
 

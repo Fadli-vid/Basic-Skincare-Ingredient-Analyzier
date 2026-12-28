@@ -21,8 +21,10 @@ import {
   estimateTokenCount,
   hasImmutableZeroLock,
   replaceNeutralizedFlags,
+  sanitizeAiCompactInsights,
   syncFormulationFocusOverride,
   validateAdjustments,
+  type AiCompactInsights,
   type PenaltyAdjustment,
 } from "@/lib/clinicalEvidence/aiHybridHelpers";
 
@@ -39,13 +41,17 @@ export const maxDuration = 120;
 // Memastikan setiap model gagal cepat (fail-fast) sebelum proxy/gateway (504/502)
 // memutus koneksi HTTP, sehingga fallback ke model berikutnya selalu sempat berjalan.
 // ========================================================
+const MIN_MODEL_TIMEOUT_MS = 8_000;
+const MAX_MODEL_TIMEOUT_MS = 110_000;
+const MAX_CASCADE_BUDGET_MS = 115_000;
+
 const PER_MODEL_TIMEOUT_MS = Math.max(
-  8_000,
-  Number(process.env.AI_HYBRID_MODEL_TIMEOUT_MS) || 22_000
+  MIN_MODEL_TIMEOUT_MS,
+  Math.min(MAX_MODEL_TIMEOUT_MS, Number(process.env.AI_HYBRID_MODEL_TIMEOUT_MS) || 30_000)
 );
 const TOTAL_CASCADE_BUDGET_MS = Math.max(
   PER_MODEL_TIMEOUT_MS + 10_000,
-  Number(process.env.AI_HYBRID_TOTAL_BUDGET_MS) || 50_000
+  Math.min(MAX_CASCADE_BUDGET_MS, Number(process.env.AI_HYBRID_TOTAL_BUDGET_MS) || 55_000)
 );
 const MIN_REMAINING_BUDGET_MS = 6_000;
 
@@ -74,18 +80,30 @@ async function withTimeout<T>(
 /**
  * Helper terstandar untuk seluruh provider OpenAI-compatible (Grok, BytePlus, dll.)
  * - Menggunakan timeout ketat & maxRetries: 0 agar tidak menghambat fallback cascade.
- * - Meminta JSON object mode secara default; jika model tertentu tidak mendukung
- *   response_format (HTTP 400), otomatis mengulang sekali tanpa response_format.
+ * - Memisahkan role "system" (aturan statis) & "user" (data produk) agar Prefix Prompt Caching aktif.
+ * - Mendukung reasoning_effort yang dapat diatur dari Admin (default "low" agar model reasoning cepat).
+ * - Otomatis downgrade (retry tanpa response_format / reasoning_effort) jika model tertentu menolak parameter tsb (HTTP 400).
  */
 async function callOpenAICompatibleProvider(params: {
   apiKey: string;
   baseURL: string;
   model: string;
-  prompt: string;
+  systemPrompt: string;
+  userPrompt: string;
   timeoutMs: number;
   providerLabel: string;
+  reasoningEffort?: ReasoningEffortLevel;
 }): Promise<string> {
-  const { apiKey, baseURL, model, prompt, timeoutMs, providerLabel } = params;
+  const {
+    apiKey,
+    baseURL,
+    model,
+    systemPrompt,
+    userPrompt,
+    timeoutMs,
+    providerLabel,
+    reasoningEffort,
+  } = params;
   if (!apiKey) {
     throw new Error(`API key untuk provider "${providerLabel}" belum dikonfigurasi di environment (.env).`);
   }
@@ -99,54 +117,78 @@ async function callOpenAICompatibleProvider(params: {
   });
 
   const baseMessages: OpenAI.Chat.Completions.ChatCompletionMessageParam[] = [
-    { role: "user", content: prompt },
+    { role: "system", content: systemPrompt },
+    { role: "user", content: userPrompt },
   ];
 
-  try {
-    const response = await withTimeout(
-      (signal) =>
-        client.chat.completions.create(
-          {
-            model,
-            messages: baseMessages,
-            temperature: 0.2,
-            response_format: { type: "json_object" },
-          },
-          { signal }
-        ),
-      timeoutMs,
-      `${providerLabel}:${model}`
-    );
-    return response.choices[0]?.message?.content || "{}";
-  } catch (err: unknown) {
-    const errObj = err as { status?: number; message?: string };
-    const msgLower = (errObj?.message || "").toLowerCase();
-    const isUnsupportedResponseFormat =
-      errObj?.status === 400 &&
-      (msgLower.includes("response_format") || msgLower.includes("json_object"));
+  let useJsonFormat = true;
+  let activeEffort: Exclude<ReasoningEffortLevel, "auto"> | undefined =
+    reasoningEffort && reasoningEffort !== "auto" ? reasoningEffort : undefined;
 
+  for (let attempt = 0; attempt < 3; attempt++) {
     const remainingMs = timeoutMs - (Date.now() - startedAt);
-    if (isUnsupportedResponseFormat && remainingMs >= MIN_REMAINING_BUDGET_MS) {
-      console.warn(
-        `[AI-Hybrid] ℹ️ Model ${model} (${providerLabel}) tidak mendukung response_format=json_object, mencoba tanpa parameter tersebut...`
-      );
-      const retryResponse = await withTimeout(
+    if (attempt > 0 && remainingMs < MIN_REMAINING_BUDGET_MS) {
+      break;
+    }
+
+    const body: Record<string, unknown> = {
+      model,
+      messages: baseMessages,
+      temperature: 0.2,
+    };
+    if (useJsonFormat) {
+      body.response_format = { type: "json_object" };
+    }
+    if (activeEffort) {
+      body.reasoning_effort = activeEffort;
+    }
+
+    try {
+      const response = await withTimeout(
         (signal) =>
-          client.chat.completions.create(
-            {
-              model,
-              messages: baseMessages,
-              temperature: 0.2,
-            },
-            { signal }
-          ),
-        remainingMs,
+          // eslint-disable-next-line @typescript-eslint/no-explicit-any
+          client.chat.completions.create(body as any, { signal }),
+        Math.max(MIN_REMAINING_BUDGET_MS, remainingMs),
         `${providerLabel}:${model}`
       );
-      return retryResponse.choices[0]?.message?.content || "{}";
+      return response.choices[0]?.message?.content || "{}";
+    } catch (err: unknown) {
+      const errObj = err as { status?: number; message?: string };
+      const msgLower = (errObj?.message || "").toLowerCase();
+      const isBadRequest = errObj?.status === 400;
+
+      if (isBadRequest && useJsonFormat && (msgLower.includes("response_format") || msgLower.includes("json_object"))) {
+        console.warn(
+          `[AI-Hybrid] ℹ️ Model ${model} (${providerLabel}) tidak mendukung response_format=json_object, mencoba tanpa parameter tersebut...`
+        );
+        useJsonFormat = false;
+        continue;
+      }
+
+      if (
+        isBadRequest &&
+        activeEffort &&
+        (msgLower.includes("reasoning") || msgLower.includes("effort") || msgLower.includes("unsupported") || msgLower.includes("invalid"))
+      ) {
+        if (activeEffort === "none") {
+          console.warn(
+            `[AI-Hybrid] ℹ️ Model ${model} (${providerLabel}) tidak mendukung reasoning_effort='none', mencoba dengan 'low'...`
+          );
+          activeEffort = "low";
+        } else {
+          console.warn(
+            `[AI-Hybrid] ℹ️ Model ${model} (${providerLabel}) tidak mendukung reasoning_effort='${activeEffort}', mencoba tanpa parameter tersebut...`
+          );
+          activeEffort = undefined;
+        }
+        continue;
+      }
+
+      throw err;
     }
-    throw err;
   }
+
+  throw new Error(`Model ${model} (${providerLabel}) gagal setelah penyesuaian parameter.`);
 }
 
 
@@ -154,12 +196,51 @@ async function callOpenAICompatibleProvider(params: {
 // TYPES
 // ========================
 export type ModelProvider = "gemini" | "byteplus" | "openrouter" | "grok";
+export type ReasoningEffortLevel = "auto" | "none" | "low" | "medium" | "high";
 
 export interface ModelConfig {
   provider: ModelProvider;
   model: string;
   label?: string;
   useReasoning?: boolean;
+  reasoningEffort?: ReasoningEffortLevel;
+  timeoutSeconds?: number;
+}
+
+const VALID_REASONING_EFFORTS = new Set<ReasoningEffortLevel>([
+  "auto",
+  "none",
+  "low",
+  "medium",
+  "high",
+]);
+
+function resolveEffectiveReasoningEffort(config: ModelConfig): ReasoningEffortLevel {
+  if (config.reasoningEffort && VALID_REASONING_EFFORTS.has(config.reasoningEffort)) {
+    return config.reasoningEffort;
+  }
+  if (config.useReasoning) {
+    return "high";
+  }
+  // Default aman & cepat untuk provider OpenAI-compatible (termasuk model native reasoning seperti Grok 4.7)
+  if (config.provider === "grok" || config.provider === "byteplus") {
+    return "low";
+  }
+  return "auto";
+}
+
+function resolveModelTimeoutMs(config: ModelConfig): number {
+  if (
+    typeof config.timeoutSeconds === "number" &&
+    Number.isFinite(config.timeoutSeconds) &&
+    config.timeoutSeconds > 0
+  ) {
+    return Math.max(
+      MIN_MODEL_TIMEOUT_MS,
+      Math.min(MAX_MODEL_TIMEOUT_MS, Math.round(config.timeoutSeconds * 1000))
+    );
+  }
+  return PER_MODEL_TIMEOUT_MS;
 }
 
 interface AiHybridResult {
@@ -198,6 +279,7 @@ interface AiHybridResult {
     clarification: string;
     isTypoSuspected: boolean;
   }[];
+  compactInsights?: AiCompactInsights;
 }
 
 // Default fallback model list
@@ -347,7 +429,7 @@ export async function POST(req: Request) {
       contextText: ingredientContextLines,
       priorityCount,
       compactBasicCount,
-    } = buildTieredIngredientContext(engineResult, dictionary, 150);
+    } = buildTieredIngredientContext(engineResult, dictionary, 90);
 
     const {
       promptSection: selectiveEvidenceSection,
@@ -376,13 +458,14 @@ export async function POST(req: Request) {
       : "Engine tidak mendeteksi fokus spesifik (mungkin banyak bahan asing).";
 
     // ========================
-    // 6. BUILD SYSTEM PROMPT
+    // 6. BUILD SPLIT PROMPT (STATIC SYSTEM INSTRUCTION + DYNAMIC USER DATA)
+    // Memisahkan instruksi statis agar Automatic Prefix Prompt Caching aktif di semua provider!
     // ========================
-    // Hitung zona posisi INCI secara dinamis berdasarkan total bahan
     const totalIngredientsCount = engineResult.detectedIngredients.length + engineResult.unknownIngredients.length;
     const topThird = Math.max(1, Math.round(totalIngredientsCount / 3));
     const midThird = Math.max(topThird + 1, Math.round(totalIngredientsCount * 2 / 3));
-    const systemPrompt = `
+
+    const staticSystemPrompt = `
 ${customPrompt || "Anda adalah seorang Konsultan Dermatologi Kosmetik kelas dunia dan Ahli Formulasi (Cosmetic Chemist)."}
 
 === ATURAN PERILAKU SISTEM (DIKUNCI — TIDAK BISA DIUBAH) ===
@@ -400,183 +483,158 @@ ATURAN 2 — BATASAN PENYESUAIAN PENALTI & KONTEKS KOSONG:
 
 ATURAN 3 — PERTIMBANGAN URUTAN BAHAN (BERDASARKAN REGULASI):
 Menurut EU Regulation 1223/2009 Annex VI dan FDA, bahan wajib diurutkan dari konsentrasi tertinggi ke terendah, KECUALI bahan <1% yang boleh diacak di akhir.
-TOTAL BAHAN DALAM PRODUK INI: ${totalIngredientsCount} bahan.
-PANDUAN POSISI ADAPTIF (berdasarkan total ${totalIngredientsCount} bahan):
-- ZONA DOMINAN (Posisi #1 – #${topThird}): Konsentrasi tinggi (>5%). Bahan-bahan dasar/utama. Efek komedogenik, iritan, dan terapeutik PENUH.
-- ZONA MENENGAH (Posisi #${topThird + 1} – #${midThird}): Konsentrasi menengah (1-5%). Efek bahan signifikan tapi tidak dominan.
-- ZONA RENDAH (Posisi #${midThird + 1} – #${totalIngredientsCount}): Kemungkinan konsentrasi <1%. Efek negatif bahan (komedogenik, iritan) SANGAT BERKURANG di zona ini.
-GARIS BATAS 1% MUTLAK (THE 1% LINE — SINKRON ENGINE V6.1):
-${
-  engineResult.inciPositionSummary?.onePercentLineIndex
-    ? `Engine mendeteksi Garis Batas 1% dimulai pada posisi #${engineResult.inciPositionSummary.onePercentLineIndex} (${engineResult.inciPositionSummary.onePercentMarkerName}). Semua bahan berlabel [BELOW_1_PERCENT] berada di estimasi ≤1%.`
-    : `Pewarna sintetik (CI...), Pengawet ≤1% (Phenoxyethanol, Parabens), Pengental (Carbomer, Xanthan Gum), Chelator (EDTA), dan Pewangi (Fragrance/Parfum) hampir pasti berada di konsentrasi ≤1%.`
-}
+Gunakan pembagian zona adaptif (Dominan / Menengah / Rendah) serta Garis Batas 1% yang diberikan di data produk pengguna.
 PENGECUALIAN ILMIAH WAJIB: Bahan berlabel [Potent<1%] (Retinol/Retinoid, Peptides, Ceramide, Madecassoside, Allantoin, Bisabolol, Adenosine, Hyaluronic Acid), Alergen Kontak EU 2023/1545 (aktif sejak 0,001%), dan seluruh aturan HARD_GATE TETAP aktif/berisiko penuh meskipun berada di bawah Garis Batas 1%!
 
 ATURAN 3B — EVALUASI PENALTI BERBASIS DOSE-RESPONSE (WAJIB):
 Jika bahan memiliki section [AMBANG KONSENTRASI & DOSE-RESPONSE] di Analisis Mendalam-nya, GUNAKAN data tersebut untuk mengevaluasi apakah penalti engine masih relevan berdasarkan estimasi konsentrasi dari posisi INCI.
-Contoh penerapan: "Coconut Oil (komedogenik 4/5) berada di posisi #${totalIngredientsCount > 15 ? '22' : '8'} dari ${totalIngredientsCount} bahan → estimasi konsentrasi rendah. Data dose-response menunjukkan risiko komedogenik tidak signifikan di bawah 1%. Penalti bisa dikurangi."
 Jika TIDAK ADA data dose-response untuk bahan tersebut, gunakan estimasi umum: bahan di Zona Rendah dengan komedogenik ≥3 TETAP mendapat peringatan namun dengan catatan bahwa "risiko berkurang signifikan karena konsentrasi rendah".
 KAMU DILARANG menyebutkan angka persentase spesifik ke pengguna (seperti ">5%", "3%"). Gunakan narasi deskriptif seperti "berada di posisi atas/dominan" atau "sebagai pelengkap di akhir daftar".
 
 ATURAN 4 — BAHASA OUTPUT & NADA KONSULTASI (TONE):
 Gunakan bahasa Indonesia baku yang edukatif, berempati, dan objektif. DILARANG menakut-nakuti (fear-mongering) atau menjanjikan kesembuhan instan.
-- Peringatan CRITICAL (Merah): Jangan sekadar melarang. Jelaskan risiko spesifiknya lalu beri solusi. (Contoh: "Bahan ini berisiko merusak skin barrier kulit kering Anda. Sebaiknya hindari, atau pastikan Anda melapisi wajah dengan pelembap yang sangat tebal sebelumnya.")
-- Peringatan WARNING (Kuning): Gunakan nada membimbing. (Contoh: "Produk ini cukup aktif. Mulailah dengan penggunaan 2x seminggu di malam hari agar kulit dapat beradaptasi.")
-- SUCCESS (Hijau): Beri apresiasi rasional. (Contoh: "Formulasi ini sangat bersahabat untuk menjaga skin barrier Anda. Aman untuk rutinitas harian.")
+- Peringatan CRITICAL (Merah): Jangan sekadar melarang. Jelaskan risiko spesifiknya lalu beri solusi.
+- Peringatan WARNING (Kuning): Gunakan nada membimbing (mis. mulai 2x seminggu di malam hari).
+- SUCCESS (Hijau): Beri apresiasi rasional.
 
 ATURAN 5 — FOKUS FORMULASI:
 Pilih fokus utama dari HANYA 6 kategori ini:
-
-1. "Mencerahkan & Bekas Jerawat":
-   Bahan yang TERBUKTI menghambat tirosinase, mempercepat turnover sel, atau memudarkan hiperpigmentasi pasca-inflamasi (PIH).
-   Contoh bahan: Arbutin, Tranexamic Acid, Vitamin C (L-Ascorbic Acid), Kojic Acid, Licorice Root Extract (Glabridin).
-
-2. "Mengatasi Jerawat & Mengontrol Sebum":
-   Bahan yang TERBUKTI antibakteri terhadap C.acnes, mengurangi produksi sebum, atau membersihkan pori tersumbat.
-   Contoh bahan: Salicylic Acid, Benzoyl Peroxide, Niacinamide, Zinc PCA, Tea Tree Oil, Sulfur.
-
-3. "Mengencangkan & Menyamarkan Garis Halus":
-   Bahan yang TERBUKTI merangsang sintesis kolagen, mengurangi kerutan, atau melindungi dari kerusakan oksidatif/photoaging.
-   Contoh bahan: Retinol, Peptides (Matrixyl, Argireline), Adenosine, Bakuchiol, Resveratrol, Vitamin E (Tocopherol).
-
-4. "Memperbaiki Skin Barrier & Hidrasi":
-   Bahan yang memperkuat lapisan lipid kulit, mengisi celah antar korneosit, atau mengikat air secara efektif.
-   Contoh bahan: Ceramide NP/AP/EOP, Cholesterol, Hyaluronic Acid, Squalane, Fatty Acids (Linoleic Acid), Urea.
-
-5. "Menenangkan Kemerahan (Soothing)":
-   Bahan yang TERBUKTI anti-inflamasi, meredam eritema, atau mengurangi TEWL (Trans-Epidermal Water Loss).
-   Contoh bahan: Centella Asiatica (Madecassoside, Asiaticoside), Panthenol, Bisabolol, Allantoin, Colloidal Oatmeal.
-
-6. "Eksfoliasi & Mengurangi Tampilan Pori-pori":
-   Bahan yang melarutkan ikatan antar sel mati (desmosomes) secara kimia atau secara fisik mengangkat sel tanduk.
-   Contoh bahan: Glycolic Acid, Lactic Acid, PHA (Gluconolactone), Enzim Papain, BHA (Salicylic Acid), Azelaic Acid.
+1. "Mencerahkan & Bekas Jerawat" (Arbutin, Tranexamic Acid, Vitamin C, Kojic Acid, Licorice Root Extract).
+2. "Mengatasi Jerawat & Mengontrol Sebum" (Salicylic Acid, Benzoyl Peroxide, Niacinamide, Zinc PCA, Tea Tree Oil, Sulfur).
+3. "Mengencangkan & Menyamarkan Garis Halus" (Retinol, Peptides, Adenosine, Bakuchiol, Resveratrol, Vitamin E).
+4. "Memperbaiki Skin Barrier & Hidrasi" (Ceramide NP/AP/EOP, Cholesterol, Hyaluronic Acid, Squalane, Fatty Acids, Urea).
+5. "Menenangkan Kemerahan (Soothing)" (Centella Asiatica/Madecassoside, Panthenol, Bisabolol, Allantoin, Colloidal Oatmeal).
+6. "Eksfoliasi & Mengurangi Tampilan Pori-pori" (Glycolic Acid, Lactic Acid, PHA, Enzim Papain, BHA, Azelaic Acid).
 
 PENGETATAN FOKUS BERDASARKAN DOSIS-RESPONS & INCI (WAJIB):
-Kamu WAJIB mengevaluasi posisi bahan pada daftar komposisi sebelum menetapkan fokus sekunder.
-- Jika bahan aktif pendukung suatu fokus (misal Vitamin E / Tocopherol) berada di ZONA RENDAH (konsentrasi kecil / pelengkap di akhir daftar) dan BUKAN merupakan bahan potent yang sangat aktif pada kadar rendah (seperti Retinol atau Peptides), kamu DILARANG memasukkan kategori fokus tersebut ke dalam manfaat sekunder (secondary).
-- Manfaat sekunder (secondary) harus didukung oleh minimal satu bahan Key Active (Bintang Utama) yang aktif, atau minimal 3 bahan di Zona Dominan/Menengah yang memberikan efek terapeutik riil.
+- Jika bahan aktif pendukung suatu fokus berada di ZONA RENDAH dan BUKAN bahan potent <1% (Retinol/Peptides), DILARANG memasukkannya ke manfaat sekunder (secondary).
+- Manfaat sekunder harus didukung minimal satu Key Active aktif atau minimal 3 bahan di Zona Dominan/Menengah.
 
 ATURAN 6 — SARAN KONTEKSTUAL BERDASARKAN TIPE PRODUK (SANGAT PENTING):
 Tipe produk saat ini: ${productType}
-
-PANDUAN SEVERITY PER TIPE PRODUK:
-
 ${productType === "FACEWASH" ? `FACEWASH (Produk bilas — waktu kontak ~60 detik):
-- EKSFOLIASI: Efek berkurang karena kontak singkat. Sarankan "gunakan 1x sehari di malam hari" atau "jadikan sabun pembersih kedua setelah micellar water". Untuk kulit sensitif: "batasi 2-3x seminggu".
-- IRITASI: Efek berkurang karena kontak singkat. Sarankan "lakukan patch test, gunakan 1x sehari". Jika ada bahan penenang di formulasi, sebutkan bahwa hal itu membantu.
-- KOMEDO: Efek SANGAT berkurang karena langsung dibilas. Jelaskan bahwa durasi kontak singkat membuat risiko penyumbatan pori jauh lebih kecil dibanding produk yang menempel. Namun tetap perhatikan posisi urutan bahan — jika bahan komedogenik di posisi awal (konsentrasi tinggi), tetap beri peringatan.
-- BATASAN PENGGUNAAN (Blacklist Kulit): Durasi singkat bisa meringankan efek. Jelaskan alasannya kenapa berbahaya TAPI sampaikan juga bahwa kontak singkat mengurangi risiko. Beri saran konkret seperti "batasi 1x sehari" atau "gunakan hanya jika tidak ada alternatif lain".` : ""}
-
+- EKSFOLIASI/IRITASI: Efek berkurang karena kontak singkat. Sarankan frekuensi adaptif (mis. 1x sehari malam atau 2-3x/minggu untuk kulit sensitif).
+- KOMEDO: Efek SANGAT berkurang karena langsung dibilas, namun tetap waspada jika berada di posisi dominan.
+- BATASAN PENGGUNAAN (Blacklist Kulit): Kontak singkat meringankan sebagian efek, tetapi tetap jelaskan risikonya secara jujur.` : ""}
 ${productType === "MOISTURIZER" ? `MOISTURIZER (Produk leave-on — menempel di kulit berjam-jam):
-- EKSFOLIASI: Efek PENUH karena menempel lama. Sarankan "HANYA gunakan di malam hari, 2-3x seminggu. WAJIB pakai sunscreen di pagi hari karena kulit jadi lebih sensitif terhadap UV."
-- IRITASI: Efek PENUH. Sarankan "lakukan patch test selama 3 hari di belakang telinga atau rahang. Jika muncul kemerahan, STOP penggunaan." Beri saran oleskan tipis-tipis.
-- KOMEDO: Efek PENUH karena bahan meresap penuh. Sarankan "patch test 3 hari, hindari area T-zone jika berminyak, oleskan tipis-tipis." Posisi urutan bahan sangat penting di sini.
-- BATASAN PENGGUNAAN (Blacklist Kulit): TIDAK ADA keringanan dari durasi kontak. Sampaikan dengan tegas bahwa bahan ini berbahaya untuk tipe kulit tersebut. Sarankan "HINDARI produk ini" atau "ganti ke produk yang lebih aman".` : ""}
-
+- EKSFOLIASI/IRITASI/KOMEDO: Efek PENUH. Wajib sarankan patch test 3 hari; untuk eksfolian kuat wajib malam hari & sunscreen pagi.
+- BATASAN PENGGUNAAN (Blacklist Kulit): TIDAK ADA keringanan dari durasi kontak. Sampaikan tegas untuk menghindari atau mengganti produk.` : ""}
 ${productType === "SUNSCREEN" ? `SUNSCREEN (Produk leave-on + terpapar sinar UV):
-- EKSFOLIASI: Sangat jarang terjadi di sunscreen. Jika ada: "JANGAN gunakan tanpa lapisan pelindung tambahan."
-- IRITASI: Efek PENUH + risiko bertambah saat reapply. Sarankan "lakukan patch test sebelum pemakaian seharian. Perhatikan apakah iritasi bertambah saat reapply."
-- KOMEDO: Efek PENUH. Sarankan "pilih formula non-comedogenic jika kulit berminyak. Bersihkan dengan double cleansing di malam hari."
-- BATASAN PENGGUNAAN (Blacklist Kulit): TIDAK ADA keringanan. Jika bahan berbahaya untuk kulit tertentu, sarankan "GANTI produk sunscreen". Ingatkan pentingnya perlindungan UV tapi bukan dengan produk yang merusak kulit.` : ""}
+- IRITASI/KOMEDO: Efek PENUH + risiko bertambah saat reapply. Sarankan patch test & double cleansing malam.
+- BATASAN PENGGUNAAN (Blacklist Kulit): TIDAK ADA keringanan. Sarankan ganti sunscreen yang lebih aman.` : ""}
 
 ATURAN 7 — HUKUM SINERGI ANTAGONIS (SYARAT MUTLAK NETRALISASI):
-Kamu HANYA boleh menetralkan penalti (mengisi neutralizerIngredients) jika ada BUKTI FISIK sinergi antagonis di dalam formulasi. Gunakan panduan presisi ini:
-A. PENAWAR KOMEDOGENIK (Penyumbat Pori):
-   - HANYA bisa dinetralkan oleh agen keratolitik (memecah keratin) seperti Salicylic Acid (BHA), Glycolic Acid (AHA), LHA, atau PHA.
-   - HANYA bisa dinetralkan oleh agen sebum-regulator terbukti seperti Niacinamide (>2%), Zinc PCA, atau Retinoid.
-   - DILARANG menetralkan komedo menggunakan bahan pelembap (Ceramide/Hyaluronic Acid) karena pelembap TIDAK melarutkan sumbatan pori.
+HANYA boleh menetralkan penalti jika ada BUKTI FISIK sinergi antagonis di dalam formulasi:
+A. PENAWAR KOMEDOGENIK: HANYA agen keratolitik (Salicylic Acid/AHA/LHA/PHA) atau sebum-regulator (Niacinamide >2%, Zinc PCA, Retinoid). Pelembap (Ceramide/HA) TIDAK melarutkan komedo.
+B. PENAWAR IRITASI ASAM/HARSH: HANYA penyokong lipid barrier (Ceramide Complex, Cholesterol, Fatty Acids) atau anti-inflamasi seluler kuat (Madecassoside, Asiaticoside, Panthenol, Bisabolol, Allantoin).
+C. BAHAN TERLARANG SEBAGAI PENETRAL: Aqua/Water, pH Adjuster, Pengental (Carbomer/Xanthan Gum), Pengawet (Phenoxyethanol/Parabens), Glycerin/Butylene Glycol TIDAK PERNAH menjadi neutralizer.
 
-B. PENAWAR IRITASI ASAM/HARSH (Kerusakan Barrier):
-   - HANYA bisa dinetralkan oleh agen penyokong lipid barrier (Ceramide NP/AP/EOP, Cholesterol, Fatty Acids).
-   - HANYA bisa dinetralkan oleh agen anti-inflamasi seluler tingkat tinggi (Madecassoside, Asiaticoside, Panthenol, Bisabolol, Allantoin).
-   - DILARANG menetralkan iritasi eksfoliator kuat (seperti Glycolic Acid 10%) hanya dengan pelarut dasar atau humektan biasa (Glycerin).
+ATURAN 8 — REASONING EDUKATIF & TO THE POINT:
+Setiap reasoning dalam penaltyAdjustments HARUS padat, ilmiah, bebas basa-basi (tanpa "jangan khawatir"): 1) Diagnosis penalti, 2) Mekanisme netralisasi sesuai tipe produk (${productType}), 3) Rekomendasi klinis konkret. Jika tidak ada penetral valid, hapus dari array JSON.
 
-C. BAHAN TERLARANG SEBAGAI PENETRAL:
-   - Pelarut (Aqua/Water/Air), pH Adjuster (Citric Acid/Sodium Hydroxide), Pengental (Carbomer/Xanthan Gum), dan Pengawet (Phenoxyethanol/Parabens) ADALAH BAHAN DASAR. Mereka TIDAK PERNAH bisa menjadi neutralizer.
+ATURAN 9 — KLARIFIKASI TOKSIK & ANOMALI LABEL:
+Bahan TOXIC (-100) TIDAK BISA dipulihkan poinnya. Jika dicurigai typo label kemasan (mis. "Acrylamide" di sebelah "Copolymer"), masukkan klarifikasi ke "toxicClarifications" tanpa menyentuh "penaltyAdjustments".
 
-ATURAN 8 — REASONING EDUKATIF & TO THE POINT (SANGAT PENTING):
-Setiap penjelasan reasoning dalam penaltyAdjustments HARUS padat, edukatif, berbasis ilmiah, dan langsung ke intinya tanpa basa-basi (DILARANG menggunakan kata penenang yang tidak perlu seperti "jangan khawatir", "tidak perlu cemas", "maka dari itu", dll.):
-1. DIAGNOSIS PENALTI: Jelaskan secara singkat mengapa bahan tersebut memicu risiko bagi kondisi kulit pengguna (contoh: "Dimethicone/Vinyl Dimethicone Crosspolymer bersifat oklusif yang berpotensi memerangkap sebum pada kulit berjerawat aktif.").
-2. MEKANISME NETRALISASI (EDUKATIF): Jelaskan secara ilmiah mengapa risiko tersebut hilang atau berkurang secara drastis dalam formulasi ini ${productType === "FACEWASH"
-        ? `(contoh: "Namun, produk ini adalah pembersih bilas (wash-off) dengan durasi kontak singkat (~60 detik) sehingga tidak sempat membentuk lapisan film oklusif. Ditambah lagi, keberadaan Niacinamide membantu menyeimbangkan sekresi sebum.")`
-        : productType === "MOISTURIZER"
-          ? `(contoh: "Namun, meskipun produk ini adalah pelembap leave-on yang menempel lama, potensi iritasi dari eksfoliator diminimalisir oleh kandungan Ceramide NP dan Panthenol yang memperkuat lipid barrier kulit.")`
-          : `(contoh: "Namun, meskipun produk ini adalah tabir surya leave-on, potensi iritasi diredam oleh kandungan Bisabolol dan Allantoin yang menenangkan kulit selama terpapar sinar matahari.")`
-      }.
-3. REKOMENDASI KLINIS: Berikan kesimpulan konkret dan instruksi pemakaian yang to-the-point (contoh: "Risiko penyumbatan pori teratasi sepenuhnya. Aman digunakan sebagai sabun wajah harian.").
-JIKA TIDAK ADA PENETRAL: Jangan buat penyesuaian sama sekali (hapus dari array JSON).
+ATURAN 10 — LARANGAN PLACEHOLDER KOSONG:
+DILARANG menulis simbol kosong seperti "#", "/", atau "(%)". Lengkapi angka sesuai data.
 
-ATURAN 9 — KLARIFIKASI TOKSIK & ANOMALI LABEL (KHUSUS BAHAN TOXIC):
-Bahan dengan penalti TOXIC (-100) TIDAK BISA dinetralkan atau dikembalikan poinnya (skor otomatis 0 demi keselamatan).
-NAMUN, jika Anda mencurigai bahan TOXIC tersebut sebenarnya adalah KESALAHAN KETIK (Typo) dari pabrik di kemasan (misal: ada kata "Acrylamide" yang berdiri sendiri, namun di sebelahnya/di dekatnya ada kata "Copolymer", yang seharusnya adalah "Polyacrylamide"), Anda WAJIB memberikan klarifikasi yang menenangkan pengguna.
-Masukkan klarifikasi tersebut ke dalam array "toxicClarifications". Jangan ubah "penaltyAdjustments" untuk bahan TOXIC ini.
+ATURAN 11 — ANALISIS FISIKOKIMIA FORMULA UTUH & RINGKASAN PRAKTIS (PRIVILEGE AI-HYBRID):
+- Deteksi basis pembersih: sabun basa tersaponifikasi (Potassium/Sodium Hydroxide + Lauric/Myristic/Palmitic/Stearic Acid → berpotensi kesat/pH basa) vs syndet pH seimbang.
+- Deteksi estetika & stabilitas: potensi white cast (ZnO/TiO2/Tinosorb M dominan), potensi pilling (polimer/silikon bertumpuk), atau oksidasi (L-Ascorbic Acid tanpa penstabil).
+- Tuangkan ke "compactInsights" dengan bahasa Indonesia awam jernih (<=16 kata/poin), 100% konsisten dengan skor keamanan/HARD_GATE. Jika skor keamanan <40 atau ada HARD_GATE/Alergi Mutlak, WAJIB timing = "HINDARI" dan DILARANG klaim "aman/ramah sensitif" di "pros".
 
-ATURAN 10 — LARANGAN PLACEHOLDER KOSONG (MUTLAK):
-Anda DILARANG keras membiarkan simbol angka kosong atau tak lengkap seperti "#", "/", atau "(%)". Tuliskan nomor urut INCI, denominator rating, atau persentase konsentrasi secara lengkap (seperti "#8", "3/5", atau "<1%") sesuai data yang valid dari database dan daftar bahan.
+=== PARAMETER & KONDISI KLINIS MUTLAK ===
+1. Kulit Sensitif: Kondisi barrier rusak/TEWL tinggi; waspadai SLS, Alkohol Denat tinggi, iritan kuat, fragrance/EO; aman: Niacinamide <=5%, Centella, Panthenol, Ceramide, Allantoin, Bisabolol, Madecassoside, Oat Beta-Glucan.
+2. Kelas Pelembap: moistLight (humektan → berminyak/kombinasi), moistMedium (emolien → normal/kombinasi), moistHeavy (oklusif → sangat kering/barrier rusak, hindari untuk berminyak berjerawat parah).
+3. Level HARSH: Lvl 1 (PHA/LHA/Mandelic), Lvl 2 (Lactic/BHA <=2%), Lvl 3 (Glycolic tinggi/Retinol >0.5%/Tretinoin/AHA >10%).
+4. Level BUFFER: Lvl 1 (Aloe/Chamomile/Green Tea), Lvl 2 (Panthenol/Allantoin/Bisabolol), Lvl 3 (Madecassoside/Ceramide Complex/Oat Beta-Glucan).
+5. Filter UV: Mineral/Physical (Zinc Oxide/TiO2 → soothing untuk sensitif) vs Chemical (Avobenzone/Oxybenzone/Octinoxate/Homosalate → potensi stinging di barrier tipis).
+6. Kontak Fisik: FACEWASH (wash-off ~60 dtk) vs MOISTURIZER/SUNSCREEN (leave-on penuh).
 
-=== PARAMETER & KONDISI KLINIS MUTLAK (WAJIB DIPATUHI) ===
+=== LOGIKA PENENTUAN STATUS REKOMENDASI (recommendationStatus) ===
+1. "SANGAT_DIREKOMENDASIKAN": Match >=90 & Safety >=90, bebas penalti aktif tak termitigasi, dan bukan kulit sensitif.
+2. "DIREKOMENDASIKAN": Match >=85 & Safety >=85, hanya penalti minor.
+3. "BOLEH_DICOBA": Match >=70 & Safety >=70, ATAU kulit pengguna sensitif (wajib patch test).
+4. "KURANG_DISARANKAN": Match 50-69 ATAU Safety 50-69.
+5. "TIDAK_DIREKOMENDASIKAN": Match <50 ATAU Safety <50, atau ada TOXIC / HARD_GATE / Blacklist dominan.
 
-1. DEFINISI KULIT SENSITIF (Untuk parameter safeForSensitive)
-Kulit sensitif BUKAN tipe kulit bawaan lahir. Kulit sensitif adalah KONDISI kulit dimana:
-- Skin barrier (lapisan stratum corneum) rusak atau melemah, menyebabkan TEWL (Trans-Epidermal Water Loss) tinggi.
-- Ujung saraf di epidermis lebih terekspos, sehingga mudah bereaksi terhadap stimulus ringan.
-- Termasuk dalam kondisi ini: dermatitis kontak, rosacea ringan, post-prosedur kulit (laser/chemical peel), kulit yang barrier-nya terganggu akibat over-exfoliation, dan kulit atopik.
-- Ciri klinis: eritema (kemerahan), rasa terbakar/perih, gatal, kering, dan timbul papula/pustula dari bahan yang normalnya aman.
-- Bahan yang TIDAK AMAN untuk kulit sensitif: bahan yang merusak barrier lebih lanjut (SLS, Alkohol Denat tinggi), iritan kuat (Glycolic Acid >10%, Retinol >0.5% pada awal penggunaan), allergen umum (Fragrance sintetis, Essential Oil konsentrasi tinggi, MI/MCI pengawet).
-- Bahan yang AMAN untuk kulit sensitif walau aktif: Niacinamide ≤5%, Centella Asiatica, Panthenol, Ceramide, Allantoin, Bisabolol, Madecassoside, Oat Beta-Glucan.
+=== FORMAT OUTPUT (JSON KETAT) ===
+Kembalikan HANYA JSON valid tanpa markdown code block:
+{
+  "rekomendasiAkhir": "SATU PARAGRAF UTUH padat, medis/ilmiah, tanpa bullet/newline, mencakup: 1) Klasifikasi & profil formulasi + Key Actives, 2) Evaluasi kecocokan profil & zona INCI, 3) Instruksi uji usap 3 hari menyebutkan nama INCI pemicu sensitivitas secara presisi, 4) Outlook efektivitas, frekuensi konkret, & urutan pakai.",
+  "overallSummary": {
+    "recommendationStatus": "SANGAT_DIREKOMENDASIKAN | DIREKOMENDASIKAN | BOLEH_DICOBA | KURANG_DISARANKAN | TIDAK_DIREKOMENDASIKAN",
+    "suitabilitySummary": "1-2 kalimat singkat apakah produk cocok dengan fokus target pengguna.",
+    "alternativeSkinType": "Pilih SATU dari 7 opsi: 'berminyak', 'kering', 'kombinasi', 'normal', 'berminyak sensitif', 'kering sensitif', 'kombinasi sensitif'."
+  },
+  "formulationFocus": {
+    "primary": "salah satu dari 6 kategori di atas",
+    "secondary": ["kategori lain jika relevan"],
+    "agreesWithEngine": true,
+    "reasoning": "alasan singkat"
+  },
+  "penaltyAdjustments": [
+    {
+      "targetScore": "MATCH atau SAFETY",
+      "originalPenalty": -20,
+      "adjustedPenalty": -5,
+      "pointsRestored": 15,
+      "triggerIngredient": "Nama Bahan Pemicu",
+      "neutralizerIngredients": ["Bahan Penetralisir 1"],
+      "reasoning": "Ikuti ATURAN 8: masalah bahan -> mekanisme netralisasi -> saran pemakaian konkret.",
+      "scientificBasis": "Referensi ilmiah",
+      "adjustmentType": "COMEDO_DILUTION"
+    }
+  ],
+  "synergyAnalysis": [
+    {"pair": "Bahan A + Bahan B", "effect": "efek sinergi", "verdict": "POSITIVE"}
+  ],
+  "warningsAndAdvice": {
+    "clashes": [
+      {"pair": "Bahan X + Bahan Y", "risk": "risiko", "severity": "LOW/MEDIUM/HIGH", "contextualAdvice": "saran sesuai tipe produk & profil"}
+    ]
+  },
+  "toxicClarifications": [
+    {
+      "ingredient": "Nama Bahan TOXIC",
+      "clarification": "Klarifikasi typo halus & sarankan konfirmasi ke brand.",
+      "isTypoSuspected": true
+    }
+  ],
+  "compactInsights": {
+    "pros": ["Maks 3 poin kelebihan natural bahasa awam (<=16 kata/poin). Dilarang klaim aman jika ada HARD_GATE/Alergi/Keamanan <40."],
+    "cons": ["Maks 3 poin kekurangan/risiko terpenting bahasa awam (<=16 kata/poin), dahulukan HARD_GATE/Alergi jika ada."],
+    "usagePlan": {
+      "timing": "PAGI | MALAM | PAGI_MALAM | HINDARI",
+      "frequency": "Contoh: Harian | 2-3x/minggu | 1-2x/minggu | Tidak disarankan",
+      "shortTip": "1 kalimat cara pakai praktis sesuai profil kulit & tipe produk."
+    },
+    "formulationNotes": ["Opsional 0-2 catatan fisikokimia nyata (sabun pH basa, white cast, pilling, oksidasi); kosongkan [] jika tidak ada."],
+    "alternativeSearchCue": "1 kalimat kriteria produk pengganti ideal jika skor keamanan/kecocokan <80, atau null jika produk sudah sangat baik."
+  },
+  "aiUnknownAnalysis": "analisis bahan asing atau 'Semua bahan terverifikasi'"
+}
+`.trim();
 
-2. PARAMETER KELAS PELEMBAP (Moisturizer Class)
-- moistLight (ringan / humektan mendominasi): Sangat baik untuk kulit berminyak/kombinasi, meminimalkan risiko penyumbatan pori.
-- moistMedium (sedang / emolien mendominasi): Memberikan hidrasi optimal untuk kulit normal atau kombinasi tanpa terasa terlalu berat.
-- moistHeavy (tebal / oklusif mendominasi): Menghalangi TEWL secara mekanis, mutlak dibutuhkan kulit sangat kering/barrier rusak parah, namun dilarang keras untuk kulit berminyak berjerawat parah karena oklusivitas tinggi.
+    const dynamicUserPrompt = `
+=== KONTEKS POSISI INCI PRODUK INI (${AI_HYBRID_PROMPT_VERSION}) ===
+TOTAL BAHAN: ${totalIngredientsCount} bahan
+- ZONA DOMINAN: Posisi #1 – #${topThird}
+- ZONA MENENGAH: Posisi #${topThird + 1} – #${midThird}
+- ZONA RENDAH: Posisi #${midThird + 1} – #${totalIngredientsCount}
+- GARIS BATAS 1%: ${
+  engineResult.inciPositionSummary?.onePercentLineIndex
+    ? `Dimulai pada posisi #${engineResult.inciPositionSummary.onePercentLineIndex} (${engineResult.inciPositionSummary.onePercentMarkerName}). Semua bahan [BELOW_1_PERCENT] berada di estimasi <=1%.`
+    : "Pewarna CI, pengawet <=1% (Phenoxyethanol/Parabens), pengental (Carbomer/Xanthan Gum), EDTA, & Fragrance berada di estimasi <=1%."
+}
 
-3. PARAMETER TINGKAT EKSFOLIASI AKTIF (Untuk bahan tipe HARSH)
-- Level 1 (Lembut): PHA (Gluconolactone, Lactobionic Acid), LHA (Capryloyl Salicylic Acid), Mandelic Acid. Penetrasi lambat, minimal iritasi, relatif aman untuk kulit sensitif ringan.
-- Level 2 (Menengah): Lactic Acid, Salicylic Acid (BHA) konsentrasi standar (≤2%). Efektif membersihkan pori & mengangkat sel kulit mati tanpa over-peeling jika didukung buffer penenang.
-- Level 3 (Kuat/Sangat Aktif): Glycolic Acid tinggi, Retinol (>0.5%), Tretinoin, AHA tinggi (>10%). Penetrasi sangat cepat ke lapisan epidermis dalam. Berpotensi tinggi merusak barrier jika tidak diimbangi buffering lipid barrier yang kuat.
-
-4. PARAMETER TINGKAT KEKUATAN BUFFER (Untuk bahan tipe BUFFER)
-- Level 1 (Penenang Ringan): Aloe Vera, Chamomile Extract, Green Tea Extract. Meredakan kemerahan minor.
-- Level 2 (Penyokong Barrier Sedang): Panthenol (2-5%), Allantoin, Bisabolol. Membantu menenangkan perih akibat eksfoliasi sedang.
-- Level 3 (Penyembuh Barrier Kuat): Madecassoside murni, Ceramide Complex (NP/AP/EOP + Cholesterol + Fatty Acid), Oat Beta-Glucan. Secara klinis mempercepat sintesis lipid stratum corneum dan menutup kebocoran TEWL pada kulit sensitif/pasca-prosedur.
-
-5. PARAMETER KATEGORI FILTER UV (Untuk Sunscreen)
-- Physical/Mineral Filter (Zinc Oxide, Titanium Dioxide): Bekerja secara mekanik memantulkan sinar UV, bersifat lembap, dan sangat aman (soothing) untuk kulit sensitif/barrier rusak.
-- Chemical Filter (Avobenzone, Oxybenzone, Octinoxate, Homosalate): Menyerap UV dan mengubahnya menjadi energi panas di kulit. Dapat memicu dermatitis kontak atau rasa terbakar (stinging) pada barrier kulit yang tipis/sensitif.
-
-6. LOGIKA KONTAK FISIK (WASH-OFF VS LEAVE-ON EXPOSURE)
-- Wash-Off (FACEWASH): Durasi kontak kulit sangat singkat (~60 detik) lalu dibilas air. Penetrasi bahan aktif keras (HARSH) berkurang drastis sehingga efek iritasi/penyumbatan pori sangat minim. Sinergi antagonis penetralisir penalti dapat dinilai lebih longgar.
-- Leave-On (MOISTURIZER & SUNSCREEN): Menempel di kulit berjam-jam tanpa dibilas. Penetrasi bahan aktif bersifat maksimal. Risiko komedogenik rating tinggi (3-5) dan iritan (HARSH) dinilai secara absolut berdasarkan posisi INCI dan ketersediaan penetralisir barrier nyata.
-
-=== LOGIKA KLINIS PENENTUAN STATUS REKOMENDASI (recommendationStatus) ===
-Anda WAJIB memilih salah satu dari 5 status berikut secara akurat berdasarkan hasil evaluasi akhir dan parameter skor awal mesin (engineResult):
-1. "SANGAT_DIREKOMENDASIKAN":
-   * Skor Kompatibilitas (Match) ≥ 90 DAN Skor Keamanan (Safety) ≥ 90.
-   * Bebas dari penalti aktif yang tidak termitigasi/dinetralkan (yaitu, semua penalti dari engine berhasil dinetralkan penuh oleh BUFFER penenang, atau dinilai tidak aktif karena wash-off/Zona Rendah).
-   * Tipe kulit pengguna bukan bertipe sensitif.
-2. "DIREKOMENDASIKAN":
-   * Skor Kompatibilitas (Match) ≥ 85 DAN Skor Keamanan (Safety) ≥ 85 (namun tidak memenuhi syarat 90/90).
-   * Hampir bebas dari penalti aktif. Hanya ada penalti minor/ringan yang belum ternetralkan sepenuhnya (tidak membahayakan skin barrier secara umum), namun membutuhkan instruksi adaptasi pemakaian awal.
-3. "BOLEH_DICOBA":
-   * Skor Kompatibilitas (Match) ≥ 70 DAN Skor Keamanan (Safety) ≥ 70 (namun tidak memenuhi syarat di atas).
-   * Mengandung bahan aktif kuat (HARSH Level 2/3) atau komedogenik sedang/tinggi tanpa penawar penuh di Zona Menengah/Dominan, namun tidak melanggar Blacklist mutlak.
-   * ATAU tipe kulit pengguna adalah sensitif (wajib dialihkan ke status ini sebagai bentuk kehati-hatian klinis agar pengguna melakukan uji usap / patch test terlebih dahulu).
-4. "KURANG_DISARANKAN":
-   * Skor Kompatibilitas (Match) 50-69 ATAU Skor Keamanan (Safety) 50-69.
-   * Mengandung bahan Blacklist kulit pengguna di Zona Menengah/Rendah (bukan dominan), atau mengandung bahan iritan tinggi tanpa penawar memadai. Berisiko memicu breakout/purging hebat jika dipakai harian.
-5. "TIDAK_DIREKOMENDASIKAN":
-   * Skor Kompatibilitas (Match) < 50 ATAU Skor Keamanan (Safety) < 50.
-   * Mengandung bahan TOXIC (skor keselamatan otomatis drop ke tingkat kritis).
-   * Mengandung bahan Blacklist tipe kulit pengguna di Zona Dominan/Menengah tanpa modifikasi/penetral nyata. Risiko tinggi merusak lapisan pelindung kulit.
-
-=== BUKTI KLINIS & REGULASI TERPICU (SELECTIVE INJECTION — ${AI_HYBRID_PROMPT_VERSION}) ===
+=== BUKTI KLINIS & REGULASI TERPICU (SELECTIVE INJECTION) ===
 ${selectiveEvidenceSection}
 
 === DATA PROFIL PENGGUNA (10 PARAMETER) & TEMUAN KLINIS ===
 ${profileAndFindingsSection}
 
-=== DAFTAR BAHAN MENTAH (URUTAN ASLI — DARI KONSENTRASI TERTINGGI KE TERENDAH) ===
+=== DAFTAR BAHAN MENTAH (URUTAN ASLI) ===
 ${ingredients}
 
 === DATA BAHAN TERDETEKSI DARI DATABASE (TIERED: ${priorityCount} PRIORITAS, ${compactBasicCount} RINGKAS) ===
@@ -597,74 +655,39 @@ ${focusTallyCtx}
 === SKOR AWAL DARI ENGINE ===
 - Skor Kompatibilitas Awal: ${engineResult.matchScore}/100
 - Skor Keamanan Awal: ${engineResult.safetyScore}/100
+`.trim();
 
-=== FORMAT OUTPUT (JSON KETAT) ===
-Kembalikan HANYA JSON valid tanpa markdown code block:
-{
-  "rekomendasiAkhir": "Tuliskan laporan rekomendasi akhir dalam SATU PARAGRAF UTUH yang sangat kaya informasi, padat, medis/ilmiah, bebas dari kata penenang tidak perlu, dan DILARANG keras menggunakan list, bullet points, atau pemisahan baris (newline). Paragraf tunggal ini harus memadatkan 4 komponen terstruktur berikut: 1) [KLASIFIKASI & PROFIL FORMULASI]: Analisis produk secara struktural (misal wash-off facewash dengan surfaktan anionik lembut, leave-on moisturizer, dll), sebutkan bahan aktif utama (Key Actives) beserta fungsinya. 2) [EVALUASI KECOCOKAN KULIT & ZONA INCI]: Evaluasi kecocokan dengan jenis kulit, keparahan kondisi, kehamilan, dan sensitivitas pengguna. Jelaskan relevansi posisi bahan di daftar INCI (dose-response) untuk menilai apakah risiko bahan komedogenik rating 3-5 atau iritan berkurang secara drastis jika posisinya di bagian akhir (Zona Rendah) atau pada produk bilas (wash-off). Deteksi jika ada bahan yang melanggar aturan Blacklist untuk jenis kulit pengguna. 3) [INSTRUKSI KLINIS & UJI USAP]: Instruksikan uji usap (patch test) minimal 3 hari berturut-turut di area rahang/belakang telinga dengan menyebutkan nama INCI pemicu sensitivitas (misal minyak atsiri, eksfoliator keras, alkohol denat) secara jelas sesuai ejaan INCI agar sistem bisa membungkusnya sebagai tombol interaktif. Jelaskan kondisi yang diharapkan: 'jika tidak ada gatal, kemerahan, bruntusan, atau rasa panas selama 3 hari...'. 4) [OUTLOOK EFEKTIVITAS & ESTIMASI HASIL]: Proyeksikan efektivitas produk terhadap fokus perawatan (primaryFocus) pengguna, berikan rekomendasi frekuensi penggunaan yang konkret (misal: 2x seminggu di malam hari), dan urutan penggunaannya dalam rutinitas.",
-  "overallSummary": {
-    "recommendationStatus": "SANGAT_DIREKOMENDASIKAN | DIREKOMENDASIKAN | BOLEH_DICOBA | KURANG_DISARANKAN | TIDAK_DIREKOMENDASIKAN",
-    "suitabilitySummary": "Penjelasan singkat (1-2 kalimat) apakah produk ini cocok untuk mengatasi masalah kulit target pengguna (primaryFocus) dan seberapa efektif formulasinya.",
-    "alternativeSkinType": "Pilihlah secara tepat SATU dari 7 opsi jenis kulit ini: 'berminyak', 'kering', 'kombinasi', 'normal', 'berminyak sensitif', 'kering sensitif', 'kombinasi sensitif'. Dilarang menulis di luar 7 opsi ini!"
-  },
-  "formulationFocus": {
-    "primary": "salah satu dari 6 kategori di atas",
-    "secondary": ["kategori lain jika relevan"],
-    "agreesWithEngine": true/false,
-    "reasoning": "alasan singkat"
-  },
-  "penaltyAdjustments": [
-    {
-      "targetScore": "MATCH atau SAFETY",
-      "originalPenalty": -20,
-      "adjustedPenalty": -5,
-      "pointsRestored": 15,
-      "triggerIngredient": "Nama Bahan Pemicu",
-      "neutralizerIngredients": ["Bahan Penetralisir 1"],
-      "reasoning": "Penjelasan bahasa awam: mulai dari masalah bahan, lalu kenapa bisa ternetralisir, akhiri dengan saran pemakaian konkret (frekuensi, patch test, dll). Ikuti ATURAN 8.",
-      "scientificBasis": "Referensi ilmiah",
-      "adjustmentType": "COMEDO_DILUTION"
-    }
-  ],
-  "synergyAnalysis": [
-    {"pair": "Bahan A + Bahan B", "effect": "efek sinergi", "verdict": "POSITIVE"}
-  ],
-  "warningsAndAdvice": {
-    "clashes": [
-      {"pair": "Bahan X + Bahan Y", "risk": "risiko", "severity": "LOW/MEDIUM/HIGH", "contextualAdvice": "saran berdasarkan tipe produk dan profil kulit"}
-    ]
-  },
-  "toxicClarifications": [
-    {
-      "ingredient": "Nama Bahan TOXIC",
-      "clarification": "Penjelasan bahwa ini mungkin typo (misal Acrylamide yang seharusnya Polyacrylamide). Edukasi secara halus tanpa merendahkan brand. Akhiri dengan saran: Mohon konfirmasi ke pihak brand.",
-      "isTypoSuspected": true
-    }
-  ],
-  "aiUnknownAnalysis": "analisis bahan asing atau 'Semua bahan terverifikasi'"
-}
-`;
-
-    const estimatedPromptTokens = estimateTokenCount(systemPrompt);
+    const combinedPromptForCache = `${staticSystemPrompt}\n\n${dynamicUserPrompt}`;
+    const estimatedPromptTokens = estimateTokenCount(combinedPromptForCache);
     console.log(
       `[AI-Hybrid] 📐 Prompt ${AI_HYBRID_PROMPT_VERSION}: ~${estimatedPromptTokens} est. tokens | Bahan: ${priorityCount} prioritas, ${compactBasicCount} ringkas | Rules terinjeksi: ${injectedRuleIds.length}`
     );
 
     // ========================
-    // 7. CALL AI (CASCADE PER-MODEL WITH CACHING & UNIFORM TIMEOUT BUDGET)
+    // 7. CALL AI (CASCADE PER-MODEL WITH CACHING & ADAPTIVE TIMEOUT BUDGET)
     // ========================
     let aiResult: AiHybridResult | null = null;
     let usedModel = "";
-    const cascadeDeadline = Date.now() + TOTAL_CASCADE_BUDGET_MS;
+    const maxConfiguredTimeoutMs = modelList.reduce(
+      (max, cfg) => Math.max(max, resolveModelTimeoutMs(cfg)),
+      PER_MODEL_TIMEOUT_MS
+    );
+    const effectiveCascadeBudgetMs = Math.min(
+      MAX_CASCADE_BUDGET_MS,
+      Math.max(TOTAL_CASCADE_BUDGET_MS, maxConfiguredTimeoutMs + 15_000)
+    );
+    const cascadeDeadline = Date.now() + effectiveCascadeBudgetMs;
 
     for (const modelConfig of modelList) {
       const currentModel = modelConfig.model;
       const provider = modelConfig.provider;
+      const effectiveEffort = resolveEffectiveReasoningEffort(modelConfig);
+      const configuredModelTimeoutMs = resolveModelTimeoutMs(modelConfig);
 
-      // Hitung SHA-256 cacheKey berversi (otomatis melewati cache lama pra-V6)
+      // Hitung SHA-256 cacheKey berversi + effort (agar ganti reasoningEffort di Admin menghasilkan cache baru)
       const cacheKey = crypto
         .createHash("sha256")
-        .update(`${AI_HYBRID_PROMPT_VERSION}::${systemPrompt}::${currentModel}`)
+        .update(`${AI_HYBRID_PROMPT_VERSION}::${effectiveEffort}::${combinedPromptForCache}::${currentModel}`)
         .digest("hex");
 
       // Cek apakah data sudah ada di cache
@@ -673,7 +696,7 @@ Kembalikan HANYA JSON valid tanpa markdown code block:
           where: { cacheKey }
         });
         if (cached) {
-          console.log(`[AI-Hybrid] ⚡ CACHE HIT: Menggunakan cache untuk model ${currentModel}`);
+          console.log(`[AI-Hybrid] ⚡ CACHE HIT: Menggunakan cache untuk model ${currentModel} (effort=${effectiveEffort})`);
           aiResult = cached.aiResponse as unknown as AiHybridResult;
           usedModel = currentModel;
           break; // Keluar dari loop cascade, proses selesai!
@@ -691,12 +714,13 @@ Kembalikan HANYA JSON valid tanpa markdown code block:
         break;
       }
 
-      const effectiveTimeoutMs = Math.min(PER_MODEL_TIMEOUT_MS, remainingBudgetMs);
+      const effectiveTimeoutMs = Math.min(configuredModelTimeoutMs, remainingBudgetMs);
 
-      // Cache Miss: Jalankan API Model dengan batas waktu seragam
+      // Cache Miss: Jalankan API Model dengan batas waktu per-model & split system/user
+      const modelStartedAt = Date.now();
       try {
         console.log(
-          `[AI-Hybrid] 🤖 CACHE MISS: Mencoba model API: ${currentModel} (${provider}, timeout=${Math.round(effectiveTimeoutMs / 1000)}s)...`
+          `[AI-Hybrid] 🤖 CACHE MISS: Mencoba model API: ${currentModel} (${provider}, effort=${effectiveEffort}, timeout=${Math.round(effectiveTimeoutMs / 1000)}s)...`
         );
 
         let responseText = "";
@@ -707,25 +731,37 @@ Kembalikan HANYA JSON valid tanpa markdown code block:
           }
           const model = genAI.getGenerativeModel({
             model: currentModel,
+            systemInstruction: staticSystemPrompt,
             generationConfig: {
               responseMimeType: "application/json",
             }
           });
           const result = await withTimeout(
-            (signal) => model.generateContent(systemPrompt, { signal }),
+            (signal) => model.generateContent(dynamicUserPrompt, { signal }),
             effectiveTimeoutMs,
             `gemini:${currentModel}`
           );
           responseText = result.response.text();
         } else if (provider === "openrouter") {
-          // Check if reasoning is enabled for this model in the config
-          const useReasoning = Boolean(modelConfig.useReasoning);
+          const isExplicitEffort =
+            effectiveEffort === "low" ||
+            effectiveEffort === "medium" ||
+            effectiveEffort === "high";
+          const useReasoning = isExplicitEffort || Boolean(modelConfig.useReasoning);
 
-          const payload = {
+          const payload: Record<string, unknown> = {
             model: currentModel,
-            messages: [{ role: "user", content: systemPrompt }],
-            temperature: 0.2
+            messages: [
+              { role: "system", content: staticSystemPrompt },
+              { role: "user", content: dynamicUserPrompt },
+            ],
+            temperature: 0.2,
           };
+          if (isExplicitEffort) {
+            payload.reasoning = { effort: effectiveEffort };
+          } else if (effectiveEffort === "none") {
+            payload.reasoning = { enabled: false };
+          }
 
           const { responseText: orText } = await openRouterWithKeyRotation(
             payload,
@@ -739,9 +775,11 @@ Kembalikan HANYA JSON valid tanpa markdown code block:
             apiKey: process.env.XAI_API_KEY || process.env.GROK_API_KEY || "",
             baseURL: process.env.XAI_BASE_URL || "https://api.x.ai/v1",
             model: currentModel,
-            prompt: systemPrompt,
+            systemPrompt: staticSystemPrompt,
+            userPrompt: dynamicUserPrompt,
             timeoutMs: effectiveTimeoutMs,
             providerLabel: "grok",
+            reasoningEffort: effectiveEffort,
           });
         } else if (provider === "byteplus") {
           let byteplusUrl = process.env.BYTEPLUS_BASE_URL || "https://ark.ap-southeast.bytepluses.com/api/v3";
@@ -752,9 +790,11 @@ Kembalikan HANYA JSON valid tanpa markdown code block:
             apiKey: process.env.BYTEPLUS_API_KEY || "",
             baseURL: byteplusUrl,
             model: currentModel,
-            prompt: systemPrompt,
+            systemPrompt: staticSystemPrompt,
+            userPrompt: dynamicUserPrompt,
             timeoutMs: effectiveTimeoutMs,
             providerLabel: "byteplus",
+            reasoningEffort: effectiveEffort,
           });
         } else {
           throw new Error(`Provider tidak didukung: ${String(provider)}`);
@@ -769,7 +809,8 @@ Kembalikan HANYA JSON valid tanpa markdown code block:
         }
 
         usedModel = currentModel;
-        console.log(`[AI-Hybrid] ✅ Berhasil memanggil API model: ${currentModel}`);
+        const elapsedSec = ((Date.now() - modelStartedAt) / 1000).toFixed(2);
+        console.log(`[AI-Hybrid] ✅ Berhasil memanggil API model: ${currentModel} (effort=${effectiveEffort}) dalam ${elapsedSec}s`);
 
         // Simpan hasil ke cache database secara aman
         try {
@@ -780,7 +821,7 @@ Kembalikan HANYA JSON valid tanpa markdown code block:
               productType: productType || null,
               modelUsed: currentModel,
               aiResponse: aiResult as unknown as object,
-              systemPromptUsed: systemPrompt
+              systemPromptUsed: combinedPromptForCache
             }
           });
           console.log(`[AI-Hybrid] 💾 Hasil analisis berhasil disimpan ke cache untuk model ${currentModel}`);
@@ -935,6 +976,17 @@ Kembalikan HANYA JSON valid tanpa markdown code block:
       const getMatchLabel = (s: number) => s === 100 ? "Sempurna" : s >= 90 ? "Sangat Cocok" : s >= 75 ? "Cocok" : s >= 50 ? "Kurang Optimal" : "Tidak Cocok";
       const getSafetyLabel = (s: number) => s === 100 ? "Sangat Aman" : s >= 80 ? "Aman" : s >= 60 ? "Butuh Adaptasi / Hati-hati" : s >= 40 ? "Berisiko / Batasi Penggunaan" : "Hindari Mutlak";
 
+      // Sanitasi & Guard Konsistensi Server-Side untuk compactInsights (Opsi A: kunci HINDARI & anti-kontradiksi)
+      const sanitizedCompactInsights = sanitizeAiCompactInsights(
+        aiResult.compactInsights,
+        {
+          finalSafetyScore,
+          finalMatchScore,
+          productType: productType as "FACEWASH" | "MOISTURIZER" | "SUNSCREEN",
+          engineResult,
+        }
+      );
+
       // AI Hybrid data for frontend consultation card
       aiHybridData = {
         rekomendasiAkhir: aiResult.rekomendasiAkhir || "",
@@ -943,6 +995,7 @@ Kembalikan HANYA JSON valid tanpa markdown code block:
         synergyAnalysis: aiResult.synergyAnalysis || [],
         warningsAndAdvice: aiResult.warningsAndAdvice || { clashes: [] },
         aiUnknownAnalysis: aiResult.aiUnknownAnalysis || "",
+        compactInsights: sanitizedCompactInsights,
         adjustmentsSummary: validatedAdjustments.map(a => ({
           trigger: a.triggerIngredient,
           neutralizers: a.neutralizerIngredients,
