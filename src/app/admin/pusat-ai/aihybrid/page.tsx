@@ -7,11 +7,29 @@ import { motion, Reorder } from "framer-motion";
 import AdminHeader from "@/components/admin/AdminHeader";
 import { AccessDeniedModal } from "@/components/admin/AccessDeniedModal";
 
+type ReasoningEffortLevel = "auto" | "none" | "low" | "medium" | "high";
+
 interface ModelConfig {
   provider: "gemini" | "byteplus" | "openrouter" | "grok";
   model: string;
   label?: string;
   useReasoning?: boolean;
+  reasoningEffort?: ReasoningEffortLevel;
+}
+
+const REASONING_EFFORT_OPTIONS: { value: ReasoningEffortLevel; label: string }[] = [
+  { value: "auto", label: "Auto (Bawaan)" },
+  { value: "none", label: "None (Tanpa Reasoning)" },
+  { value: "low", label: "Low (Cepat)" },
+  { value: "medium", label: "Medium (Seimbang)" },
+  { value: "high", label: "High (Mendalam)" },
+];
+
+function getDisplayedReasoningEffort(item: ModelConfig): ReasoningEffortLevel {
+  if (item.reasoningEffort) return item.reasoningEffort;
+  if (item.useReasoning) return "high";
+  if (item.provider === "grok" || item.provider === "byteplus") return "low";
+  return "auto";
 }
 
 export default function AIHybridConfigPage() {
@@ -32,7 +50,12 @@ export default function AIHybridConfigPage() {
     { provider: "byteplus", model: "ep-20260505074455-nplpn", label: "DeepSeek-V3.2" },
     { provider: "gemini", model: "gemini-2.5-pro", label: "Gemini 2.5 Pro" }
   ]);
-  const [newModelConfig, setNewModelConfig] = useState<ModelConfig>({ provider: "gemini", model: "", label: "" });
+  const [newModelConfig, setNewModelConfig] = useState<ModelConfig>({
+    provider: "gemini",
+    model: "",
+    label: "",
+    reasoningEffort: "auto",
+  });
   const [hybridUseExternal, setHybridUseExternal] = useState(false);
   const [hybridReferences, setHybridReferences] = useState("CIR (Cosmetic Ingredient Review), PubChem, JCAD, Paula's Choice Ingredient Dictionary, SkinSort, SCCS");
 
@@ -201,18 +224,41 @@ export default function AIHybridConfigPage() {
                     <div className="flex-1 min-w-0 flex items-center gap-3">
                       <span className="shrink-0 w-6 h-6 flex items-center justify-center bg-indigo-100 text-indigo-700 dark:bg-indigo-900 dark:text-indigo-300 rounded-full text-xs font-bold">{hybridModels.indexOf(item) + 1}</span>
                       <span className={`shrink-0 text-xs font-bold px-2 py-1 rounded ${item.provider === 'gemini' ? 'bg-emerald-100 text-emerald-700' : item.provider === 'byteplus' ? 'bg-blue-100 text-blue-700' : item.provider === 'grok' ? 'bg-slate-900 text-white dark:bg-slate-100 dark:text-slate-900' : 'bg-orange-100 text-orange-700'}`}>{item.provider.toUpperCase()}</span>
-                      {item.provider === 'openrouter' && (
-                        <label className="flex items-center gap-1.5 shrink-0 px-2 py-1 rounded-md bg-purple-50 dark:bg-purple-900/10 border border-purple-200 dark:border-purple-800 cursor-pointer hover:bg-purple-100 dark:hover:bg-purple-900/30 transition-colors">
-                          <input type="checkbox" checked={item.useReasoning || false}
-                            onChange={(e) => { const newArr = [...hybridModels]; const ci = hybridModels.indexOf(item); newArr[ci] = { ...item, useReasoning: e.target.checked }; setHybridModels(newArr); }}
-                            className="w-3 h-3 text-purple-600 rounded focus:ring-purple-500 cursor-pointer" />
-                          <span className="text-[10px] font-black text-purple-700 dark:text-purple-300 select-none">🧠 Reasoning</span>
-                        </label>
-                      )}
-                      <div className="flex flex-col truncate">
+                      <div className="flex flex-col truncate flex-1 min-w-0">
                         <span className="font-mono text-sm font-bold text-slate-800 dark:text-slate-200 truncate">{item.model}</span>
                         {item.label && <span className="text-xs text-slate-500 truncate">{item.label}</span>}
                       </div>
+
+                      {/* Konfigurasi Reasoning Effort (General untuk semua provider yang mendukung) */}
+                      <label className="flex items-center gap-1 shrink-0 px-2 py-1 rounded-md bg-purple-50 dark:bg-purple-900/15 border border-purple-200 dark:border-purple-800/70" title="Tingkat penalaran internal (reasoning_effort). Gunakan Low untuk model flagship reasoning seperti Grok 4.7 agar respons cepat & bebas timeout.">
+                        <span className="text-[10px] font-black text-purple-700 dark:text-purple-300 select-none">🧠</span>
+                        <select
+                          aria-label={`Reasoning effort untuk ${item.model}`}
+                          value={getDisplayedReasoningEffort(item)}
+                          onChange={(e) => {
+                            const val = e.target.value as ReasoningEffortLevel;
+                            const newArr = [...hybridModels];
+                            const ci = hybridModels.indexOf(item);
+                            newArr[ci] = {
+                              ...item,
+                              reasoningEffort: val,
+                              useReasoning: val === "low" || val === "medium" || val === "high",
+                            };
+                            setHybridModels(newArr);
+                          }}
+                          className="bg-transparent text-[10px] font-black text-purple-700 dark:text-purple-300 outline-none cursor-pointer"
+                        >
+                          {REASONING_EFFORT_OPTIONS.map((opt) => (
+                            <option
+                              key={opt.value}
+                              value={opt.value}
+                              className="bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-200 font-semibold"
+                            >
+                              {opt.label}
+                            </option>
+                          ))}
+                        </select>
+                      </label>
 
                       {/* Lencana Jumlah Cache */}
                       {cacheCounts[item.model] !== undefined && cacheCounts[item.model] > 0 ? (
@@ -248,7 +294,19 @@ export default function AIHybridConfigPage() {
                 <p className="text-sm font-bold text-indigo-800 dark:text-indigo-300 mb-3 flex items-center gap-2"><span>➕</span> Tambah Model Baru</p>
                 <div className="grid grid-cols-1 sm:grid-cols-12 gap-3 mb-3">
                   <div className="sm:col-span-3">
-                    <select value={newModelConfig.provider} onChange={(e) => setNewModelConfig({...newModelConfig, provider: e.target.value as ModelConfig["provider"]})}
+                    <select
+                      value={newModelConfig.provider}
+                      onChange={(e) => {
+                        const nextProvider = e.target.value as ModelConfig["provider"];
+                        setNewModelConfig({
+                          ...newModelConfig,
+                          provider: nextProvider,
+                          reasoningEffort:
+                            nextProvider === "grok" || nextProvider === "byteplus"
+                              ? "low"
+                              : "auto",
+                        });
+                      }}
                       className="w-full px-3 py-2 rounded-lg border border-indigo-200 dark:border-indigo-700 bg-white dark:bg-slate-800 text-sm outline-none">
                       <option value="gemini">Gemini</option>
                       <option value="byteplus">BytePlus (OpenAI)</option>
@@ -274,16 +332,51 @@ export default function AIHybridConfigPage() {
                       className="w-full px-3 py-2 rounded-lg border border-indigo-200 dark:border-indigo-700 bg-white dark:bg-slate-800 text-sm outline-none" />
                   </div>
                 </div>
-                {newModelConfig.provider === 'openrouter' && (
-                  <div className="mb-4 flex items-center gap-2">
-                    <label className="flex items-center gap-2 text-sm font-bold text-slate-700 dark:text-slate-300 cursor-pointer hover:text-indigo-600 transition-colors">
-                      <input type="checkbox" checked={newModelConfig.useReasoning || false} onChange={(e) => setNewModelConfig({...newModelConfig, useReasoning: e.target.checked})}
-                        className="w-4 h-4 text-indigo-600 rounded border-slate-300 focus:ring-indigo-500" />
-                      🧠 Gunakan Mode Reasoning (Khusus OpenRouter)
-                    </label>
-                  </div>
-                )}
-                <button onClick={() => { if (!newModelConfig.model.trim()) return alert("Model ID harus diisi!"); setHybridModels([...hybridModels, { ...newModelConfig }]); setNewModelConfig({ provider: "gemini", model: "", label: "" }); }}
+                <div className="mb-4 flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-3">
+                  <label className="flex items-center gap-2 text-xs font-bold text-slate-700 dark:text-slate-300 shrink-0">
+                    <span>🧠 Reasoning Effort:</span>
+                    <select
+                      value={newModelConfig.reasoningEffort || "auto"}
+                      onChange={(e) => {
+                        const val = e.target.value as ReasoningEffortLevel;
+                        setNewModelConfig({
+                          ...newModelConfig,
+                          reasoningEffort: val,
+                          useReasoning: val === "low" || val === "medium" || val === "high",
+                        });
+                      }}
+                      className="px-2.5 py-1.5 rounded-lg border border-indigo-200 dark:border-indigo-700 bg-white dark:bg-slate-800 text-xs font-bold text-slate-800 dark:text-slate-200 outline-none"
+                    >
+                      {REASONING_EFFORT_OPTIONS.map((opt) => (
+                        <option key={opt.value} value={opt.value}>
+                          {opt.label}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                  <span className="text-[11px] text-slate-500 dark:text-slate-400">
+                    Gunakan <strong>Low (Cepat)</strong> untuk model reasoning (seperti Grok 4.7) agar respons stabil di bawah 30 detik. Model yang tidak mendukung parameter ini akan otomatis menyesuaikannya.
+                  </span>
+                </div>
+                <button
+                  onClick={() => {
+                    if (!newModelConfig.model.trim()) return alert("Model ID harus diisi!");
+                    const eff = newModelConfig.reasoningEffort || "auto";
+                    setHybridModels([
+                      ...hybridModels,
+                      {
+                        ...newModelConfig,
+                        reasoningEffort: eff,
+                        useReasoning: eff === "low" || eff === "medium" || eff === "high",
+                      },
+                    ]);
+                    setNewModelConfig({
+                      provider: "gemini",
+                      model: "",
+                      label: "",
+                      reasoningEffort: "auto",
+                    });
+                  }}
                   className="px-4 py-2 bg-white dark:bg-slate-800 border border-indigo-200 dark:border-indigo-700 hover:bg-indigo-50 dark:hover:bg-indigo-900/30 text-indigo-700 dark:text-indigo-300 font-bold text-sm rounded-lg transition-colors w-full sm:w-auto">Tambahkan ke Antrean</button>
               </div>
               <p className="text-xs text-slate-500 dark:text-slate-400 mt-3">Model pertama (nomor 1) akan dicoba terlebih dahulu. Jika mengalami limit/error, sistem akan otomatis beralih (fallback) ke model nomor 2, dan seterusnya.</p>

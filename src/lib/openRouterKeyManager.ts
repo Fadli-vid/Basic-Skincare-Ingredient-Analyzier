@@ -205,7 +205,7 @@ export async function openRouterWithKeyRotation(
 
     try {
       const requestPayload = { ...payload };
-      if (useReasoning) {
+      if (useReasoning && !requestPayload.reasoning) {
         requestPayload.reasoning = { enabled: true };
       }
 
@@ -219,10 +219,11 @@ export async function openRouterWithKeyRotation(
 
       // 3. JIKA REASONING GAGAL (bukan rate limit & masih ada sisa waktu), coba tanpa reasoning dulu
       const hasTimeForRetry = deadline === null || deadline - Date.now() >= 5000;
-      if (useReasoning && !rotateCheck.shouldRotate && hasTimeForRetry) {
+      if ((useReasoning || payload?.reasoning) && !rotateCheck.shouldRotate && hasTimeForRetry) {
         try {
           console.log(`${logPrefix} ${keyLabel} reasoning gagal, coba tanpa reasoning...`);
           const fallbackPayload = { ...payload };
+          delete fallbackPayload.reasoning;
           const response = await client.chat.completions.create(fallbackPayload);
           const responseText = response.choices[0].message.content || "{}";
           return { responseText, keyUsed: ki + 1, totalKeys };
