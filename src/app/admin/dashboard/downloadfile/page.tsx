@@ -283,8 +283,7 @@ export default function DownloadFilePage() {
           adminName={authState.adminName}
           adminRole={authState.adminRole}
           onLogout={handleLogout}
-          title="Ekspor Data Kamus Bahan"
-          subtitle="Unduh data bahan dalam format teks untuk pencadangan atau audit Deep Research AI."
+          showNav={false}
         />
 
         {/* BAR KEMBALI */}

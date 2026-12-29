@@ -371,8 +371,7 @@ export default function CreateIngredientPage() {
           adminName={authState.adminName}
           adminRole={authState.adminRole}
           onLogout={handleLogout}
-          title="Tambah Bahan Baru"
-          subtitle="Tambahkan entri bahan INCI beserta parameter klinisnya ke kamus induk."
+          showNav={false}
         />
 
         {/* BAR KEMBALI */}

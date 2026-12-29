@@ -517,8 +517,7 @@ export default function EditIngredientPage({
           adminName={authState.adminName}
           adminRole={authState.adminRole}
           onLogout={handleLogout}
-          title={`Edit Bahan: ${formData.name || "Detail INCI"}`}
-          subtitle="Perbarui parameter klinis, alias, konteks AI, dan status verifikasi bahan."
+          showNav={false}
         />
 
         {/* BAR KEMBALI & STATUS */}

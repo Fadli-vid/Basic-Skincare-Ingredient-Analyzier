@@ -22,15 +22,26 @@ interface AdminHeaderProps {
   adminName: string;
   adminRole: string;
   onLogout: () => void;
-  title: string;
-  subtitle: string;
-  /** Tampilkan bilah navigasi utama admin di bagian bawah header (default: true) */
+  title?: string;
+  subtitle?: string;
+  /** Tampilkan bilah navigasi utama admin (default: otomatis tampil hanya di halaman utama admin, tersembunyi di sub-halaman) */
   showNav?: boolean;
   /** Override izin kelola banner jika sudah dihitung halaman (opsional; otomatis dibaca dari sessionStorage) */
   hasBannerPermission?: boolean;
   /** Lencana penghitung real-time opsional pada tab yang relevan */
   navBadges?: AdminNavBadges;
 }
+
+const MAIN_ADMIN_PATHS = new Set([
+  "/admin/dashboard",
+  "/admin/reportbahan",
+  "/admin/products",
+  "/admin/products/review",
+  "/admin/benner",
+  "/admin/pusat-ai",
+  "/admin/subscription",
+  "/admin/management",
+]);
 
 const subscribeTheme = (callback: () => void) => {
   window.addEventListener("storage", callback);
@@ -95,11 +106,15 @@ export default function AdminHeader({
   onLogout,
   title,
   subtitle,
-  showNav = true,
+  showNav,
   hasBannerPermission,
   navBadges,
 }: AdminHeaderProps) {
   const pathname = usePathname() || "";
+  const normalizedPath = pathname.replace(/\/+$/, "") || "/";
+  const shouldShowNav =
+    showNav !== undefined ? showNav : MAIN_ADMIN_PATHS.has(normalizedPath);
+  const hasHeading = Boolean(title?.trim() || subtitle?.trim());
   const isDark = useSyncExternalStore(
     subscribeTheme,
     getThemeSnapshot,
@@ -307,10 +322,10 @@ export default function AdminHeader({
       {/* Garis Aksen Gradien Khas SkinTech */}
       <div className="h-1 w-full bg-gradient-to-r from-teal-400 via-cyan-400 to-indigo-400" />
 
-      {/* BARIS ATAS: LOGO SKINTECH, JUDUL HALAMAN, & AKSI ADMIN */}
+      {/* BARIS ATAS: LOGO SKINTECH, JUDUL HALAMAN (OPSIONAL), & AKSI ADMIN */}
       <div className="px-4 py-3.5 sm:px-6 sm:py-4 flex flex-col lg:flex-row lg:items-center justify-between gap-3.5">
         {/* Kiri: Logo + Identitas Halaman */}
-        <div className="flex items-center gap-3 sm:gap-4 min-w-0">
+        <div className="flex items-center gap-3 sm:gap-4 min-w-0 flex-1">
           <Link
             href="/admin/dashboard"
             aria-label="SkinTech Admin Dashboard"
@@ -325,31 +340,39 @@ export default function AdminHeader({
             />
           </Link>
 
-          <div className="h-7 w-px bg-slate-200 dark:bg-slate-700/80 shrink-0 hidden sm:block" />
+          {hasHeading && (
+            <>
+              <div className="h-7 w-px bg-slate-200 dark:bg-slate-700/80 shrink-0 hidden sm:block" />
 
-          <div className="min-w-0">
-            <h1 className="text-sm sm:text-base md:text-lg font-black text-slate-900 dark:text-slate-100 leading-tight truncate">
-              {title}
-            </h1>
-            <p className="text-[11px] sm:text-xs text-slate-500 dark:text-slate-400 font-medium truncate mt-0.5">
-              {subtitle}
-            </p>
-          </div>
+              <div className="min-w-0 flex-1">
+                {title?.trim() && (
+                  <h1 className="text-sm sm:text-base md:text-lg font-black text-slate-900 dark:text-slate-100 leading-tight truncate">
+                    {title}
+                  </h1>
+                )}
+                {subtitle?.trim() && (
+                  <p className="text-[11px] sm:text-xs text-slate-500 dark:text-slate-400 font-medium truncate mt-0.5">
+                    {subtitle}
+                  </p>
+                )}
+              </div>
+            </>
+          )}
         </div>
 
         {/* Kanan: Theme Toggle, Profil Admin, Manajemen Akun, & Keluar */}
-        <div className="flex items-center justify-between lg:justify-end gap-2 sm:gap-2.5 pt-3 lg:pt-0 border-t lg:border-t-0 border-slate-100 dark:border-slate-800">
+        <div className="flex items-center justify-between lg:justify-end gap-2.5 sm:gap-3 pt-3 lg:pt-0 border-t lg:border-t-0 border-slate-100 dark:border-slate-800 shrink-0">
           {/* Info Admin */}
-          <div className="flex items-center gap-2 min-w-0">
+          <div className="flex items-center gap-2 shrink-0">
             <div className="w-8 h-8 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-200/80 dark:border-slate-700 flex items-center justify-center shrink-0">
               <AppIcon name="user" size={16} />
             </div>
-            <div className="min-w-0 leading-tight">
-              <p className="text-xs sm:text-sm font-black text-slate-900 dark:text-slate-100 truncate">
+            <div className="leading-tight shrink-0">
+              <p className="text-xs sm:text-sm font-black text-slate-900 dark:text-slate-100 whitespace-nowrap">
                 {adminName || "Admin"}
               </p>
               <span
-                className={`inline-block text-[9px] font-black uppercase tracking-wider px-1.5 py-0.5 rounded border mt-0.5 ${getRoleBadgeStyle(
+                className={`inline-block text-[9px] font-black uppercase tracking-wider px-1.5 py-0.5 rounded border mt-0.5 whitespace-nowrap ${getRoleBadgeStyle(
                   adminRole
                 )}`}
               >
@@ -400,8 +423,8 @@ export default function AdminHeader({
         </div>
       </div>
 
-      {/* BARIS BAWAH: BILAH NAVIGASI UTAMA TERPUSAT (SINGLE SOURCE OF TRUTH) */}
-      {showNav && (
+      {/* BARIS BAWAH: BILAH NAVIGASI UTAMA TERPUSAT (HANYA DI HALAMAN UTAMA ADMIN) */}
+      {shouldShowNav && (
         <nav
           aria-label="Navigasi Panel Admin"
           className="px-3 py-2.5 sm:px-6 bg-slate-50/75 dark:bg-slate-950/45 border-t border-slate-100 dark:border-slate-800/80"
