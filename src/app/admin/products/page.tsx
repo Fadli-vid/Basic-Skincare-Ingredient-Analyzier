@@ -1,101 +1,47 @@
 // src/app/admin/products/page.tsx
 "use client";
 
-import { useState, useEffect, useMemo, useSyncExternalStore } from "react";
+import { useState, useEffect, useCallback, useRef, useMemo, useSyncExternalStore } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { motion } from "framer-motion";
-import { AccessDeniedModal } from "@/components/admin/AccessDeniedModal";
+import {
+  Search,
+  X,
+  Plus,
+  RefreshCw,
+  Pencil,
+  Trash2,
+  ExternalLink,
+  SlidersHorizontal,
+  ArrowRight,
+  CheckCircle2,
+  AlertTriangle,
+  Link2,
+} from "lucide-react";
 import AdminHeader from "@/components/admin/AdminHeader";
+import AppIcon from "@/components/ui/AppIcon";
+import PaginationBar from "@/components/admin/reportbahan/PaginationBar";
+import ProductInspectModal from "@/components/admin/products/ProductInspectModal";
+import {
+  type AdminProfile,
+  type Product,
+  type CatalogSyncFeedback,
+  type PaginationMeta,
+  getProductTypeMeta,
+  getPrimaryProductImage,
+  SKIN_TYPES,
+} from "@/components/admin/products/types";
 
 const ITEMS_PER_PAGE = 10;
-const SEARCH_DEBOUNCE_MS = 500;
-
-interface UnknownIngredientStatus {
-  name: string;
-  inReviewQueue: boolean;
-  isGenericNoise: boolean;
-}
-
-interface Product {
-  id: string;
-  namaProduk: string;
-  tipeProduk: string;
-  gambarUrl: string;
-  tautanAfiliasi: string;
-  fokusProduk: string;
-  isPinKreator: boolean;
-  targetSkinTypes: string | null;
-  tagKhusus: string | null;
-  linkedIngredientCount?: number;
-  resolvedMatchedCount?: number;
-  totalIngredientCount?: number;
-  unknownIngredientCount?: number;
-  genericTokenCount?: number;
-  duplicateTokenCount?: number;
-  needsResync?: boolean;
-  unknownIngredients?: UnknownIngredientStatus[];
-}
-
-interface CatalogSyncFeedback {
-  type: "success" | "error";
-  title: string;
-  detail: string;
-  reportedCount?: number;
-}
-
-interface PaginationMeta {
-  page: number;
-  limit: number;
-  totalItems: number;
-  totalPages: number;
-}
-
-interface ProductStats {
-  total: number;
-}
-
-interface AdminProfile {
-  username?: string;
-  role?: string;
-  permissions?: unknown;
-}
-
 const emptySubscribe = () => () => {};
 
-function readSessionValue(key: string, fallback: string): string {
+function readInitialSession(key: string, fallback: string): string {
   if (typeof window === "undefined") return fallback;
-  return sessionStorage.getItem(key) ?? fallback;
+  return sessionStorage.getItem(key) || fallback;
 }
 
-function getPaginationRange(currentPage: number, totalPages: number): (number | "ellipsis")[] {
-  if (totalPages <= 7) {
-    return Array.from({ length: totalPages }, (_, i) => i + 1);
-  }
-
-  const pages: (number | "ellipsis")[] = [1];
-  const left = Math.max(2, currentPage - 1);
-  const right = Math.min(totalPages - 1, currentPage + 1);
-
-  if (left > 2) pages.push("ellipsis");
-  for (let p = left; p <= right; p++) pages.push(p);
-  if (right < totalPages - 1) pages.push("ellipsis");
-  pages.push(totalPages);
-
-  return pages;
-}
-
-const containerVariants = {
-  hidden: { opacity: 0 },
-  visible: { opacity: 1, transition: { staggerChildren: 0.04 } },
-};
-
-const itemVariants = {
-  hidden: { opacity: 0, x: -12 },
-  visible: { opacity: 1, x: 0 },
-};
-
-export default function AdminProductsDashboard() {
+export default function AdminProductsPage() {
   const router = useRouter();
   const isHydrated = useSyncExternalStore(
     emptySubscribe,
@@ -103,44 +49,7 @@ export default function AdminProductsDashboard() {
     () => false
   );
 
-  const [products, setProducts] = useState<Product[]>([]);
-  const [pagination, setPagination] = useState<PaginationMeta>({
-    page: 1,
-    limit: ITEMS_PER_PAGE,
-    totalItems: 0,
-    totalPages: 1,
-  });
-  const [stats, setStats] = useState<ProductStats>({ total: 0 });
-  const [isLoading, setIsLoading] = useState(true);
-  const [refreshNonce, setRefreshNonce] = useState(0);
-  const [settledKey, setSettledKey] = useState("");
-
-  // STATE SEARCH DEBOUNCE, FILTER, SORT & PAGINATION
-  const [searchQuery, setSearchQuery] = useState(() => readSessionValue("products_search", ""));
-  const [debouncedSearch, setDebouncedSearch] = useState(() =>
-    readSessionValue("products_search", "")
-  );
-  const [filterCategory, setFilterCategory] = useState(() =>
-    readSessionValue("products_category", "ALL")
-  );
-  const [filterSkinType, setFilterSkinType] = useState(() =>
-    readSessionValue("products_skintype", "ALL")
-  );
-  const [filterCoverage, setFilterCoverage] = useState(() =>
-    readSessionValue("products_coverage", "ALL")
-  );
-  const [sortBy, setSortBy] = useState(() => readSessionValue("products_sort", "NEWEST"));
-  const [currentPage, setCurrentPage] = useState(() =>
-    Math.max(1, Number.parseInt(readSessionValue("products_page", "1"), 10) || 1)
-  );
-
-  // STATE SINKRONISASI & MODAL DETAIL BAHAN ASING PRODUK
-  const [isSyncingCatalog, setIsSyncingCatalog] = useState(false);
-  const [syncingProductId, setSyncingProductId] = useState<string | null>(null);
-  const [syncFeedback, setSyncFeedback] = useState<CatalogSyncFeedback | null>(null);
-  const [inspectProduct, setInspectProduct] = useState<Product | null>(null);
-
-  // EVALUASI PROFIL & HAK AKSES DARI SESSION STORAGE
+  // Auth & RBAC derived cleanly from sessionStorage (React 19 safe)
   const authState = useMemo(() => {
     if (!isHydrated) {
       return {
@@ -148,9 +57,7 @@ export default function AdminProductsDashboard() {
         adminName: "",
         adminRole: "",
         isViewer: false,
-        isSuperAdmin: false,
         hasBannerPermission: false,
-        accessDeniedMessage: "",
       };
     }
 
@@ -161,31 +68,29 @@ export default function AdminProductsDashboard() {
         adminName: "",
         adminRole: "",
         isViewer: false,
-        isSuperAdmin: false,
         hasBannerPermission: false,
-        accessDeniedMessage: "",
       };
     }
 
     try {
       const profile = JSON.parse(profileString) as AdminProfile;
       const role = profile.role || "STAFF";
-      const superAdminCheck = role === "SUPERADMIN";
-      const isViewOnly = role === "VIEWER";
+      const isSuperAdmin = role === "SUPERADMIN";
+      const isViewer = role === "VIEWER";
       const permissions = Array.isArray(profile.permissions)
         ? profile.permissions.filter((p): p is string => typeof p === "string")
         : [];
-      const hasPermission = permissions.includes("MANAGE_KATALOG");
+      const hasProductPerm =
+        isSuperAdmin || isViewer || permissions.includes("MANAGE_KATALOG");
+      const hasBannerPerm = isSuperAdmin || permissions.includes("MANAGE_BENNER");
 
-      if (!superAdminCheck && !isViewOnly && !hasPermission) {
+      if (!hasProductPerm) {
         return {
           status: "denied" as const,
           adminName: profile.username || "Admin",
           adminRole: role,
-          isViewer: isViewOnly,
-          isSuperAdmin: superAdminCheck,
-          hasBannerPermission: false,
-          accessDeniedMessage: "Anda tidak berwenang mengelola Katalog Produk.",
+          isViewer,
+          hasBannerPermission: hasBannerPerm,
         };
       }
 
@@ -193,11 +98,8 @@ export default function AdminProductsDashboard() {
         status: "authorized" as const,
         adminName: profile.username || "Admin",
         adminRole: role,
-        isViewer: isViewOnly,
-        isSuperAdmin: superAdminCheck,
-        hasBannerPermission:
-          superAdminCheck || (role === "ADMIN" && permissions.includes("MANAGE_BENNER")),
-        accessDeniedMessage: "",
+        isViewer,
+        hasBannerPermission: hasBannerPerm,
       };
     } catch {
       return {
@@ -205,174 +107,184 @@ export default function AdminProductsDashboard() {
         adminName: "",
         adminRole: "",
         isViewer: false,
-        isSuperAdmin: false,
         hasBannerPermission: false,
-        accessDeniedMessage: "",
       };
     }
   }, [isHydrated]);
 
-  const isAuthorized = authState.status === "authorized";
-
-  // REDIRECT JIKA BELUM LOGIN / SESI RUSAK
   useEffect(() => {
     if (authState.status === "corrupt") {
       sessionStorage.clear();
       router.push("/admin/login");
     } else if (authState.status === "unauthenticated") {
       router.push("/admin/login");
+    } else if (authState.status === "denied") {
+      alert("Akses Ditolak: Anda tidak memiliki izin untuk mengelola Katalog Produk.");
+      router.push("/admin/dashboard");
     }
   }, [authState.status, router]);
 
-  // DEBOUNCE SEARCH (0.5 detik)
+  // Filter, Search, Sort & Pagination State
+  const [products, setProducts] = useState<Product[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
+  const [isFetchingPage, setIsFetchingPage] = useState(false);
+
+  const [searchInput, setSearchInput] = useState(() =>
+    readInitialSession("products_search", "")
+  );
+  const [debouncedSearch, setDebouncedSearch] = useState(() =>
+    readInitialSession("products_search", "")
+  );
+  const [filterCategory, setFilterCategory] = useState(() =>
+    readInitialSession("products_category", "ALL")
+  );
+  const [filterSkinType, setFilterSkinType] = useState(() =>
+    readInitialSession("products_skinType", "ALL")
+  );
+  const [filterCoverage, setFilterCoverage] = useState(() =>
+    readInitialSession("products_coverage", "ALL")
+  );
+  const [sortBy, setSortBy] = useState(() =>
+    readInitialSession("products_sort", "NEWEST")
+  );
+  const [currentPage, setCurrentPage] = useState(() => {
+    if (typeof window === "undefined") return 1;
+    const saved = parseInt(sessionStorage.getItem("products_page") || "1", 10);
+    return Number.isFinite(saved) && saved >= 1 ? saved : 1;
+  });
+
+  const [pagination, setPagination] = useState<PaginationMeta>({
+    page: 1,
+    limit: ITEMS_PER_PAGE,
+    totalItems: 0,
+    totalPages: 1,
+  });
+
+  const [isSyncingAll, setIsSyncingAll] = useState(false);
+  const [isSyncingSingleId, setIsSyncingSingleId] = useState<string | null>(null);
+  const [syncFeedback, setSyncFeedback] = useState<CatalogSyncFeedback | null>(null);
+  const [inspectProduct, setInspectProduct] = useState<Product | null>(null);
+
+  const hasLoadedOnceRef = useRef(false);
+
+  // Debounce search (450ms)
   useEffect(() => {
-    if (!isAuthorized) return;
-    if (searchQuery === debouncedSearch) return;
-
     const timer = setTimeout(() => {
-      setDebouncedSearch(searchQuery);
-      setCurrentPage(1);
-    }, SEARCH_DEBOUNCE_MS);
-
+      setDebouncedSearch((prev) => {
+        if (prev !== searchInput) {
+          setCurrentPage(1);
+        }
+        return searchInput;
+      });
+    }, 450);
     return () => clearTimeout(timer);
-  }, [searchQuery, debouncedSearch, isAuthorized]);
+  }, [searchInput]);
 
-  // SIMPAN FILTER, SORT & HALAMAN KE SESSION STORAGE
+  // Persist filters to sessionStorage
   useEffect(() => {
     if (!isHydrated) return;
-    sessionStorage.setItem("products_search", searchQuery);
+    sessionStorage.setItem("products_search", searchInput);
     sessionStorage.setItem("products_category", filterCategory);
-    sessionStorage.setItem("products_skintype", filterSkinType);
+    sessionStorage.setItem("products_skinType", filterSkinType);
     sessionStorage.setItem("products_coverage", filterCoverage);
     sessionStorage.setItem("products_sort", sortBy);
     sessionStorage.setItem("products_page", String(currentPage));
-  }, [searchQuery, filterCategory, filterSkinType, filterCoverage, sortBy, currentPage, isHydrated]);
+  }, [
+    isHydrated,
+    searchInput,
+    filterCategory,
+    filterSkinType,
+    filterCoverage,
+    sortBy,
+    currentPage,
+  ]);
 
-  const trimmedSearch = debouncedSearch.trim();
-  const requestKey = `${currentPage}|${trimmedSearch}|${filterCategory}|${filterSkinType}|${filterCoverage}|${sortBy}|${refreshNonce}`;
-  const isFetching = isAuthorized && settledKey !== requestKey;
+  const [reloadNonce, setReloadNonce] = useState(0);
 
-  // TARIK DATA PAGINATED DARI SERVER + CANCEL STALE REQUEST
+  const triggerReload = useCallback(() => {
+    setIsFetchingPage(true);
+    setReloadNonce((n) => n + 1);
+  }, []);
+
   useEffect(() => {
-    if (!isAuthorized) return;
+    if (authState.status !== "authorized") return;
 
     const controller = new AbortController();
     const params = new URLSearchParams({
       page: String(currentPage),
       limit: String(ITEMS_PER_PAGE),
-      category: filterCategory,
-      skinType: filterSkinType,
-      coverage: filterCoverage,
       sort: sortBy,
     });
 
-    if (trimmedSearch) {
-      params.set("search", trimmedSearch);
-    }
+    if (debouncedSearch.trim()) params.set("search", debouncedSearch.trim());
+    if (filterCategory !== "ALL") params.set("category", filterCategory);
+    if (filterSkinType !== "ALL") params.set("skinType", filterSkinType);
+    if (filterCoverage !== "ALL") params.set("coverage", filterCoverage);
 
     (async () => {
       try {
         const res = await fetch(`/api/admin/products?${params.toString()}`, {
-          signal: controller.signal,
           cache: "no-store",
+          signal: controller.signal,
         });
-
         if (res.ok) {
-          const json = await res.json();
-          const nextProducts: Product[] = Array.isArray(json.data) ? json.data : [];
-          setProducts(nextProducts);
-          setInspectProduct((prev) =>
-            prev ? nextProducts.find((item) => item.id === prev.id) ?? prev : null
-          );
-          if (json.pagination) {
-            setPagination(json.pagination);
-            if (json.pagination.page !== currentPage) {
-              setCurrentPage(json.pagination.page);
+          const data = await res.json();
+          const items: Product[] = Array.isArray(data)
+            ? data
+            : Array.isArray(data.items)
+              ? data.items
+              : [];
+          setProducts(items);
+
+          if (data.pagination) {
+            setPagination(data.pagination);
+            if (data.pagination.page !== currentPage) {
+              setCurrentPage(data.pagination.page);
             }
+          } else {
+            setPagination({
+              page: 1,
+              limit: ITEMS_PER_PAGE,
+              totalItems: items.length,
+              totalPages: Math.max(1, Math.ceil(items.length / ITEMS_PER_PAGE)),
+            });
           }
-          if (json.stats) {
-            setStats(json.stats);
-          }
+
+          setInspectProduct((prev) =>
+            prev ? items.find((p) => p.id === prev.id) ?? prev : null
+          );
         }
       } catch (error: unknown) {
         if (error instanceof DOMException && error.name === "AbortError") return;
-        console.error("Gagal mengambil data produk:", error);
+        console.error("Gagal memuat produk:", error);
       } finally {
         if (!controller.signal.aborted) {
+          hasLoadedOnceRef.current = true;
           setIsLoading(false);
-          setSettledKey(requestKey);
+          setIsFetchingPage(false);
         }
       }
     })();
 
     return () => controller.abort();
   }, [
-    isAuthorized,
+    authState.status,
     currentPage,
-    trimmedSearch,
+    debouncedSearch,
     filterCategory,
     filterSkinType,
     filterCoverage,
     sortBy,
-    refreshNonce,
-    requestKey,
+    reloadNonce,
   ]);
 
-  const handleLogout = () => {
-    sessionStorage.removeItem("isAdminAuth");
-    sessionStorage.removeItem("adminProfile");
+  const handleLogout = async () => {
+    sessionStorage.clear();
     router.push("/admin/login");
   };
 
-  const handleDelete = async (id: string, name: string) => {
-    if (authState.isViewer) return;
-
-    if (
-      !window.confirm(`Peringatan: Yakin ingin menghapus produk "${name}" dari katalog afiliasi?`)
-    ) {
-      return;
-    }
-
-    try {
-      const res = await fetch(`/api/admin/products?id=${id}`, { method: "DELETE" });
-      if (res.ok) {
-        const profileStr = sessionStorage.getItem("adminProfile");
-        if (profileStr) {
-          try {
-            const profile = JSON.parse(profileStr);
-            await fetch("/api/admin/log", {
-              method: "POST",
-              headers: { "Content-Type": "application/json" },
-              body: JSON.stringify({
-                adminName: profile.username || "Unknown",
-                adminEmail: profile.username || "Unknown",
-                adminRole: profile.role,
-                action: "DELETE",
-                entity: "PRODUCT",
-                details: `Menghapus produk: ${name}`,
-              }),
-            });
-          } catch (e) {
-            console.error("Gagal menyimpan log:", e);
-          }
-        }
-        setRefreshNonce((n) => n + 1);
-      } else {
-        alert("Gagal menghapus produk.");
-      }
-    } catch {
-      alert("Terjadi kesalahan pada sistem.");
-    }
-  };
-
-  const handleClearSearch = () => {
-    setSearchQuery("");
-    setDebouncedSearch("");
-    setCurrentPage(1);
-  };
-
   const handleResetFilters = () => {
-    setSearchQuery("");
+    setSearchInput("");
     setDebouncedSearch("");
     setFilterCategory("ALL");
     setFilterSkinType("ALL");
@@ -381,842 +293,634 @@ export default function AdminProductsDashboard() {
     setCurrentPage(1);
   };
 
+  const hasActiveFilters =
+    searchInput.trim() !== "" ||
+    filterCategory !== "ALL" ||
+    filterSkinType !== "ALL" ||
+    filterCoverage !== "ALL" ||
+    sortBy !== "NEWEST";
+
   const handleSyncAllCatalog = async () => {
-    if (authState.isViewer || isSyncingCatalog) return;
-    if (
-      !window.confirm(
-        "Sinkronkan relasi bahan untuk seluruh produk katalog terhadap Kamus Bahan terbaru dan kirim bahan asing yang belum tercatat ke Pusat Tinjauan?"
-      )
-    ) {
+    if (authState.isViewer) {
+      alert("Akses Ditolak: Akun Viewer hanya diizinkan memantau data.");
       return;
     }
 
-    setIsSyncingCatalog(true);
+    const ok = window.confirm(
+      "Sinkronkan seluruh produk di katalog sekarang?\n\nSistem akan memperbarui relasi ProductIngredient dengan kamus terbaru dan mengirim bahan INCI valid yang belum ada di kamus ke Pusat Tinjauan (Bahan Asing)."
+    );
+    if (!ok) return;
+
+    setIsSyncingAll(true);
     setSyncFeedback(null);
     try {
       const res = await fetch("/api/admin/products/sync-unknowns", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          scope: "ALL",
-          adminName: authState.adminName,
-          adminRole: authState.adminRole,
-        }),
+        body: JSON.stringify({ syncAll: true }),
       });
       const data = await res.json();
-      if (res.ok) {
-        setSyncFeedback({
-          type: "success",
-          title: "Sinkronisasi Katalog Selesai",
-          detail: `${data.syncedProductsCount} produk diperiksa, ${data.updatedLinksProductsCount} produk diperbarui relasinya (+${data.totalLinksCreated}/-${data.totalLinksRemoved}), ${data.reportedUnknownCount} bahan asing unik dikirim ke Pusat Tinjauan${data.ignoredGenericCount > 0 ? ` (${data.ignoredGenericCount} potongan teks generik disaring)` : ""}.`,
-          reportedCount: data.reportedUnknownCount ?? 0,
-        });
-        setRefreshNonce((n) => n + 1);
-      } else {
-        setSyncFeedback({
-          type: "error",
-          title: "Sinkronisasi Gagal",
-          detail: data.message || "Terjadi kesalahan saat menyinkronkan katalog.",
-        });
+      if (!res.ok) {
+        alert(data.error || "Gagal menyinkronkan katalog produk.");
+        return;
       }
-    } catch {
+
       setSyncFeedback({
-        type: "error",
-        title: "Sinkronisasi Gagal",
-        detail: "Tidak dapat terhubung ke server.",
+        scopeLabel: "Seluruh Katalog Produk",
+        syncedProducts: data.syncedProducts ?? 0,
+        totalLinkedRelations: data.totalLinkedRelations ?? 0,
+        createdUnknowns: data.createdUnknowns ?? 0,
+        updatedUnknowns: data.updatedUnknowns ?? 0,
+        skippedGenericNoise: data.skippedGenericNoise ?? 0,
+        uniqueUnknownValidCount: data.uniqueUnknownValidCount ?? 0,
       });
+
+      triggerReload();
+    } catch {
+      alert("Terjadi kesalahan jaringan saat menyinkronkan katalog.");
     } finally {
-      setIsSyncingCatalog(false);
+      setIsSyncingAll(false);
     }
   };
 
   const handleSyncSingleProduct = async (product: Product) => {
-    if (authState.isViewer || syncingProductId) return;
-    setSyncingProductId(product.id);
+    if (authState.isViewer) return;
+    setIsSyncingSingleId(product.id);
     try {
       const res = await fetch("/api/admin/products/sync-unknowns", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          scope: "SINGLE",
-          productId: product.id,
-          adminName: authState.adminName,
-          adminRole: authState.adminRole,
-        }),
+        body: JSON.stringify({ productId: product.id }),
       });
       const data = await res.json();
-      if (res.ok) {
-        setSyncFeedback({
-          type: "success",
-          title: `Produk "${product.namaProduk}" Disinkronkan`,
-          detail: `Relasi diperbarui (+${data.totalLinksCreated}/-${data.totalLinksRemoved}) dan ${data.reportedUnknownCount} bahan asing valid telah dikirim ke Pusat Tinjauan.`,
-          reportedCount: data.reportedUnknownCount ?? 0,
-        });
-        setRefreshNonce((n) => n + 1);
-      } else {
-        setSyncFeedback({
-          type: "error",
-          title: "Gagal Menyinkronkan Produk",
-          detail: data.message || "Terjadi kesalahan saat menyinkronkan produk.",
-        });
+      if (!res.ok) {
+        alert(data.error || "Gagal menyinkronkan produk ini.");
+        return;
       }
-    } catch {
+
       setSyncFeedback({
-        type: "error",
-        title: "Gagal Menyinkronkan Produk",
-        detail: "Tidak dapat terhubung ke server.",
+        scopeLabel: product.namaProduk,
+        syncedProducts: data.syncedProducts ?? 1,
+        totalLinkedRelations: data.totalLinkedRelations ?? 0,
+        createdUnknowns: data.createdUnknowns ?? 0,
+        updatedUnknowns: data.updatedUnknowns ?? 0,
+        skippedGenericNoise: data.skippedGenericNoise ?? 0,
+        uniqueUnknownValidCount: data.uniqueUnknownValidCount ?? 0,
       });
+
+      triggerReload();
+    } catch {
+      alert("Terjadi kesalahan jaringan saat menyinkronkan produk.");
     } finally {
-      setSyncingProductId(null);
+      setIsSyncingSingleId(null);
     }
   };
 
-  const hasActiveFilter =
-    trimmedSearch !== "" ||
-    filterCategory !== "ALL" ||
-    filterSkinType !== "ALL" ||
-    filterCoverage !== "ALL";
-  const isSearchPending = searchQuery !== debouncedSearch;
+  const handleDelete = async (id: string, nama: string) => {
+    if (authState.isViewer) {
+      alert("Akses Ditolak: Akun Viewer hanya diizinkan memantau data.");
+      return;
+    }
 
-  const startItem =
-    pagination.totalItems === 0 ? 0 : (pagination.page - 1) * pagination.limit + 1;
-  const endItem = Math.min(pagination.page * pagination.limit, pagination.totalItems);
-  const pageNumbers = getPaginationRange(pagination.page, pagination.totalPages);
+    if (!window.confirm(`Yakin ingin menghapus produk "${nama}" secara permanen dari katalog?`)) {
+      return;
+    }
 
-  if (authState.status === "denied") {
-    return (
-      <div className="min-h-screen bg-slate-50 dark:bg-slate-950 flex items-center justify-center">
-        <AccessDeniedModal
-          isOpen={true}
-          message={authState.accessDeniedMessage}
-          onClose={() => router.push("/admin/dashboard")}
-        />
-      </div>
-    );
-  }
+    try {
+      const res = await fetch(`/api/admin/products?id=${id}`, { method: "DELETE" });
+      if (res.ok) {
+        const profile = JSON.parse(sessionStorage.getItem("adminProfile") || "{}");
+        fetch("/api/admin/log", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            adminName: profile.username || "Admin",
+            adminEmail: profile.username || "Admin",
+            adminRole: profile.role || "ADMIN",
+            action: "DELETE",
+            entity: "PRODUCT",
+            details: `Menghapus permanen produk dari katalog: ${nama}`,
+          }),
+        }).catch(() => {});
+        triggerReload();
+      } else {
+        alert("Gagal menghapus produk.");
+      }
+    } catch {
+      alert("Terjadi kesalahan jaringan.");
+    }
+  };
 
-  if (!isAuthorized) {
-    return (
-      <div className="min-h-screen bg-slate-50 dark:bg-slate-950 flex items-center justify-center">
-        <div className="w-10 h-10 border-4 border-slate-200 dark:border-slate-700 border-t-blue-600 rounded-full animate-spin"></div>
-      </div>
-    );
-  }
+  if (authState.status !== "authorized") return null;
 
   return (
-    <div className="min-h-screen bg-slate-50 dark:bg-slate-950 p-4 md:p-8 lg:p-12 relative overflow-hidden">
-      <div className="max-w-7xl mx-auto space-y-8 relative z-10">
+    <div className="min-h-screen gradient-mesh-bg text-slate-900 dark:text-slate-100 p-3 sm:p-5 md:p-8 font-sans transition-colors">
+      <div className="max-w-7xl mx-auto space-y-4 sm:space-y-5">
+        {/* UNIFIED ADMIN HEADER + NAV */}
         <AdminHeader
           adminName={authState.adminName}
           adminRole={authState.adminRole}
           onLogout={handleLogout}
-          title="Katalog Produk"
-          subtitle="Etalase manajemen produk afiliasi & rekomendasi pintar."
           hasBannerPermission={authState.hasBannerPermission}
-          navBadges={{ productsTotal: stats.total }}
+          navBadges={{ productsTotal: pagination.totalItems }}
         />
 
+        {/* MAIN CATALOG CARD */}
         <motion.div
           initial={{ opacity: 0, y: 10 }}
           animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.3, delay: 0.2 }}
-          className="bg-white dark:bg-slate-900 min-h-[500px] p-6 md:p-8 rounded-2xl shadow-sm border border-slate-200 dark:border-slate-700"
+          transition={{ duration: 0.25 }}
+          className="bg-white/95 dark:bg-slate-900/95 backdrop-blur-md rounded-2xl sm:rounded-3xl border border-slate-200/80 dark:border-slate-800 shadow-sm overflow-hidden"
         >
-          <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 mb-6">
-            <div>
-              <div className="flex items-center gap-3">
-                <h2 className="text-xl font-black text-slate-900 dark:text-slate-100 tracking-tight">
-                  Daftar Produk Rekomendasi
-                </h2>
-                {isFetching && !isLoading && (
-                  <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold bg-blue-50 dark:bg-blue-950/60 text-blue-600 dark:text-blue-400 border border-blue-200 dark:border-blue-800">
-                    <span className="w-2.5 h-2.5 border-2 border-blue-600 dark:border-blue-400 border-t-transparent rounded-full animate-spin"></span>
-                    Memuat...
-                  </span>
-                )}
-              </div>
-              <p className="text-sm text-slate-500 dark:text-slate-400 mt-1 font-medium">
-                Kelola produk afiliasi yang akan ditampilkan kepada pengguna.
-              </p>
-            </div>
+          {/* Top Gradient Accent */}
+          <div className="h-1 w-full bg-gradient-to-r from-teal-400 via-cyan-500 to-indigo-500" />
 
-            <div className="flex flex-col sm:flex-row gap-3 w-full lg:w-auto">
-              <div className="relative flex-1 sm:w-72">
-                <span className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400">🔍</span>
-                <input
-                  type="text"
-                  placeholder="Cari nama, fokus, atau tag..."
-                  value={searchQuery}
-                  onChange={(e) => setSearchQuery(e.target.value)}
-                  className="w-full pl-10 pr-9 py-2.5 rounded-xl border border-slate-300 dark:border-slate-600 text-sm font-bold text-slate-900 dark:text-slate-100 bg-white dark:bg-slate-800 placeholder-slate-400 focus:ring-2 focus:ring-blue-600 outline-none transition-all shadow-inner"
-                />
-                {searchQuery && (
-                  <button
-                    type="button"
-                    onClick={handleClearSearch}
-                    title="Hapus pencarian"
-                    aria-label="Hapus pencarian"
-                    className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 text-xs font-bold w-5 h-5 flex items-center justify-center rounded-full hover:bg-slate-100 dark:hover:bg-slate-700 transition-colors"
-                  >
-                    {isSearchPending ? (
-                      <span className="w-3 h-3 border-2 border-slate-400 border-t-transparent rounded-full animate-spin" />
-                    ) : (
-                      "✕"
-                    )}
-                  </button>
-                )}
+          <div className="p-4 sm:p-6 space-y-5">
+            {/* Header Row + Action Buttons */}
+            <div className="flex flex-col md:flex-row md:items-center justify-between gap-3.5 pb-4 border-b border-slate-100 dark:border-slate-800">
+              <div className="flex items-center gap-3 min-w-0">
+                <div className="w-10 h-10 rounded-xl bg-teal-50 dark:bg-teal-950/50 border border-teal-200/70 dark:border-teal-800/70 flex items-center justify-center shrink-0">
+                  <AppIcon name="cart" size={20} />
+                </div>
+                <div className="min-w-0">
+                  <div className="flex items-center gap-2 flex-wrap">
+                    <h2 className="text-base sm:text-lg font-extrabold text-slate-900 dark:text-white tracking-tight">
+                      Katalog Produk Skincare
+                    </h2>
+                    <span className="px-2 py-0.5 rounded-full text-[11px] font-bold bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 border border-slate-200/70 dark:border-slate-700 tabular-nums">
+                      {pagination.totalItems} produk
+                    </span>
+                  </div>
+                  <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+                    Kelola database produk, relasi komposisi INCI, dan sinkronisasi bahan asing.
+                  </p>
+                </div>
               </div>
 
               {!authState.isViewer && (
-                <div className="flex flex-col sm:flex-row gap-2">
+                <div className="flex flex-wrap items-center gap-2 shrink-0">
                   <button
                     type="button"
+                    disabled={isSyncingAll || isLoading}
                     onClick={handleSyncAllCatalog}
-                    disabled={isSyncingCatalog || stats.total === 0}
-                    title="Sinkronkan ulang relasi bahan seluruh produk dan kirim bahan belum di kamus ke Pusat Tinjauan"
-                    className="bg-amber-50 dark:bg-amber-950/50 text-amber-800 dark:text-amber-300 border border-amber-300 dark:border-amber-700 px-4 py-2.5 rounded-xl text-sm font-bold hover:bg-amber-100 dark:hover:bg-amber-900/60 transition-all flex items-center justify-center gap-2 whitespace-nowrap disabled:opacity-50"
+                    title="Sinkronkan relasi bahan kamus dan kirim bahan INCI valid yang belum ada ke Pusat Tinjauan"
+                    className="px-3.5 py-2.5 rounded-xl bg-white dark:bg-slate-800 hover:bg-teal-50/70 dark:hover:bg-teal-950/40 text-slate-700 dark:text-slate-200 hover:text-teal-700 dark:hover:text-teal-300 border border-slate-200 dark:border-slate-700 hover:border-teal-300 dark:hover:border-teal-700 text-xs font-bold transition-all active:scale-95 disabled:opacity-50 inline-flex items-center gap-1.5 cursor-pointer"
                   >
-                    {isSyncingCatalog ? (
-                      <>
-                        <span className="w-3.5 h-3.5 border-2 border-amber-700 dark:border-amber-300 border-t-transparent rounded-full animate-spin" />
-                        Menyinkronkan...
-                      </>
-                    ) : (
-                      <>
-                        <span>🔄</span> Sinkronkan Bahan Asing
-                      </>
-                    )}
+                    <RefreshCw
+                      className={`w-3.5 h-3.5 ${isSyncingAll ? "animate-spin text-teal-600" : ""}`}
+                    />
+                    {isSyncingAll ? "Menyinkronkan..." : "Sinkronkan Bahan Asing"}
                   </button>
+
                   <Link
                     href="/admin/products/create"
-                    className="bg-slate-900 text-white px-5 py-2.5 rounded-xl text-sm font-bold hover:bg-black transition-all flex items-center justify-center gap-2 whitespace-nowrap"
+                    className="px-4 py-2.5 rounded-xl bg-slate-900 dark:bg-teal-600 hover:bg-black dark:hover:bg-teal-500 text-white text-xs font-bold transition-all active:scale-95 shadow-xs inline-flex items-center gap-1.5"
                   >
-                    <span>➕</span> Tambah Produk Baru
+                    <Plus className="w-4 h-4" />
+                    Tambah Produk
                   </Link>
                 </div>
               )}
             </div>
-          </div>
 
-          {/* FEEDBACK BANNER SINKRONISASI */}
-          {syncFeedback && (
-            <div
-              className={`mb-6 p-4 rounded-xl border flex flex-col sm:flex-row sm:items-center justify-between gap-3 ${
-                syncFeedback.type === "success"
-                  ? "bg-emerald-50 dark:bg-emerald-950/40 border-emerald-200 dark:border-emerald-800 text-emerald-900 dark:text-emerald-200"
-                  : "bg-rose-50 dark:bg-rose-950/40 border-rose-200 dark:border-rose-800 text-rose-900 dark:text-rose-200"
-              }`}
-            >
-              <div className="text-xs sm:text-sm">
-                <p className="font-black">{syncFeedback.title}</p>
-                <p className="font-medium opacity-90 mt-0.5">{syncFeedback.detail}</p>
-              </div>
-              <div className="flex items-center gap-2 shrink-0">
-                {syncFeedback.type === "success" && (syncFeedback.reportedCount ?? 0) > 0 && (
+            {/* Sync Feedback Banner */}
+            {syncFeedback && (
+              <div className="p-4 rounded-2xl bg-emerald-50/80 dark:bg-emerald-950/30 border border-emerald-200/80 dark:border-emerald-800/70 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div className="flex items-start gap-2.5 text-xs text-emerald-900 dark:text-emerald-200">
+                  <CheckCircle2 className="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0 mt-0.5" />
+                  <div className="space-y-0.5">
+                    <p className="font-extrabold">
+                      Sinkronisasi selesai — {syncFeedback.scopeLabel}
+                    </p>
+                    <p className="font-medium text-emerald-800/90 dark:text-emerald-300/90 leading-relaxed">
+                      <strong>{syncFeedback.syncedProducts}</strong> produk diproses ·{" "}
+                      <strong>{syncFeedback.totalLinkedRelations}</strong> relasi bahan terhubung ·{" "}
+                      <strong>{syncFeedback.createdUnknowns}</strong> bahan asing baru dikirim ke
+                      Pusat Tinjauan
+                      {syncFeedback.updatedUnknowns > 0
+                        ? ` (${syncFeedback.updatedUnknowns} sudah ada di antrean)`
+                        : ""}
+                      {syncFeedback.skippedGenericNoise > 0
+                        ? ` · ${syncFeedback.skippedGenericNoise} potongan teks generik dilewati`
+                        : ""}
+                      .
+                    </p>
+                  </div>
+                </div>
+                <div className="flex items-center gap-2 shrink-0">
                   <Link
                     href="/admin/reportbahan"
-                    className="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold whitespace-nowrap transition-colors"
+                    className="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold transition-colors inline-flex items-center gap-1"
                   >
-                    Buka Pusat Tinjauan →
+                    Pusat Tinjauan
+                    <ArrowRight className="w-3.5 h-3.5" />
                   </Link>
-                )}
-                <button
-                  type="button"
-                  onClick={() => setSyncFeedback(null)}
-                  className="px-2.5 py-1.5 rounded-lg text-xs font-bold hover:bg-black/5 dark:hover:bg-white/10 transition-colors"
-                >
-                  Tutup
-                </button>
-              </div>
-            </div>
-          )}
-
-          {/* FILTER & SORT BAR */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 mb-8 p-4 bg-slate-100 dark:bg-slate-800/50 rounded-2xl border border-slate-200 dark:border-slate-700">
-            <div className="flex flex-col gap-1.5">
-              <label
-                htmlFor="filterCategory"
-                className="text-[10px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-widest"
-              >
-                Kategori Produk
-              </label>
-              <select
-                id="filterCategory"
-                aria-label="Kategori Produk"
-                value={filterCategory}
-                onChange={(e) => {
-                  setFilterCategory(e.target.value);
-                  setCurrentPage(1);
-                }}
-                className="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-600 text-sm font-bold text-slate-700 dark:text-slate-200 bg-white dark:bg-slate-800 outline-none focus:ring-2 focus:ring-blue-500 cursor-pointer shadow-sm"
-              >
-                <option value="ALL">Semua Kategori</option>
-                <option value="FACEWASH">Sabun Cuci Muka</option>
-                <option value="MOISTURIZER">Pelembap</option>
-                <option value="SUNSCREEN">Tabir Surya</option>
-              </select>
-            </div>
-
-            <div className="flex flex-col gap-1.5">
-              <label
-                htmlFor="filterSkinType"
-                className="text-[10px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-widest"
-              >
-                Target Kulit
-              </label>
-              <select
-                id="filterSkinType"
-                aria-label="Target Kulit"
-                value={filterSkinType}
-                onChange={(e) => {
-                  setFilterSkinType(e.target.value);
-                  setCurrentPage(1);
-                }}
-                className="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-600 text-sm font-bold text-slate-700 dark:text-slate-200 bg-white dark:bg-slate-800 outline-none focus:ring-2 focus:ring-teal-500 cursor-pointer shadow-sm"
-              >
-                <option value="ALL">Semua Kulit</option>
-                <option value="Berminyak">🎯 Berminyak</option>
-                <option value="Kering">🎯 Kering</option>
-                <option value="Kombinasi">🎯 Kombinasi</option>
-                <option value="Normal">🎯 Normal</option>
-                <option value="Sensitif">🎯 Sensitif</option>
-              </select>
-            </div>
-
-            <div className="flex flex-col gap-1.5">
-              <label
-                htmlFor="filterCoverage"
-                className="text-[10px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-widest"
-              >
-                Cakupan Kamus
-              </label>
-              <select
-                id="filterCoverage"
-                aria-label="Cakupan Kamus"
-                value={filterCoverage}
-                onChange={(e) => {
-                  setFilterCoverage(e.target.value);
-                  setCurrentPage(1);
-                }}
-                className="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-600 text-sm font-bold text-slate-700 dark:text-slate-200 bg-white dark:bg-slate-800 outline-none focus:ring-2 focus:ring-amber-500 cursor-pointer shadow-sm"
-              >
-                <option value="ALL">Semua Cakupan</option>
-                <option value="INCOMPLETE">⚠️ Ada Bahan Belum di Kamus</option>
-                <option value="COMPLETE">✅ 100% Terhubung di Kamus</option>
-              </select>
-            </div>
-
-            <div className="flex flex-col gap-1.5">
-              <label
-                htmlFor="sortBy"
-                className="text-[10px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-widest"
-              >
-                Urutkan Berdasarkan
-              </label>
-              <select
-                id="sortBy"
-                aria-label="Urutkan Berdasarkan"
-                value={sortBy}
-                onChange={(e) => {
-                  setSortBy(e.target.value);
-                  setCurrentPage(1);
-                }}
-                className="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-600 text-sm font-bold text-slate-700 dark:text-slate-200 bg-white dark:bg-slate-800 outline-none focus:ring-2 focus:ring-blue-500 cursor-pointer shadow-sm"
-              >
-                <option value="NEWEST">⏳ Tanggal: Terbaru ke Terlama</option>
-                <option value="OLDEST">🕰️ Tanggal: Terlama ke Terbaru</option>
-                <option value="PINNED">📌 Pin Kreator Teratas</option>
-                <option value="A_Z">🔤 Nama: A - Z</option>
-                <option value="Z_A">🔠 Nama: Z - A</option>
-              </select>
-            </div>
-          </div>
-
-          {isLoading ? (
-            <div className="flex flex-col items-center justify-center py-20 opacity-50">
-              <div className="w-10 h-10 border-4 border-slate-200 dark:border-slate-700 border-t-blue-600 rounded-full animate-spin mb-4"></div>
-              <p className="text-slate-500 dark:text-slate-400 font-medium animate-pulse">
-                Menarik data katalog produk...
-              </p>
-            </div>
-          ) : stats.total === 0 ? (
-            <div className="text-center py-24 bg-slate-50 dark:bg-slate-800/30 rounded-2xl border border-dashed border-slate-200 dark:border-slate-700">
-              <span className="text-4xl block mb-4 opacity-50">🛍️</span>
-              <p className="text-slate-700 dark:text-slate-300 font-bold text-lg mb-1">
-                Katalog Masih Kosong
-              </p>
-              <p className="text-slate-500 dark:text-slate-400 text-sm font-medium mb-6">
-                Belum ada produk afiliasi yang kamu daftarkan ke sistem.
-              </p>
-              {!authState.isViewer && (
-                <Link
-                  href="/admin/products/create"
-                  className="text-blue-600 dark:text-blue-400 font-bold text-sm hover:underline"
-                >
-                  Mulai masukkan produk pertamamu sekarang →
-                </Link>
-              )}
-            </div>
-          ) : products.length === 0 ? (
-            <div className="text-center py-24 bg-slate-50 dark:bg-slate-800/30 rounded-2xl border border-dashed border-slate-200 dark:border-slate-700 space-y-3">
-              <span className="text-4xl block opacity-50">🔍</span>
-              <p className="text-slate-500 dark:text-slate-400 font-medium">
-                Tidak ada produk yang cocok dengan pencarian atau filter ini.
-              </p>
-              {hasActiveFilter && (
-                <button
-                  type="button"
-                  onClick={handleResetFilters}
-                  className="px-4 py-2 text-xs font-bold rounded-lg bg-slate-900 dark:bg-slate-700 text-white hover:bg-black dark:hover:bg-slate-600 transition-colors"
-                >
-                  Reset Filter
-                </button>
-              )}
-            </div>
-          ) : (
-            <>
-              <div
-                className={`overflow-x-auto rounded-2xl border border-slate-200 dark:border-slate-700 shadow-sm transition-opacity duration-200 ${
-                  isFetching ? "opacity-60 pointer-events-none" : "opacity-100"
-                }`}
-              >
-                <table className="w-full text-left text-sm text-slate-700 dark:text-slate-300">
-                  <thead className="bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400 font-bold border-b border-slate-200 dark:border-slate-700">
-                    <tr>
-                      <th className="p-4 whitespace-nowrap">Detail Produk</th>
-                      <th className="p-4 whitespace-nowrap">Tipe Produk</th>
-                      <th className="p-4 whitespace-nowrap">Relasi Bahan</th>
-                      <th className="p-4 whitespace-nowrap">Target Kulit &amp; Tag</th>
-                      <th className="p-4 whitespace-nowrap">Tautan Afiliasi</th>
-                      <th className="p-4 text-right whitespace-nowrap">Tindakan Admin</th>
-                    </tr>
-                  </thead>
-                  <motion.tbody
-                    key={`${pagination.page}-${trimmedSearch}-${filterCategory}-${filterSkinType}-${sortBy}`}
-                    variants={containerVariants}
-                    initial="hidden"
-                    animate="visible"
-                    className="divide-y divide-slate-100 dark:divide-slate-800 bg-white dark:bg-slate-900"
+                  <button
+                    type="button"
+                    onClick={() => setSyncFeedback(null)}
+                    aria-label="Tutup notifikasi sinkronisasi"
+                    className="w-7 h-7 rounded-lg bg-white/80 dark:bg-slate-900/60 hover:bg-white text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800 flex items-center justify-center cursor-pointer"
                   >
-                    {products.map((product) => (
-                      <motion.tr
-                        variants={itemVariants}
-                        key={product.id}
-                        className="hover:bg-blue-50/30 dark:hover:bg-slate-800/50 transition-colors group"
-                      >
-                        <td className="p-4">
-                          <div className="flex items-center gap-4">
-                            <div className="w-12 h-12 rounded-lg bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 overflow-hidden flex shrink-0 items-center justify-center p-1">
-                              {product.gambarUrl ? (
-                                // eslint-disable-next-line @next/next/no-img-element
-                                <img
-                                  src={product.gambarUrl}
-                                  alt={product.namaProduk}
-                                  loading="lazy"
-                                  decoding="async"
-                                  className="max-w-full max-h-full object-contain"
-                                />
-                              ) : (
-                                <span className="text-xl">📦</span>
-                              )}
-                            </div>
-                            <div>
-                              <p className="font-black text-slate-800 dark:text-slate-200 flex items-center gap-2 flex-wrap">
-                                {product.namaProduk}
-                                {product.isPinKreator && (
-                                  <span
-                                    className="bg-amber-100 dark:bg-amber-950/60 text-amber-700 dark:text-amber-300 border border-amber-200/60 dark:border-amber-800/60 text-[9px] px-1.5 py-0.5 rounded uppercase tracking-wider"
-                                    title="Pin Kreator"
-                                  >
-                                    📌 Tersemat
-                                  </span>
-                                )}
-                              </p>
-                              <p
-                                className="text-xs font-medium text-slate-500 dark:text-slate-400 mt-0.5 max-w-[220px] truncate"
-                                title={product.fokusProduk}
+                    <X className="w-3.5 h-3.5" />
+                  </button>
+                </div>
+              </div>
+            )}
+
+            {/* Search & Filter Toolbar */}
+            <div className="p-3 sm:p-3.5 rounded-2xl bg-slate-50/90 dark:bg-slate-800/40 border border-slate-200/70 dark:border-slate-800 space-y-2.5">
+              <div className="grid grid-cols-1 lg:grid-cols-12 gap-2.5 items-center">
+                {/* Search Input */}
+                <div className="relative lg:col-span-4">
+                  <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                  <input
+                    type="text"
+                    placeholder="Cari nama produk, fokus, atau tag..."
+                    value={searchInput}
+                    onChange={(e) => setSearchInput(e.target.value)}
+                    className="w-full pl-10 pr-9 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 placeholder-slate-400 text-xs sm:text-sm font-medium outline-none focus:ring-2 focus:ring-teal-500/40 focus:border-teal-500 transition-all"
+                  />
+                  {searchInput && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setSearchInput("");
+                        setDebouncedSearch("");
+                        setCurrentPage(1);
+                      }}
+                      aria-label="Hapus pencarian"
+                      className="absolute right-2.5 top-1/2 -translate-y-1/2 w-5 h-5 rounded-full bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-500 flex items-center justify-center cursor-pointer"
+                    >
+                      <X className="w-3 h-3" />
+                    </button>
+                  )}
+                </div>
+
+                {/* Filter Selects */}
+                <div className="lg:col-span-8 grid grid-cols-2 sm:grid-cols-4 gap-2">
+                  <select
+                    title="Filter Kategori Produk"
+                    value={filterCategory}
+                    onChange={(e) => {
+                      setFilterCategory(e.target.value);
+                      setCurrentPage(1);
+                    }}
+                    className="px-3 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-200 text-xs font-semibold outline-none focus:ring-2 focus:ring-teal-500/40 focus:border-teal-500 cursor-pointer"
+                  >
+                    <option value="ALL">Semua Kategori</option>
+                    <option value="FACEWASH">Sabun Muka</option>
+                    <option value="MOISTURIZER">Pelembap</option>
+                    <option value="SUNSCREEN">Tabir Surya</option>
+                  </select>
+
+                  <select
+                    title="Filter Target Kulit"
+                    value={filterSkinType}
+                    onChange={(e) => {
+                      setFilterSkinType(e.target.value);
+                      setCurrentPage(1);
+                    }}
+                    className="px-3 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-200 text-xs font-semibold outline-none focus:ring-2 focus:ring-teal-500/40 focus:border-teal-500 cursor-pointer"
+                  >
+                    <option value="ALL">Semua Kulit</option>
+                    {SKIN_TYPES.map((st) => (
+                      <option key={st} value={st}>
+                        Kulit {st}
+                      </option>
+                    ))}
+                  </select>
+
+                  <select
+                    title="Filter Status Kamus Bahan"
+                    value={filterCoverage}
+                    onChange={(e) => {
+                      setFilterCoverage(e.target.value);
+                      setCurrentPage(1);
+                    }}
+                    className="px-3 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-200 text-xs font-semibold outline-none focus:ring-2 focus:ring-teal-500/40 focus:border-teal-500 cursor-pointer"
+                  >
+                    <option value="ALL">Semua Status Kamus</option>
+                    <option value="INCOMPLETE">Belum Lengkap</option>
+                    <option value="COMPLETE">Lengkap (100%)</option>
+                  </select>
+
+                  <select
+                    title="Urutkan Produk"
+                    value={sortBy}
+                    onChange={(e) => {
+                      setSortBy(e.target.value);
+                      setCurrentPage(1);
+                    }}
+                    className="px-3 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-200 text-xs font-semibold outline-none focus:ring-2 focus:ring-teal-500/40 focus:border-teal-500 cursor-pointer"
+                  >
+                    <option value="NEWEST">Terbaru</option>
+                    <option value="OLDEST">Terlama</option>
+                    <option value="PINNED">Pin Kreator Dulu</option>
+                    <option value="A_Z">Nama (A - Z)</option>
+                    <option value="Z_A">Nama (Z - A)</option>
+                  </select>
+                </div>
+              </div>
+
+              {hasActiveFilters && (
+                <div className="flex items-center justify-between pt-1 text-[11px]">
+                  <span className="text-slate-500 dark:text-slate-400 inline-flex items-center gap-1.5 font-medium">
+                    <SlidersHorizontal className="w-3 h-3 text-teal-600 dark:text-teal-400" />
+                    Filter aktif — menampilkan {pagination.totalItems} hasil
+                  </span>
+                  <button
+                    type="button"
+                    onClick={handleResetFilters}
+                    className="font-bold text-rose-600 dark:text-rose-400 hover:underline cursor-pointer"
+                  >
+                    Reset Semua Filter
+                  </button>
+                </div>
+              )}
+            </div>
+
+            {/* Table Content */}
+            {isLoading ? (
+              <div className="py-16 text-center space-y-2.5">
+                <div className="w-8 h-8 border-2 border-teal-500 border-t-transparent rounded-full animate-spin mx-auto" />
+                <p className="text-xs font-semibold text-slate-400 dark:text-slate-500">
+                  Memuat katalog produk...
+                </p>
+              </div>
+            ) : products.length === 0 ? (
+              <div className="py-16 text-center bg-slate-50/70 dark:bg-slate-800/30 rounded-2xl border border-dashed border-slate-200 dark:border-slate-700 space-y-2.5 px-4">
+                <div className="w-12 h-12 rounded-2xl bg-white dark:bg-slate-800 border border-slate-200/80 dark:border-slate-700 flex items-center justify-center mx-auto shadow-2xs">
+                  <AppIcon name="shoppingBags" size={24} />
+                </div>
+                <p className="text-sm font-bold text-slate-700 dark:text-slate-200">
+                  {hasActiveFilters
+                    ? "Tidak ada produk yang cocok dengan filter"
+                    : "Belum ada produk dalam katalog"}
+                </p>
+                <p className="text-xs text-slate-500 dark:text-slate-400 max-w-sm mx-auto">
+                  {hasActiveFilters
+                    ? "Coba ubah kata kunci pencarian atau atur ulang filter di atas."
+                    : "Mulai tambahkan produk skincare agar muncul di hasil rekomendasi pengguna."}
+                </p>
+                {hasActiveFilters && (
+                  <button
+                    type="button"
+                    onClick={handleResetFilters}
+                    className="mt-1 px-4 py-2 rounded-xl bg-slate-900 dark:bg-teal-600 text-white text-xs font-bold hover:opacity-90 transition-opacity cursor-pointer"
+                  >
+                    Reset Filter
+                  </button>
+                )}
+              </div>
+            ) : (
+              <>
+                <div
+                  className={`overflow-x-auto rounded-2xl border border-slate-200/80 dark:border-slate-800 transition-opacity ${
+                    isFetchingPage ? "opacity-60 pointer-events-none" : ""
+                  }`}
+                >
+                  <table className="w-full text-left border-collapse min-w-[820px]">
+                    <thead>
+                      <tr className="bg-slate-50/90 dark:bg-slate-800/60 border-b border-slate-200/80 dark:border-slate-800 text-[11px] font-extrabold text-slate-500 dark:text-slate-400 uppercase tracking-wider">
+                        <th className="py-3 px-4 w-[32%]">Produk</th>
+                        <th className="py-3 px-3">Kategori</th>
+                        <th className="py-3 px-3">Relasi Kamus</th>
+                        <th className="py-3 px-3">Target &amp; Tag</th>
+                        <th className="py-3 px-4 text-right">Aksi</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-slate-100 dark:divide-slate-800/80 text-sm">
+                      {products.map((p) => {
+                        const thumb = getPrimaryProductImage(p.gambarUrl);
+                        const typeMeta = getProductTypeMeta(p.tipeProduk);
+                        const totalValid =
+                          p.totalUniqueValidTokens ?? p.totalParsedIngredients ?? 0;
+                        const linked = p.linkedIngredientCount ?? 0;
+                        const unlinked = p.unlinkedIngredientCount ?? 0;
+                        const noiseCount = p.genericNoiseCount ?? 0;
+                        const dupCount = p.duplicateTokenCount ?? 0;
+                        const isFullyLinked =
+                          totalValid > 0 && unlinked === 0 && noiseCount === 0;
+
+                        const firstAffiliateLink = p.tautanAfiliasi
+                          ? p.tautanAfiliasi.split("|").find((u) => u.trim().length > 0)
+                          : null;
+
+                        const skinList = p.targetSkinTypes
+                          ? p.targetSkinTypes
+                              .split(",")
+                              .map((s) => s.trim())
+                              .filter(Boolean)
+                          : [];
+
+                        const tagList = p.tagKhusus
+                          ? p.tagKhusus
+                              .split(",")
+                              .map((t) => t.trim())
+                              .filter(Boolean)
+                          : [];
+
+                        return (
+                          <tr
+                            key={p.id}
+                            className="hover:bg-slate-50/70 dark:hover:bg-slate-800/40 transition-colors group"
+                          >
+                            {/* Produk */}
+                            <td className="py-3.5 px-4">
+                              <div className="flex items-center gap-3">
+                                <div className="w-11 h-11 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-200/80 dark:border-slate-700 overflow-hidden shrink-0 flex items-center justify-center">
+                                  {thumb ? (
+                                    // eslint-disable-next-line @next/next/no-img-element
+                                    <img
+                                      src={thumb}
+                                      alt={p.namaProduk}
+                                      className="w-full h-full object-cover"
+                                    />
+                                  ) : (
+                                    <AppIcon name={typeMeta.icon} size={20} />
+                                  )}
+                                </div>
+                                <div className="min-w-0">
+                                  <div className="flex items-center gap-1.5 flex-wrap">
+                                    <span className="font-bold text-slate-900 dark:text-slate-100 text-sm leading-snug line-clamp-1">
+                                      {p.namaProduk}
+                                    </span>
+                                    {p.isPinKreator && (
+                                      <span
+                                        title={p.catatanKreator || "Rekomendasi Pin Kreator"}
+                                        className="inline-flex items-center gap-1 text-[10px] font-extrabold bg-amber-50 dark:bg-amber-950/50 text-amber-700 dark:text-amber-300 px-1.5 py-0.5 rounded-md border border-amber-200/80 dark:border-amber-800/70 shrink-0"
+                                      >
+                                        <AppIcon name="pin" size={11} />
+                                        Pin
+                                      </span>
+                                    )}
+                                  </div>
+                                  <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5 line-clamp-1 max-w-[280px]">
+                                    {p.fokusProduk}
+                                  </p>
+                                </div>
+                              </div>
+                            </td>
+
+                            {/* Kategori */}
+                            <td className="py-3.5 px-3 whitespace-nowrap">
+                              <span
+                                className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[11px] font-bold border ${typeMeta.badgeClass}`}
                               >
-                                {product.fokusProduk}
-                              </p>
-                            </div>
-                          </div>
-                        </td>
-                        <td className="p-4">
-                          <span className="inline-block bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 px-2.5 py-1 rounded-md font-bold text-[10px] uppercase tracking-widest border border-slate-200 dark:border-slate-700">
-                            {product.tipeProduk}
-                          </span>
-                        </td>
-                        <td className="p-4 whitespace-nowrap">
-                          {(() => {
-                            const linked = product.linkedIngredientCount ?? 0;
-                            const total = product.totalIngredientCount ?? 0;
-                            const unknownCount = product.unknownIngredientCount ?? 0;
-                            const genericCount = product.genericTokenCount ?? 0;
-                            const duplicateCount = product.duplicateTokenCount ?? 0;
-                            const needsResync = Boolean(product.needsResync);
+                                <AppIcon name={typeMeta.icon} size={13} />
+                                {typeMeta.shortLabel}
+                              </span>
+                            </td>
 
-                            if (total === 0 && genericCount === 0) {
-                              return (
-                                <span className="inline-flex items-center px-2.5 py-1 rounded-full text-[10px] font-bold bg-slate-100 dark:bg-slate-800 text-slate-400 dark:text-slate-500 border border-slate-200 dark:border-slate-700">
-                                  Belum ada bahan
+                            {/* Relasi Kamus */}
+                            <td className="py-3.5 px-3">
+                              {totalValid === 0 ? (
+                                <span className="text-xs text-slate-400 italic">
+                                  Komposisi kosong
                                 </span>
-                              );
-                            }
-
-                            const isComplete =
-                              unknownCount === 0 && genericCount === 0 && !needsResync;
-                            const hasDetails =
-                              unknownCount > 0 || genericCount > 0 || needsResync;
-
-                            return (
-                              <div className="flex flex-col items-start gap-1">
+                              ) : (
                                 <button
                                   type="button"
-                                  onClick={() => hasDetails && setInspectProduct(product)}
-                                  disabled={!hasDetails}
-                                  title={
-                                    isComplete
-                                      ? "Seluruh bahan valid terhubung dengan Kamus Bahan"
-                                      : "Klik untuk melihat rincian bahan yang belum di kamus / perlu sinkronisasi"
-                                  }
-                                  className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-black border shadow-sm transition-all ${
-                                    isComplete
-                                      ? "bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 border-emerald-200 dark:border-emerald-800 cursor-default"
-                                      : "bg-amber-50 dark:bg-amber-950/60 text-amber-700 dark:text-amber-300 border-amber-200 dark:border-amber-800 hover:bg-amber-100 dark:hover:bg-amber-900/60 cursor-pointer"
-                                  }`}
+                                  onClick={() => setInspectProduct(p)}
+                                  title="Klik untuk audit rincian bahan & status Pusat Tinjauan"
+                                  className="text-left group/rel cursor-pointer"
                                 >
-                                  🔗 {linked}/{total} bahan
+                                  <span
+                                    className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[11px] font-bold border transition-all group-hover/rel:shadow-xs ${
+                                      isFullyLinked
+                                        ? "bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 border-emerald-200/80 dark:border-emerald-800/70"
+                                        : "bg-amber-50 dark:bg-amber-950/40 text-amber-800 dark:text-amber-300 border-amber-200/80 dark:border-amber-800/70"
+                                    }`}
+                                  >
+                                    {isFullyLinked ? (
+                                      <Link2 className="w-3 h-3" />
+                                    ) : (
+                                      <AlertTriangle className="w-3 h-3" />
+                                    )}
+                                    <span className="tabular-nums">
+                                      {linked}/{totalValid} bahan
+                                    </span>
+                                  </span>
+
+                                  {(unlinked > 0 || noiseCount > 0 || dupCount > 0) && (
+                                    <div className="flex flex-wrap gap-x-2 gap-y-0.5 mt-1 text-[10px] font-semibold">
+                                      {unlinked > 0 && (
+                                        <span className="text-amber-600 dark:text-amber-400 group-hover/rel:underline">
+                                          {unlinked} belum di kamus
+                                        </span>
+                                      )}
+                                      {noiseCount > 0 && (
+                                        <span className="text-rose-600 dark:text-rose-400">
+                                          {noiseCount} teks tidak valid
+                                        </span>
+                                      )}
+                                      {dupCount > 0 && (
+                                        <span className="text-slate-400 dark:text-slate-500">
+                                          {dupCount} duplikat
+                                        </span>
+                                      )}
+                                    </div>
+                                  )}
                                 </button>
-                                {unknownCount > 0 && (
-                                  <button
-                                    type="button"
-                                    onClick={() => setInspectProduct(product)}
-                                    className="text-[10px] font-bold text-amber-600 dark:text-amber-400 hover:underline text-left"
-                                  >
-                                    {unknownCount} belum di kamus · Lihat →
-                                  </button>
-                                )}
-                                {unknownCount === 0 && genericCount > 0 && (
-                                  <button
-                                    type="button"
-                                    onClick={() => setInspectProduct(product)}
-                                    className="text-[10px] font-bold text-orange-600 dark:text-orange-400 hover:underline text-left"
-                                  >
-                                    {genericCount} potongan teks generik · Lihat →
-                                  </button>
-                                )}
-                                {needsResync && (
-                                  <button
-                                    type="button"
-                                    onClick={() => setInspectProduct(product)}
-                                    className="text-[10px] font-bold text-blue-600 dark:text-blue-400 hover:underline text-left"
-                                  >
-                                    Perlu sinkron relasi
-                                  </button>
-                                )}
-                                {duplicateCount > 0 && (
-                                  <span
-                                    title="Ada bahan yang tertulis lebih dari sekali di teks komposisi label"
-                                    className="text-[10px] font-medium text-slate-400 dark:text-slate-500"
-                                  >
-                                    {duplicateCount} duplikat di teks label
-                                  </span>
-                                )}
-                              </div>
-                            );
-                          })()}
-                        </td>
-                        <td className="p-4">
-                          <div className="flex flex-col gap-1.5">
-                            {product.targetSkinTypes ? (
+                              )}
+                            </td>
+
+                            {/* Target & Tag */}
+                            <td className="py-3.5 px-3 max-w-[210px]">
                               <div className="flex flex-wrap gap-1">
-                                {product.targetSkinTypes.split(",").map((st, i) => (
+                                {skinList.slice(0, 3).map((st) => (
                                   <span
-                                    key={i}
-                                    className="text-[9px] font-bold text-teal-700 dark:text-teal-300 bg-teal-50 dark:bg-teal-950/30 border border-teal-200 dark:border-teal-800/50 px-1.5 py-0.5 rounded"
+                                    key={st}
+                                    className="px-2 py-0.5 rounded-md text-[10px] font-bold bg-teal-50/80 dark:bg-teal-950/40 text-teal-700 dark:text-teal-300 border border-teal-200/70 dark:border-teal-800/60"
                                   >
-                                    {st.trim()}
+                                    {st}
                                   </span>
                                 ))}
-                              </div>
-                            ) : (
-                              <span className="text-[9px] text-slate-400 italic">Belum diatur</span>
-                            )}
-                            {product.tagKhusus && (
-                              <div className="flex flex-wrap gap-1">
-                                {product.tagKhusus.split(",").map((tag, i) => (
+                                {skinList.length > 3 && (
+                                  <span className="px-1.5 py-0.5 rounded-md text-[10px] font-bold bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400">
+                                    +{skinList.length - 3}
+                                  </span>
+                                )}
+                                {tagList.slice(0, 2).map((tag) => (
                                   <span
-                                    key={i}
-                                    className="text-[8px] font-bold text-violet-600 dark:text-violet-300 bg-violet-50 dark:bg-violet-950/30 border border-violet-200 dark:border-violet-800/50 px-1.5 py-0.5 rounded capitalize"
+                                    key={tag}
+                                    className="px-2 py-0.5 rounded-md text-[10px] font-semibold bg-indigo-50/80 dark:bg-indigo-950/40 text-indigo-700 dark:text-indigo-300 border border-indigo-200/70 dark:border-indigo-800/60 capitalize"
                                   >
-                                    {tag.trim()}
+                                    {tag}
                                   </span>
                                 ))}
+                                {skinList.length === 0 && tagList.length === 0 && (
+                                  <span className="text-xs text-slate-400">—</span>
+                                )}
                               </div>
-                            )}
-                          </div>
-                        </td>
-                        <td className="p-4">
-                          <a
-                            href={product.tautanAfiliasi}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className="text-blue-600 dark:text-blue-400 hover:text-blue-800 dark:hover:text-blue-300 font-bold text-xs underline underline-offset-2 flex items-center gap-1 whitespace-nowrap"
-                          >
-                            Buka Tautan ↗
-                          </a>
-                        </td>
+                            </td>
 
-                        <td className="p-4 text-right whitespace-nowrap">
-                          {!authState.isViewer ? (
-                            <div className="flex items-center justify-end gap-2 opacity-80 group-hover:opacity-100 transition-opacity">
-                              <Link
-                                href={`/admin/products/edit/${product.id}`}
-                                className="bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-300 px-3 py-1.5 rounded-lg text-xs font-bold hover:bg-slate-50 dark:hover:bg-slate-700 border border-slate-200 dark:border-slate-600 shadow-sm transition-colors"
-                              >
-                                ✍️ Edit
-                              </Link>
-                              <button
-                                onClick={() => handleDelete(product.id, product.namaProduk)}
-                                className="bg-rose-50 dark:bg-rose-950/40 text-rose-600 dark:text-rose-400 px-3 py-1.5 rounded-lg text-xs font-bold hover:bg-rose-100 dark:hover:bg-rose-900/50 hover:text-rose-700 dark:hover:text-rose-300 border border-rose-200 dark:border-rose-800/60 shadow-sm transition-colors"
-                              >
-                                🗑️ Hapus
-                              </button>
-                            </div>
-                          ) : (
-                            <span className="text-[10px] font-bold text-slate-400 italic">
-                              Hanya Pantau
-                            </span>
-                          )}
-                        </td>
-                      </motion.tr>
-                    ))}
-                  </motion.tbody>
-                </table>
-              </div>
+                            {/* Aksi */}
+                            <td className="py-3.5 px-4 text-right whitespace-nowrap">
+                              <div className="inline-flex items-center gap-1.5">
+                                {firstAffiliateLink && (
+                                  <a
+                                    href={firstAffiliateLink}
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                    title="Buka tautan afiliasi"
+                                    className="w-8 h-8 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-sky-50 dark:hover:bg-sky-950/50 text-slate-600 dark:text-slate-300 hover:text-sky-600 dark:hover:text-sky-400 border border-transparent hover:border-sky-200 dark:hover:border-sky-800 inline-flex items-center justify-center transition-colors"
+                                  >
+                                    <ExternalLink className="w-3.5 h-3.5" />
+                                  </a>
+                                )}
 
-              {/* KONTROL PAGINASI */}
-              <div className="mt-6 flex flex-col sm:flex-row items-center justify-between gap-4 pt-4 border-t border-slate-200 dark:border-slate-800">
-                <p className="text-xs font-semibold text-slate-500 dark:text-slate-400">
-                  Menampilkan{" "}
-                  <span className="font-bold text-slate-800 dark:text-slate-200">
-                    {startItem}–{endItem}
-                  </span>{" "}
-                  dari{" "}
-                  <span className="font-bold text-slate-800 dark:text-slate-200">
-                    {pagination.totalItems}
-                  </span>{" "}
-                  produk{" "}
-                  <span className="text-slate-400 dark:text-slate-500">
-                    (Halaman {pagination.page} / {pagination.totalPages})
-                  </span>
-                </p>
+                                <Link
+                                  href={`/admin/products/edit/${p.id}`}
+                                  title={authState.isViewer ? "Lihat detail produk" : "Edit produk"}
+                                  className="px-2.5 h-8 rounded-lg bg-white dark:bg-slate-800 hover:bg-teal-50 dark:hover:bg-teal-950/50 text-slate-700 dark:text-slate-200 hover:text-teal-700 dark:hover:text-teal-300 border border-slate-200 dark:border-slate-700 hover:border-teal-300 dark:hover:border-teal-700 text-xs font-bold inline-flex items-center gap-1 transition-colors"
+                                >
+                                  <Pencil className="w-3.5 h-3.5" />
+                                  <span>{authState.isViewer ? "Detail" : "Edit"}</span>
+                                </Link>
 
-                {pagination.totalPages > 1 && (
-                  <div className="flex flex-wrap items-center justify-center gap-1.5">
-                    <button
-                      type="button"
-                      disabled={pagination.page <= 1 || isFetching}
-                      onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
-                      className="px-3 py-1.5 rounded-lg text-xs font-bold border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-700 disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
-                    >
-                      ‹ Sebelumnya
-                    </button>
+                                {!authState.isViewer && (
+                                  <button
+                                    type="button"
+                                    onClick={() => handleDelete(p.id, p.namaProduk)}
+                                    title="Hapus produk"
+                                    className="w-8 h-8 rounded-lg bg-rose-50/80 dark:bg-rose-950/40 hover:bg-rose-500 text-rose-600 dark:text-rose-400 hover:text-white border border-rose-200/80 dark:border-rose-800/70 inline-flex items-center justify-center transition-colors cursor-pointer"
+                                  >
+                                    <Trash2 className="w-3.5 h-3.5" />
+                                  </button>
+                                )}
+                              </div>
+                            </td>
+                          </tr>
+                        );
+                      })}
+                    </tbody>
+                  </table>
+                </div>
 
-                    {pageNumbers.map((entry, idx) =>
-                      entry === "ellipsis" ? (
-                        <span
-                          key={`ellipsis-${idx}`}
-                          className="px-2 py-1.5 text-xs font-bold text-slate-400 dark:text-slate-500 select-none"
-                        >
-                          ...
-                        </span>
-                      ) : (
-                        <button
-                          key={entry}
-                          type="button"
-                          disabled={isFetching}
-                          onClick={() => setCurrentPage(entry)}
-                          aria-current={entry === pagination.page ? "page" : undefined}
-                          className={`min-w-[34px] px-2.5 py-1.5 rounded-lg text-xs font-bold border transition-colors ${
-                            entry === pagination.page
-                              ? "bg-slate-900 dark:bg-blue-600 text-white border-slate-900 dark:border-blue-600 shadow-sm"
-                              : "bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-300 border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-700"
-                          } disabled:cursor-not-allowed`}
-                        >
-                          {entry}
-                        </button>
-                      )
-                    )}
-
-                    <button
-                      type="button"
-                      disabled={pagination.page >= pagination.totalPages || isFetching}
-                      onClick={() =>
-                        setCurrentPage((p) => Math.min(pagination.totalPages, p + 1))
-                      }
-                      className="px-3 py-1.5 rounded-lg text-xs font-bold border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-700 disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
-                    >
-                      Berikutnya ›
-                    </button>
-                  </div>
-                )}
-              </div>
-            </>
-          )}
+                {/* Pagination Bar */}
+                <PaginationBar
+                  pagination={pagination}
+                  itemLabel="produk"
+                  isFetching={isFetchingPage}
+                  onPageChange={(nextPage) => setCurrentPage(nextPage)}
+                />
+              </>
+            )}
+          </div>
         </motion.div>
       </div>
 
-      {/* MODAL DETAIL BAHAN BELUM DI KAMUS / SINKRONISASI PRODUK */}
-      {inspectProduct && (
-        <div
-          className="fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-sm flex items-center justify-center p-4"
-          onClick={() => setInspectProduct(null)}
-        >
-          <div
-            className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-2xl shadow-2xl w-full max-w-xl max-h-[85vh] flex flex-col overflow-hidden"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <div className="p-5 border-b border-slate-200 dark:border-slate-800 flex items-start justify-between gap-4">
-              <div>
-                <p className="text-[11px] font-bold uppercase tracking-widest text-amber-600 dark:text-amber-400">
-                  Rincian Relasi Kamus Bahan
-                </p>
-                <h3 className="text-lg font-black text-slate-900 dark:text-slate-100 mt-0.5">
-                  {inspectProduct.namaProduk}
-                </h3>
-                <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
-                  Terhubung di DB: <b>{inspectProduct.linkedIngredientCount ?? 0}</b> · Cocok kamus
-                  terbaru: <b>{inspectProduct.resolvedMatchedCount ?? 0}</b> · Belum di kamus:{" "}
-                  <b>{inspectProduct.unknownIngredientCount ?? 0}</b>
-                  {(inspectProduct.duplicateTokenCount ?? 0) > 0 && (
-                    <> · Duplikat di teks label: <b>{inspectProduct.duplicateTokenCount}</b></>
-                  )}
-                </p>
-              </div>
-              <button
-                type="button"
-                onClick={() => setInspectProduct(null)}
-                className="w-8 h-8 rounded-lg flex items-center justify-center text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 font-bold"
-              >
-                ✕
-              </button>
-            </div>
-
-            <div className="p-5 overflow-y-auto space-y-5 custom-scrollbar">
-              {inspectProduct.needsResync && (
-                <div className="p-3.5 rounded-xl bg-blue-50 dark:bg-blue-950/40 border border-blue-200 dark:border-blue-800 text-xs text-blue-800 dark:text-blue-200">
-                  <p className="font-bold">Relasi ProductIngredient perlu disinkronkan</p>
-                  <p className="mt-0.5 opacity-90">
-                    Jumlah relasi tersimpan di DB ({inspectProduct.linkedIngredientCount ?? 0}) berbeda
-                    dari hasil pencocokan kamus terbaru ({inspectProduct.resolvedMatchedCount ?? 0}).
-                    Klik tombol sinkronkan di bawah untuk memperbarui relasinya.
-                  </p>
-                </div>
-              )}
-
-              {/* Daftar bahan asing valid */}
-              {(() => {
-                const validUnknowns = (inspectProduct.unknownIngredients ?? []).filter(
-                  (u) => !u.isGenericNoise
-                );
-                const genericTokens = (inspectProduct.unknownIngredients ?? []).filter(
-                  (u) => u.isGenericNoise
-                );
-
-                return (
-                  <>
-                    <div>
-                      <h4 className="text-xs font-black uppercase tracking-wider text-slate-600 dark:text-slate-300 mb-2.5">
-                        Bahan Belum Ada di Kamus ({validUnknowns.length})
-                      </h4>
-                      {validUnknowns.length === 0 ? (
-                        <p className="text-xs text-emerald-700 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800 rounded-xl p-3 font-medium">
-                          Seluruh bahan INCI valid pada produk ini sudah ada di Kamus Bahan.
-                        </p>
-                      ) : (
-                        <ul className="space-y-2">
-                          {validUnknowns.map((item) => (
-                            <li
-                              key={item.name}
-                              className="flex items-center justify-between gap-3 p-3 rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700"
-                            >
-                              <span className="font-mono text-xs font-bold text-slate-800 dark:text-slate-100 break-all">
-                                {item.name}
-                              </span>
-                              {item.inReviewQueue ? (
-                                <Link
-                                  href={`/admin/reportbahan?search=${encodeURIComponent(item.name)}`}
-                                  className="shrink-0 inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[10px] font-bold bg-emerald-100 dark:bg-emerald-950/70 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800 hover:bg-emerald-200 dark:hover:bg-emerald-900/60 transition-colors"
-                                >
-                                  ✅ Di Pusat Tinjauan ↗
-                                </Link>
-                              ) : (
-                                <span className="shrink-0 inline-flex items-center px-2.5 py-1 rounded-full text-[10px] font-bold bg-amber-100 dark:bg-amber-950/70 text-amber-800 dark:text-amber-300 border border-amber-200 dark:border-amber-800">
-                                  ⏳ Belum dilaporkan
-                                </span>
-                              )}
-                            </li>
-                          ))}
-                        </ul>
-                      )}
-                    </div>
-
-                    {genericTokens.length > 0 && (
-                      <div>
-                        <h4 className="text-xs font-black uppercase tracking-wider text-orange-600 dark:text-orange-400 mb-2">
-                          Potongan Teks Generik — Tidak Dikirim ke Pusat Tinjauan (
-                          {genericTokens.length})
-                        </h4>
-                        <p className="text-[11px] text-slate-500 dark:text-slate-400 mb-2">
-                          Kata berikut disaring otomatis agar tidak mengotori antrean bahan asing.
-                          Rapikan penulisannya di halaman Edit Produk bila terpotong dari koma label.
-                        </p>
-                        <div className="flex flex-wrap gap-2">
-                          {genericTokens.map((g) => (
-                            <span
-                              key={g.name}
-                              className="font-mono text-xs font-bold px-2.5 py-1 rounded-lg bg-orange-50 dark:bg-orange-950/40 text-orange-700 dark:text-orange-300 border border-orange-200 dark:border-orange-800"
-                            >
-                              {g.name}
-                            </span>
-                          ))}
-                        </div>
-                      </div>
-                    )}
-                  </>
-                );
-              })()}
-            </div>
-
-            <div className="p-4 border-t border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/40 flex flex-wrap items-center justify-end gap-2">
-              <Link
-                href={`/admin/products/edit/${inspectProduct.id}`}
-                className="px-4 py-2 rounded-xl text-xs font-bold bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-600 hover:bg-slate-100 dark:hover:bg-slate-700 transition-colors"
-              >
-                ✍️ Edit Komposisi Produk
-              </Link>
-              {!authState.isViewer && (
-                <button
-                  type="button"
-                  disabled={syncingProductId === inspectProduct.id}
-                  onClick={() => handleSyncSingleProduct(inspectProduct)}
-                  className="px-4 py-2 rounded-xl text-xs font-bold bg-slate-900 dark:bg-blue-600 text-white hover:bg-black dark:hover:bg-blue-700 transition-colors disabled:opacity-50 flex items-center gap-2"
-                >
-                  {syncingProductId === inspectProduct.id ? (
-                    <>
-                      <span className="w-3 h-3 border-2 border-white border-t-transparent rounded-full animate-spin" />
-                      Menyinkronkan...
-                    </>
-                  ) : (
-                    <>🔄 Sinkronkan &amp; Kirim ke Pusat Tinjauan</>
-                  )}
-                </button>
-              )}
-            </div>
-          </div>
-        </div>
-      )}
+      {/* Inspect Relasi Bahan Modal */}
+      <ProductInspectModal
+        product={inspectProduct}
+        isViewer={authState.isViewer}
+        isSyncingSingle={
+          inspectProduct !== null && isSyncingSingleId === inspectProduct.id
+        }
+        onClose={() => setInspectProduct(null)}
+        onSyncSingle={handleSyncSingleProduct}
+      />
     </div>
   );
 }

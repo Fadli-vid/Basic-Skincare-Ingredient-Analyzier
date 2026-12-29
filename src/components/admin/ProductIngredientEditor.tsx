@@ -2,6 +2,16 @@
 "use client";
 
 import { useState, useEffect, useRef } from "react";
+import {
+  Sparkles,
+  AlertTriangle,
+  Star,
+  Target,
+  Check,
+  Plus,
+  ChevronUp,
+  ChevronDown,
+} from "lucide-react";
 import type {
   FocusCategory,
   MatchedIngredientItem,
@@ -65,7 +75,7 @@ function getIngredientBadgeClass(type: string, isKeyActive: boolean): string {
 }
 
 function getTypeLabel(type: string, isKeyActive: boolean): string {
-  if (isKeyActive) return "⭐ HERO";
+  if (isKeyActive) return "HERO";
   return type;
 }
 
@@ -369,12 +379,14 @@ export default function ProductIngredientEditor({
 
               {activeResolved && (
                 <>
-                  <span className="px-2 py-0.5 rounded-md text-[10px] font-black bg-emerald-100 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800">
-                    ✓ {activeResolved.matched.length} Terhubung ke Kamus
+                  <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-black bg-emerald-100 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800">
+                    <Check className="w-3 h-3" />
+                    {activeResolved.matched.length} Terhubung ke Kamus
                   </span>
                   {activeResolved.unknown.length > 0 && (
-                    <span className="px-2 py-0.5 rounded-md text-[10px] font-black bg-amber-100 dark:bg-amber-950/60 text-amber-800 dark:text-amber-300 border border-amber-200 dark:border-amber-800">
-                      ⚠️ {activeResolved.unknown.length} Belum di Kamus
+                    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-black bg-amber-100 dark:bg-amber-950/60 text-amber-800 dark:text-amber-300 border border-amber-200 dark:border-amber-800">
+                      <AlertTriangle className="w-3 h-3" />
+                      {activeResolved.unknown.length} Belum di Kamus
                     </span>
                   )}
                 </>
@@ -392,10 +404,11 @@ export default function ProductIngredientEditor({
               <button
                 type="button"
                 onClick={handleStandardizeToInci}
-                className="text-[11px] font-bold px-3 py-1 rounded-lg bg-indigo-50 dark:bg-indigo-950/50 text-indigo-700 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-800 hover:bg-indigo-100 dark:hover:bg-indigo-900/50 transition-colors"
+                className="text-[11px] font-bold px-3 py-1 rounded-lg bg-indigo-50 dark:bg-indigo-950/50 text-indigo-700 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-800 hover:bg-indigo-100 dark:hover:bg-indigo-900/50 transition-colors inline-flex items-center gap-1.5 cursor-pointer"
                 title="Mengganti alias/typo yang terdeteksi menjadi nama INCI resmi dari kamus"
               >
-                ✨ Standarisasi ke Nama INCI
+                <Sparkles className="w-3 h-3" />
+                Standarisasi ke Nama INCI
               </button>
             )}
           </div>
@@ -404,7 +417,7 @@ export default function ProductIngredientEditor({
           {activeResolved && activeResolved.unknown.length > 0 && (
             <div className="p-3 rounded-xl bg-amber-50/80 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800/70 space-y-2">
               <p className="text-[11px] font-bold text-amber-800 dark:text-amber-300 flex items-center gap-1.5">
-                <span>⚠️</span>
+                <AlertTriangle className="w-3.5 h-3.5 shrink-0" />
                 Bahan berikut belum ada di Kamus Bahan dan akan otomatis masuk ke{" "}
                 <span className="underline">Pusat Tinjauan (Bahan Asing)</span> saat produk
                 disimpan:
@@ -439,7 +452,9 @@ export default function ProductIngredientEditor({
                       m.isKeyActive
                     )}`}
                   >
-                    {m.isKeyActive && <span>⭐</span>}
+                    {m.isKeyActive && (
+                      <Star className="w-3 h-3 fill-emerald-500 text-emerald-600 dark:text-emerald-400 shrink-0" />
+                    )}
                     <span>{m.inciName}</span>
                     {m.matchType !== "EXACT" && (
                       <span className="text-[9px] font-black uppercase opacity-75 ml-0.5">
@@ -454,11 +469,19 @@ export default function ProductIngredientEditor({
                 <button
                   type="button"
                   onClick={() => setShowAllMatched((prev) => !prev)}
-                  className="text-[11px] font-bold text-blue-600 dark:text-blue-400 hover:underline"
+                  className="text-[11px] font-bold text-teal-600 dark:text-teal-400 hover:underline inline-flex items-center gap-1 cursor-pointer"
                 >
-                  {showAllMatched
-                    ? "Tampilkan lebih ringkas ▲"
-                    : `Lihat semua ${activeResolved.matched.length} bahan terhubung ▼`}
+                  {showAllMatched ? (
+                    <>
+                      Tampilkan lebih ringkas
+                      <ChevronUp className="w-3.5 h-3.5" />
+                    </>
+                  ) : (
+                    <>
+                      Lihat semua {activeResolved.matched.length} bahan terhubung
+                      <ChevronDown className="w-3.5 h-3.5" />
+                    </>
+                  )}
                 </button>
               )}
             </div>
@@ -472,7 +495,8 @@ export default function ProductIngredientEditor({
               <div className="pt-3 border-t border-slate-200 dark:border-slate-700 space-y-2">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <span className="text-[11px] font-black uppercase tracking-wider text-indigo-700 dark:text-indigo-300 flex items-center gap-1.5">
-                    <span>🎯</span> Saran Fokus Perawatan dari Komposisi
+                    <Target className="w-3.5 h-3.5 shrink-0" />
+                    Saran Fokus Perawatan dari Komposisi
                   </span>
                   {onApplySuggestedFocuses && (
                     <button
@@ -482,9 +506,10 @@ export default function ProductIngredientEditor({
                           activeResolved.suggestedFocuses.slice(0, 3).map((s) => s.focus)
                         )
                       }
-                      className="text-[11px] font-bold px-3 py-1 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white shadow-sm transition-colors active:scale-95"
+                      className="text-[11px] font-bold px-3 py-1 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white shadow-sm transition-colors active:scale-95 inline-flex items-center gap-1.5 cursor-pointer"
                     >
-                      ✨ Terapkan Saran Fokus
+                      <Sparkles className="w-3 h-3" />
+                      Terapkan Saran Fokus
                     </button>
                   )}
                 </div>
@@ -503,7 +528,11 @@ export default function ProductIngredientEditor({
                             : "bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-300 border-indigo-200 dark:border-indigo-800 hover:bg-indigo-50 dark:hover:bg-indigo-950/50"
                         }`}
                       >
-                        <span>{isChecked ? "✓" : "+"}</span>
+                        {isChecked ? (
+                          <Check className="w-3 h-3 shrink-0" />
+                        ) : (
+                          <Plus className="w-3 h-3 shrink-0" />
+                        )}
                         <span>{sf.focus}</span>
                         <span className="text-[9px] opacity-75">
                           ({sf.supportingIngredients.length} bahan)

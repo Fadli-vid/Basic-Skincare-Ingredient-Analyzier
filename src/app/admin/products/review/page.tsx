@@ -1,326 +1,598 @@
 // src/app/admin/products/review/page.tsx
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useMemo, useSyncExternalStore } from "react";
 import { useRouter } from "next/navigation";
-import Link from "next/link";
 import { motion, AnimatePresence } from "framer-motion";
-import { AccessDeniedModal } from "@/components/admin/AccessDeniedModal";
+import {
+  Search,
+  X,
+  Star,
+  MessageSquare,
+  Trash2,
+  User as UserIcon,
+  Calendar,
+} from "lucide-react";
 import AdminHeader from "@/components/admin/AdminHeader";
+import AppIcon from "@/components/ui/AppIcon";
+import {
+  type AdminProfile,
+  getPrimaryProductImage,
+  getProductTypeMeta,
+} from "@/components/admin/products/types";
 
-interface Review {
+interface ReviewProduct {
   id: string;
+  namaProduk: string;
+  tipeProduk: string;
+  gambarUrl: string | null;
+}
+
+interface ReviewItem {
+  id: string;
+  productId: string;
   rating: number;
-  komentar: string;
+  comment: string | null;
   createdAt: string;
+  product: ReviewProduct;
   user: {
+    id: string;
     name: string | null;
     email: string | null;
-  };
-  product: {
-    namaProduk: string;
-    gambarUrl: string; 
+    image: string | null;
   };
 }
 
-export default function AdminReviewsDashboard() {
-  const router = useRouter();
-  const [reviews, setReviews] = useState<Review[]>([]);
-  const [isLoading, setIsLoading] = useState(true);
-  
-  // STATE KEAMANAN & HAK AKSES
-  const [isViewer, setIsViewer] = useState(false);
-  const [isSuperAdmin, setIsSuperAdmin] = useState(false);
-  const [isAuthorized, setIsAuthorized] = useState(false); // <-- GEMBOK LAYAR (Solusi Celah Keamanan)
-  const [accessDeniedMessage, setAccessDeniedMessage] = useState("");
-  const [adminName, setAdminName] = useState("");
-  const [adminRole, setAdminRole] = useState("");
+interface GroupedProductReviews {
+  product: ReviewProduct;
+  reviews: ReviewItem[];
+  avgRating: number;
+}
 
-  // STATE MODAL
-  const [activeProduct, setActiveProduct] = useState<string | null>(null);
+const emptySubscribe = () => () => {};
+
+export default function AdminReviewsPage() {
+  const router = useRouter();
+  const isHydrated = useSyncExternalStore(
+    emptySubscribe,
+    () => true,
+    () => false
+  );
+
+  const authState = useMemo(() => {
+    if (!isHydrated) {
+      return {
+        status: "loading" as const,
+        adminName: "",
+        adminRole: "",
+        isViewer: false,
+        hasBannerPermission: false,
+      };
+    }
+
+    const profileString = sessionStorage.getItem("adminProfile");
+    if (!profileString) {
+      return {
+        status: "unauthenticated" as const,
+        adminName: "",
+        adminRole: "",
+        isViewer: false,
+        hasBannerPermission: false,
+      };
+    }
+
+    try {
+      const profile = JSON.parse(profileString) as AdminProfile;
+      const role = profile.role || "STAFF";
+      const isSuperAdmin = role === "SUPERADMIN";
+      const isViewer = role === "VIEWER";
+      const permissions = Array.isArray(profile.permissions)
+        ? profile.permissions.filter((p): p is string => typeof p === "string")
+        : [];
+      const hasReviewPerm =
+        isSuperAdmin || isViewer || permissions.includes("MANAGE_ULASAN");
+      const hasBannerPerm = isSuperAdmin || permissions.includes("MANAGE_BENNER");
+
+      if (!hasReviewPerm) {
+        return {
+          status: "denied" as const,
+          adminName: profile.username || "Admin",
+          adminRole: role,
+          isViewer,
+          hasBannerPermission: hasBannerPerm,
+        };
+      }
+
+      return {
+        status: "authorized" as const,
+        adminName: profile.username || "Admin",
+        adminRole: role,
+        isViewer,
+        hasBannerPermission: hasBannerPerm,
+      };
+    } catch {
+      return {
+        status: "corrupt" as const,
+        adminName: "",
+        adminRole: "",
+        isViewer: false,
+        hasBannerPermission: false,
+      };
+    }
+  }, [isHydrated]);
 
   useEffect(() => {
-    const profileString = sessionStorage.getItem("adminProfile");
-    
-    if (!profileString) {
-      router.push("/admin/login");
-      return;
-    }
-
-    try {
-      const profile = JSON.parse(profileString);
-      setAdminName(profile.username || "Admin");
-      setAdminRole(profile.role || "STAFF");
-      const superAdminCheck = profile.role === "SUPERADMIN";
-      const isViewOnly = profile.role === "VIEWER";
-      const hasPermission = profile.permissions && profile.permissions.includes("MANAGE_ULASAN");
-
-      if (!superAdminCheck && !isViewOnly && !hasPermission) {
-        setAccessDeniedMessage("Anda tidak berwenang memoderasi ulasan.");
-        return; // Hentikan proses
-      }
-
-      // JIKA LOLOS PENGECEKAN: Buka gembok layar dan tarik data
-      setIsSuperAdmin(superAdminCheck);
-      setIsViewer(isViewOnly);
-      setIsAuthorized(true); 
-      fetchReviews();
-
-    } catch (error) {
+    if (authState.status === "corrupt") {
       sessionStorage.clear();
       router.push("/admin/login");
+    } else if (authState.status === "unauthenticated") {
+      router.push("/admin/login");
+    } else if (authState.status === "denied") {
+      alert("Akses Ditolak: Anda tidak memiliki izin untuk mengelola Moderasi Ulasan.");
+      router.push("/admin/dashboard");
     }
-  }, [router]);
+  }, [authState.status, router]);
 
-  const fetchReviews = async () => {
-    try {
-      const res = await fetch("/api/admin/reviews");
-      if (res.ok) {
-        const data = await res.json();
-        setReviews(data);
+  const [reviews, setReviews] = useState<ReviewItem[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
+  const [searchQuery, setSearchQuery] = useState("");
+  const [selectedProductId, setSelectedProductId] = useState<string | null>(null);
+  const [deletingId, setDeletingId] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (authState.status !== "authorized") return;
+
+    const controller = new AbortController();
+    (async () => {
+      try {
+        const res = await fetch("/api/admin/reviews", {
+          cache: "no-store",
+          signal: controller.signal,
+        });
+        if (res.ok) {
+          const data = await res.json();
+          setReviews(Array.isArray(data) ? data : []);
+        }
+      } catch (error: unknown) {
+        if (error instanceof DOMException && error.name === "AbortError") return;
+        console.error("Gagal menarik data ulasan:", error);
+      } finally {
+        if (!controller.signal.aborted) {
+          setIsLoading(false);
+        }
       }
-    } catch (error) {
-      console.error("Gagal mengambil data ulasan:", error);
-    } finally {
-      setIsLoading(false);
-    }
-  };
+    })();
+
+    return () => controller.abort();
+  }, [authState.status]);
 
   const handleLogout = () => {
-    sessionStorage.removeItem("isAdminAuth");
-    sessionStorage.removeItem("adminProfile");
+    sessionStorage.clear();
     router.push("/admin/login");
   };
 
-  const handleDelete = async (id: string, userName: string) => {
-    if (isViewer) return; 
+  const handleDeleteReview = async (id: string, userName: string, productName: string) => {
+    if (authState.isViewer) {
+      alert("Akses Ditolak: Akun Viewer hanya diizinkan memantau data.");
+      return;
+    }
 
-    if (!window.confirm(`Peringatan: Yakin ingin menghapus ulasan dari "${userName}" secara permanen? Tindakan ini tidak bisa dibatalkan.`)) return;
+    if (
+      !window.confirm(
+        `Hapus permanen ulasan dari "${userName}" pada produk "${productName}"?`
+      )
+    ) {
+      return;
+    }
 
+    setDeletingId(id);
     try {
-      const res = await fetch(`/api/admin/reviews?id=${id}`, { method: "DELETE" });
+      const res = await fetch(`/api/admin/reviews?id=${encodeURIComponent(id)}`, {
+        method: "DELETE",
+      });
+
       if (res.ok) {
-        setReviews((prev) => prev.filter((review) => review.id !== id));
+        const profileStr = sessionStorage.getItem("adminProfile");
+        if (profileStr) {
+          try {
+            const profile = JSON.parse(profileStr);
+            fetch("/api/admin/log", {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({
+                adminName: profile.username || "Admin",
+                adminEmail: profile.username || "Admin",
+                adminRole: profile.role || "ADMIN",
+                action: "DELETE",
+                entity: "REVIEW",
+                details: `Menghapus ulasan dari ${userName} pada produk ${productName}`,
+              }),
+            }).catch(() => {});
+          } catch {
+            // ignore
+          }
+        }
+
+        setReviews((prev) => prev.filter((r) => r.id !== id));
       } else {
-        alert("Gagal menghapus ulasan.");
+        const err = await res.json().catch(() => ({}));
+        alert(err.message || "Gagal menghapus ulasan.");
       }
-    } catch (error) {
-      alert("Terjadi kesalahan pada sistem server.");
+    } catch {
+      alert("Terjadi kesalahan jaringan.");
+    } finally {
+      setDeletingId(null);
     }
   };
 
-  const formatDate = (dateString: string) => {
-    const date = new Date(dateString);
-    return new Intl.DateTimeFormat('id-ID', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }).format(date);
-  };
-
-  const containerVariants = {
-    hidden: { opacity: 0 },
-    visible: { opacity: 1, transition: { staggerChildren: 0.1 } },
-  };
-
-  const itemVariants = {
-    hidden: { opacity: 0, x: -20 },
-    visible: { opacity: 1, x: 0 },
-  };
-
-  const groupedReviews = reviews.reduce((acc, review) => {
-    const prodName = review.product.namaProduk;
-    if (!acc[prodName]) acc[prodName] = [];
-    acc[prodName].push(review);
-    return acc;
-  }, {} as Record<string, Review[]>);
-
-  const activeReviews = activeProduct ? groupedReviews[activeProduct] || [] : [];
-
-  useEffect(() => {
-    if (activeProduct && activeReviews.length === 0) {
-      setActiveProduct(null);
+  const groupedProducts = useMemo<GroupedProductReviews[]>(() => {
+    const map = new Map<string, { product: ReviewProduct; reviews: ReviewItem[] }>();
+    for (const r of reviews) {
+      const existing = map.get(r.productId);
+      if (existing) {
+        existing.reviews.push(r);
+      } else {
+        map.set(r.productId, { product: r.product, reviews: [r] });
+      }
     }
-  }, [activeReviews.length, activeProduct]);
+    return Array.from(map.values())
+      .map((entry) => {
+        const total = entry.reviews.reduce((sum, item) => sum + item.rating, 0);
+        return {
+          ...entry,
+          avgRating: entry.reviews.length > 0 ? total / entry.reviews.length : 0,
+        };
+      })
+      .sort((a, b) => b.reviews.length - a.reviews.length);
+  }, [reviews]);
 
-
-  // ========================================================
-  // LAYAR KOSONG: Tampil sebelum izin dipastikan (Mencegah UI Flash)
-  // ========================================================
-  if (accessDeniedMessage) {
-    return (
-      <div className="min-h-screen bg-slate-50 dark:bg-slate-950 flex items-center justify-center">
-        <AccessDeniedModal isOpen={true} message={accessDeniedMessage} onClose={() => router.push("/admin/dashboard")} />
-      </div>
+  const filteredProducts = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
+    if (!q) return groupedProducts;
+    return groupedProducts.filter(
+      (group) =>
+        group.product.namaProduk.toLowerCase().includes(q) ||
+        group.product.tipeProduk.toLowerCase().includes(q) ||
+        group.reviews.some(
+          (r) =>
+            (r.user.name || "").toLowerCase().includes(q) ||
+            (r.comment || "").toLowerCase().includes(q)
+        )
     );
-  }
+  }, [groupedProducts, searchQuery]);
 
-  if (!isAuthorized) {
-    return (
-      <div className="min-h-screen bg-slate-50 dark:bg-slate-950 flex items-center justify-center">
-        <div className="w-10 h-10 border-4 border-slate-200 dark:border-slate-700 border-t-amber-500 rounded-full animate-spin"></div>
-      </div>
-    );
-  }
+  const activeGroup = useMemo(
+    () => groupedProducts.find((g) => g.product.id === selectedProductId) || null,
+    [groupedProducts, selectedProductId]
+  );
 
-  // ========================================================
-  // RENDER UTAMA JIKA IZIN DITERIMA
-  // ========================================================
+  if (authState.status !== "authorized") return null;
+
   return (
-    <div className="min-h-screen bg-slate-50 dark:bg-slate-950 p-4 md:p-8 lg:p-12 relative overflow-hidden">
-
-      <div className="max-w-7xl mx-auto space-y-8 relative z-10">
-        
-        {/* HEADER & NAVIGASI TERPUSAT */}
+    <div className="min-h-screen gradient-mesh-bg text-slate-900 dark:text-slate-100 p-3 sm:p-5 md:p-8 font-sans transition-colors">
+      <div className="max-w-7xl mx-auto space-y-4 sm:space-y-5">
+        {/* UNIFIED ADMIN HEADER + NAV */}
         <AdminHeader
-          adminName={adminName}
-          adminRole={adminRole}
+          adminName={authState.adminName}
+          adminRole={authState.adminRole}
           onLogout={handleLogout}
-          title="Moderasi Ulasan"
-          subtitle="Pantau diskusi komunitas dan kelola ulasan produk."
+          hasBannerPermission={authState.hasBannerPermission}
           navBadges={{ reviewsTotal: reviews.length }}
         />
 
-        {/* AREA KONTEN UTAMA DENGAN TABEL */}
-        <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.3, delay: 0.2 }} className="bg-white dark:bg-slate-900 min-h-[500px] p-6 md:p-8 rounded-2xl shadow-sm border border-slate-200 dark:border-slate-700">
-          <div className="mb-8">
-            <h2 className="text-xl font-black text-slate-900 dark:text-slate-100 tracking-tight">Pusat Moderasi Ulasan</h2>
-            <p className="text-sm text-slate-500 dark:text-slate-400 mt-1 font-medium">Pantau diskusi komunitas dan hapus komentar yang mengandung kata kasar atau spam.</p>
-          </div>
+        {/* MAIN MODERATION CARD */}
+        <motion.div
+          initial={{ opacity: 0, y: 10 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.25 }}
+          className="bg-white/95 dark:bg-slate-900/95 backdrop-blur-md rounded-2xl sm:rounded-3xl border border-slate-200/80 dark:border-slate-800 shadow-sm overflow-hidden"
+        >
+          <div className="h-1 w-full bg-gradient-to-r from-amber-400 via-teal-400 to-indigo-500" />
 
-          {isLoading ? (
-            <div className="flex flex-col items-center justify-center py-20 opacity-50">
-              <div className="w-10 h-10 border-4 border-slate-200 dark:border-slate-700 border-t-amber-500 rounded-full animate-spin mb-4"></div>
+          <div className="p-4 sm:p-6 space-y-5">
+            {/* Header + Search Row */}
+            <div className="flex flex-col md:flex-row md:items-center justify-between gap-3.5 pb-4 border-b border-slate-100 dark:border-slate-800">
+              <div className="flex items-center gap-3 min-w-0">
+                <div className="w-10 h-10 rounded-xl bg-amber-50 dark:bg-amber-950/50 border border-amber-200/70 dark:border-amber-800/70 flex items-center justify-center shrink-0">
+                  <AppIcon name="star" size={20} />
+                </div>
+                <div className="min-w-0">
+                  <div className="flex items-center gap-2 flex-wrap">
+                    <h2 className="text-base sm:text-lg font-extrabold text-slate-900 dark:text-white tracking-tight">
+                      Moderasi Ulasan Produk
+                    </h2>
+                    <span className="px-2 py-0.5 rounded-full text-[11px] font-bold bg-amber-50 dark:bg-amber-950/50 text-amber-700 dark:text-amber-300 border border-amber-200/70 dark:border-amber-800/70 tabular-nums">
+                      {reviews.length} ulasan · {groupedProducts.length} produk
+                    </span>
+                  </div>
+                  <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+                    Pantau rating komunitas dan hapus komentar yang melanggar pedoman.
+                  </p>
+                </div>
+              </div>
+
+              {/* Search Input */}
+              <div className="relative w-full md:w-80 shrink-0">
+                <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                <input
+                  type="text"
+                  placeholder="Cari produk, pengulas, atau isi ulasan..."
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  className="w-full pl-10 pr-9 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50/70 dark:bg-slate-800/60 focus:bg-white dark:focus:bg-slate-900 text-slate-900 dark:text-slate-100 placeholder-slate-400 text-xs sm:text-sm font-medium outline-none focus:ring-2 focus:ring-teal-500/40 focus:border-teal-500 transition-all"
+                />
+                {searchQuery && (
+                  <button
+                    type="button"
+                    onClick={() => setSearchQuery("")}
+                    aria-label="Hapus pencarian"
+                    className="absolute right-2.5 top-1/2 -translate-y-1/2 w-5 h-5 rounded-full bg-slate-200 dark:bg-slate-700 text-slate-600 dark:text-slate-300 flex items-center justify-center cursor-pointer"
+                  >
+                    <X className="w-3 h-3" />
+                  </button>
+                )}
+              </div>
             </div>
-          ) : reviews.length === 0 ? (
-            <div className="text-center py-24 bg-slate-50 dark:bg-slate-800/30 rounded-2xl border border-dashed border-slate-200 dark:border-slate-700">
-              <span className="text-4xl block mb-4 opacity-50">📭</span>
-              <p className="text-slate-700 dark:text-slate-300 font-bold text-lg mb-1">Belum Ada Ulasan</p>
-              <p className="text-sm text-slate-500 dark:text-slate-400 font-medium">Katalog ulasan saat ini masih bersih.</p>
-            </div>
-          ) : (
-            <div className="overflow-x-auto rounded-2xl border border-slate-200 dark:border-slate-700 shadow-sm">
-              <table className="w-full text-left text-sm text-slate-700 dark:text-slate-300">
-                <thead className="bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400 font-bold border-b border-slate-200 dark:border-slate-700">
-                  <tr>
-                    <th className="p-4 whitespace-nowrap">Detail Produk</th>
-                    <th className="p-4 whitespace-nowrap">Statistik Ulasan</th>
-                    <th className="p-4 text-right whitespace-nowrap">Tindakan Admin</th>
-                  </tr>
-                </thead>
-                <motion.tbody variants={containerVariants} initial="hidden" animate="visible" className="divide-y divide-slate-100 dark:divide-slate-800">
-                  {Object.entries(groupedReviews).map(([prodName, prodReviews]) => {
-                    const avgRating = (prodReviews.reduce((acc, r) => acc + r.rating, 0) / prodReviews.length).toFixed(1);
-                    const imageUrl = prodReviews[0]?.product?.gambarUrl; 
 
-                    return (
-                      <motion.tr variants={itemVariants} key={prodName} className="hover:bg-blue-50/30 dark:hover:bg-slate-800/50 transition-colors group">
-                        <td className="p-4">
-                          <div className="flex items-center gap-4">
-                            <div className="w-12 h-12 rounded-lg bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 overflow-hidden flex shrink-0 items-center justify-center p-1">
-                              {imageUrl ? (
-                                <img src={imageUrl} alt={prodName} className="max-w-full max-h-full object-contain" />
-                              ) : (
-                                <span className="text-xl">📦</span>
-                              )}
-                            </div>
-                            <p className="font-black text-slate-800 dark:text-slate-200">{prodName}</p>
-                          </div>
-                        </td>
+            {/* Content */}
+            {isLoading ? (
+              <div className="py-16 text-center space-y-2.5">
+                <div className="w-8 h-8 border-2 border-teal-500 border-t-transparent rounded-full animate-spin mx-auto" />
+                <p className="text-xs font-semibold text-slate-400 dark:text-slate-500">
+                  Memuat daftar ulasan...
+                </p>
+              </div>
+            ) : filteredProducts.length === 0 ? (
+              <div className="py-16 text-center bg-slate-50/70 dark:bg-slate-800/30 rounded-2xl border border-dashed border-slate-200 dark:border-slate-700 space-y-2 px-4">
+                <div className="w-12 h-12 rounded-2xl bg-white dark:bg-slate-800 border border-slate-200/80 dark:border-slate-700 flex items-center justify-center mx-auto shadow-2xs">
+                  <AppIcon name="star" size={24} />
+                </div>
+                <p className="text-sm font-bold text-slate-700 dark:text-slate-200">
+                  {searchQuery.trim()
+                    ? "Tidak ada ulasan yang cocok dengan pencarian"
+                    : "Belum ada ulasan produk dari pengguna"}
+                </p>
+                <p className="text-xs text-slate-500 dark:text-slate-400">
+                  Ulasan yang dikirim pengguna pada produk rekomendasi akan tampil di sini.
+                </p>
+              </div>
+            ) : (
+              <div className="overflow-x-auto rounded-2xl border border-slate-200/80 dark:border-slate-800">
+                <table className="w-full text-left border-collapse min-w-[680px]">
+                  <thead>
+                    <tr className="bg-slate-50/90 dark:bg-slate-800/60 border-b border-slate-200/80 dark:border-slate-800 text-[11px] font-extrabold text-slate-500 dark:text-slate-400 uppercase tracking-wider">
+                      <th className="py-3 px-4">Produk</th>
+                      <th className="py-3 px-3">Kategori</th>
+                      <th className="py-3 px-3">Rating Rata-rata</th>
+                      <th className="py-3 px-3">Total Ulasan</th>
+                      <th className="py-3 px-4 text-right">Aksi</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-slate-100 dark:divide-slate-800/80 text-sm">
+                    {filteredProducts.map((item) => {
+                      const thumb = getPrimaryProductImage(item.product.gambarUrl);
+                      const typeMeta = getProductTypeMeta(item.product.tipeProduk);
 
-                        <td className="p-4">
-                          <div className="flex items-center gap-3">
-                            <div className="flex items-center gap-1 bg-amber-50 px-2 py-1 rounded border border-amber-100">
-                              <span className="text-amber-500 text-[10px]">★</span>
-                              <span className="font-black text-amber-800 text-xs">{avgRating}</span>
+                      return (
+                        <tr
+                          key={item.product.id}
+                          className="hover:bg-slate-50/70 dark:hover:bg-slate-800/40 transition-colors"
+                        >
+                          <td className="py-3.5 px-4">
+                            <div className="flex items-center gap-3">
+                              <div className="w-11 h-11 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-200/80 dark:border-slate-700 overflow-hidden shrink-0 flex items-center justify-center">
+                                {thumb ? (
+                                  // eslint-disable-next-line @next/next/no-img-element
+                                  <img
+                                    src={thumb}
+                                    alt={item.product.namaProduk}
+                                    className="w-full h-full object-cover"
+                                  />
+                                ) : (
+                                  <AppIcon name={typeMeta.icon} size={20} />
+                                )}
+                              </div>
+                              <span className="font-bold text-slate-900 dark:text-slate-100 line-clamp-1">
+                                {item.product.namaProduk}
+                              </span>
                             </div>
-                            <span className="text-xs font-bold text-slate-500 dark:text-slate-400 bg-slate-100 dark:bg-slate-800 px-2 py-1 rounded-md border border-slate-200 dark:border-slate-700">
-                              {prodReviews.length} Ulasan
+                          </td>
+
+                          <td className="py-3.5 px-3 whitespace-nowrap">
+                            <span
+                              className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[11px] font-bold border ${typeMeta.badgeClass}`}
+                            >
+                              <AppIcon name={typeMeta.icon} size={13} />
+                              {typeMeta.shortLabel}
                             </span>
-                          </div>
-                        </td>
+                          </td>
 
-                        <td className="p-4 text-right">
-                          <button 
-                            onClick={() => setActiveProduct(prodName)} 
-                            className="bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-300 px-4 py-2 rounded-xl text-xs font-bold hover:bg-slate-50 dark:hover:bg-slate-700 border border-slate-200 dark:border-slate-600 shadow-sm transition-colors opacity-80 group-hover:opacity-100 inline-flex items-center gap-2"
-                          >
-                            <span>💬</span> Lihat & Moderasi
-                          </button>
-                        </td>
-                      </motion.tr>
-                    );
-                  })}
-                </motion.tbody>
-              </table>
-            </div>
-          )}
+                          <td className="py-3.5 px-3 whitespace-nowrap">
+                            <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-amber-50 dark:bg-amber-950/40 border border-amber-200/70 dark:border-amber-800/70">
+                              <Star className="w-3.5 h-3.5 text-amber-500 fill-amber-400" />
+                              <span className="text-xs font-extrabold text-amber-800 dark:text-amber-300 tabular-nums">
+                                {item.avgRating.toFixed(1)}
+                              </span>
+                              <span className="text-[10px] font-semibold text-amber-600/80 dark:text-amber-400/80">
+                                / 5.0
+                              </span>
+                            </div>
+                          </td>
+
+                          <td className="py-3.5 px-3 whitespace-nowrap">
+                            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 text-xs font-bold tabular-nums">
+                              <MessageSquare className="w-3.5 h-3.5 text-slate-400" />
+                              {item.reviews.length} ulasan
+                            </span>
+                          </td>
+
+                          <td className="py-3.5 px-4 text-right whitespace-nowrap">
+                            <button
+                              type="button"
+                              onClick={() => setSelectedProductId(item.product.id)}
+                              className="px-3.5 py-2 rounded-xl bg-slate-900 dark:bg-teal-600 hover:bg-black dark:hover:bg-teal-500 text-white text-xs font-bold transition-all active:scale-95 cursor-pointer inline-flex items-center gap-1.5 shadow-2xs"
+                            >
+                              <MessageSquare className="w-3.5 h-3.5" />
+                              Lihat &amp; Moderasi
+                            </button>
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </div>
         </motion.div>
       </div>
 
+      {/* MODERATION MODAL */}
       <AnimatePresence>
-        {activeProduct && (
-          <motion.div 
-            initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
-            className="fixed inset-0 z-[200] flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-md"
-            onClick={() => setActiveProduct(null)}
+        {activeGroup && (
+          <div
+            className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm"
+            onClick={() => setSelectedProductId(null)}
           >
-            <motion.div 
-              initial={{ scale: 0.95, y: 20 }} animate={{ scale: 1, y: 0 }} exit={{ scale: 0.95, y: 20 }}
-              className="bg-slate-50 dark:bg-slate-950 w-full max-w-3xl max-h-[90vh] rounded-[2.5rem] shadow-2xl flex flex-col overflow-hidden"
+            <motion.div
+              initial={{ opacity: 0, scale: 0.96, y: 8 }}
+              animate={{ opacity: 1, scale: 1, y: 0 }}
+              exit={{ opacity: 0, scale: 0.96, y: 8 }}
+              transition={{ duration: 0.18 }}
               onClick={(e) => e.stopPropagation()}
+              className="bg-white dark:bg-slate-900 rounded-3xl w-full max-w-2xl max-h-[85vh] flex flex-col overflow-hidden shadow-2xl border border-slate-200/80 dark:border-slate-800"
             >
-              <div className="p-6 bg-white dark:bg-slate-900 border-b border-slate-200 dark:border-slate-700 flex justify-between items-center sticky top-0 z-10 shadow-sm">
-                <button onClick={() => setActiveProduct(null)} className="w-10 h-10 flex items-center justify-center bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400 hover:bg-rose-50 dark:hover:bg-rose-950/50 hover:text-rose-600 rounded-full font-black transition-all">✕</button>
-                <div className="text-center flex-1 px-4">
-                  <h2 className="font-black text-slate-900 dark:text-slate-100 text-sm sm:text-base leading-tight truncate">{activeProduct}</h2>
-                  <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest mt-1">Total {activeReviews.length} Ulasan Komunitas</p>
+              <div className="h-1 w-full bg-gradient-to-r from-amber-400 via-teal-400 to-indigo-500 shrink-0" />
+
+              {/* Modal Header */}
+              <div className="px-5 sm:px-6 py-4 border-b border-slate-100 dark:border-slate-800 flex items-start justify-between gap-4 shrink-0">
+                <div className="min-w-0">
+                  <div className="flex items-center gap-2">
+                    <h3 className="text-base sm:text-lg font-extrabold text-slate-900 dark:text-white truncate">
+                      {activeGroup.product.namaProduk}
+                    </h3>
+                  </div>
+                  <div className="flex items-center gap-2.5 mt-1 text-xs text-slate-500 dark:text-slate-400">
+                    <span className="inline-flex items-center gap-1 font-bold text-amber-600 dark:text-amber-400">
+                      <Star className="w-3.5 h-3.5 fill-amber-400 text-amber-500" />
+                      {activeGroup.avgRating.toFixed(1)}
+                    </span>
+                    <span>·</span>
+                    <span>{activeGroup.reviews.length} ulasan aktif</span>
+                  </div>
                 </div>
-                <div className="w-10"></div>
+                <button
+                  type="button"
+                  onClick={() => setSelectedProductId(null)}
+                  aria-label="Tutup modal"
+                  className="w-8 h-8 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-500 flex items-center justify-center shrink-0 cursor-pointer"
+                >
+                  <X className="w-4 h-4" />
+                </button>
               </div>
 
-              <div className="overflow-y-auto flex-1 p-6 md:p-8 space-y-4 custom-scrollbar">
-                {activeReviews.map((review, i) => (
-                  <motion.div 
-                    initial={{ opacity: 0, x: -20 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: i * 0.05 }}
-                    key={review.id} 
-                    className="bg-white dark:bg-slate-900 p-5 rounded-2xl border border-slate-200 dark:border-slate-700 shadow-sm flex flex-col sm:flex-row justify-between gap-4 group hover:border-amber-200 dark:hover:border-amber-700 transition-colors"
-                  >
-                    <div className="flex-1">
-                      <div className="flex items-center gap-3 mb-3">
-                        <div className="w-10 h-10 rounded-full bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 flex items-center justify-center text-sm font-black text-slate-500 dark:text-slate-400">
-                          {review.user.name ? review.user.name.charAt(0).toUpperCase() : "U"}
-                        </div>
-                        <div>
-                          <p className="font-black text-slate-800 dark:text-slate-200 text-sm">{review.user.name || "Anonim"}</p>
-                          <p className="text-[10px] font-bold text-slate-400">{formatDate(review.createdAt)}</p>
-                        </div>
-                        <div className="ml-auto flex items-center gap-1 bg-amber-50 px-2 py-1 rounded border border-amber-100">
-                          <span className="text-amber-500 text-[10px]">★</span>
-                          <span className="font-black text-amber-800 text-[10px]">{review.rating}.0</span>
-                        </div>
-                      </div>
-                      <p className="text-sm font-medium text-slate-600 dark:text-slate-400 leading-relaxed italic">
-                        "{review.komentar}"
-                      </p>
-                    </div>
+              {/* Modal Body */}
+              <div className="p-5 sm:p-6 overflow-y-auto space-y-3">
+                {activeGroup.reviews.map((rev) => {
+                  const reviewerName = rev.user.name || rev.user.email || "Pengguna";
+                  const dateLabel = new Date(rev.createdAt).toLocaleDateString("id-ID", {
+                    day: "numeric",
+                    month: "short",
+                    year: "numeric",
+                  });
 
-                    <div className="flex items-end justify-end shrink-0 border-t sm:border-t-0 border-slate-100 dark:border-slate-700 pt-3 sm:pt-0 mt-2 sm:mt-0">
-                      {!isViewer ? (
-                        <button 
-                          onClick={() => handleDelete(review.id, review.user.name || "Pengguna")}
-                          className="w-full sm:w-auto bg-white dark:bg-slate-800 text-rose-600 dark:text-rose-400 px-4 py-2 rounded-xl text-xs font-bold hover:bg-rose-500 hover:text-white border border-rose-200 dark:border-rose-700 shadow-sm transition-all flex items-center justify-center gap-2 active:scale-95"
+                  return (
+                    <div
+                      key={rev.id}
+                      className="p-4 rounded-2xl bg-slate-50/80 dark:bg-slate-800/50 border border-slate-200/70 dark:border-slate-700/70 flex flex-col sm:flex-row sm:items-start justify-between gap-3"
+                    >
+                      <div className="space-y-2 min-w-0 flex-1">
+                        <div className="flex items-center gap-2.5">
+                          <div className="w-8 h-8 rounded-full bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 overflow-hidden flex items-center justify-center shrink-0">
+                            {rev.user.image ? (
+                              // eslint-disable-next-line @next/next/no-img-element
+                              <img
+                                src={rev.user.image}
+                                alt={reviewerName}
+                                className="w-full h-full object-cover"
+                              />
+                            ) : (
+                              <UserIcon className="w-4 h-4 text-slate-400" />
+                            )}
+                          </div>
+                          <div className="min-w-0">
+                            <p className="text-xs font-extrabold text-slate-900 dark:text-slate-100 truncate">
+                              {reviewerName}
+                            </p>
+                            <div className="flex items-center gap-2 text-[11px] text-slate-400 dark:text-slate-500">
+                              <span className="inline-flex items-center gap-0.5">
+                                {Array.from({ length: 5 }).map((_, i) => (
+                                  <Star
+                                    key={i}
+                                    className={`w-3 h-3 ${
+                                      i < rev.rating
+                                        ? "text-amber-500 fill-amber-400"
+                                        : "text-slate-300 dark:text-slate-600"
+                                    }`}
+                                  />
+                                ))}
+                              </span>
+                              <span>·</span>
+                              <span className="inline-flex items-center gap-1">
+                                <Calendar className="w-3 h-3" />
+                                {dateLabel}
+                              </span>
+                            </div>
+                          </div>
+                        </div>
+
+                        <p className="text-xs sm:text-sm text-slate-700 dark:text-slate-300 leading-relaxed whitespace-pre-wrap">
+                          {rev.comment?.trim() ? (
+                            rev.comment
+                          ) : (
+                            <span className="italic text-slate-400 dark:text-slate-500">
+                              Hanya memberikan rating bintang tanpa komentar teks.
+                            </span>
+                          )}
+                        </p>
+                      </div>
+
+                      {!authState.isViewer && (
+                        <button
+                          type="button"
+                          disabled={deletingId === rev.id}
+                          onClick={() =>
+                            handleDeleteReview(
+                              rev.id,
+                              reviewerName,
+                              activeGroup.product.namaProduk
+                            )
+                          }
+                          className="shrink-0 px-3 py-1.5 rounded-xl bg-rose-50 dark:bg-rose-950/40 hover:bg-rose-500 text-rose-600 dark:text-rose-400 hover:text-white border border-rose-200/80 dark:border-rose-800/70 text-xs font-bold transition-colors inline-flex items-center gap-1.5 disabled:opacity-50 cursor-pointer self-start"
                         >
-                          <span>🗑️</span> Hapus
+                          <Trash2 className="w-3.5 h-3.5" />
+                          {deletingId === rev.id ? "Menghapus..." : "Hapus"}
                         </button>
-                      ) : (
-                        <span className="text-[10px] font-bold text-slate-400 italic bg-slate-50 dark:bg-slate-800 px-3 py-2 rounded-lg border border-slate-100 dark:border-slate-700">Hanya Pantau</span>
                       )}
                     </div>
-                  </motion.div>
-                ))}
+                  );
+                })}
+              </div>
+
+              {/* Modal Footer */}
+              <div className="px-5 sm:px-6 py-3.5 bg-slate-50/80 dark:bg-slate-800/50 border-t border-slate-100 dark:border-slate-800 flex items-center justify-end shrink-0">
+                <button
+                  type="button"
+                  onClick={() => setSelectedProductId(null)}
+                  className="px-4 py-2 rounded-xl bg-slate-900 dark:bg-slate-700 hover:bg-black dark:hover:bg-slate-600 text-white text-xs font-bold transition-colors cursor-pointer"
+                >
+                  Tutup
+                </button>
               </div>
             </motion.div>
-          </motion.div>
+          </div>
         )}
       </AnimatePresence>
-
     </div>
   );
 }
