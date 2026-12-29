@@ -8,6 +8,7 @@ import { prisma } from "@/lib/prisma";
 import { GoogleGenerativeAI } from "@google/generative-ai";
 import OpenAI from "openai";
 import { runScoringEngine, UserProfile, ProductInput } from "../perhitunganlogic/scoringEngine";
+import { computeOverallScore } from "@/lib/clinicalEvidence/overallScore";
 import { getSubscriptionConfig } from "@/lib/config";
 import { recordUnknownProductIfNeeded } from "@/lib/unknownProductRecorder";
 import { reportUnknownIngredientsBatch } from "@/lib/ingredientMatcher";
@@ -1039,6 +1040,14 @@ ${focusTallyCtx}
       engineResult.safetyScore = finalSafetyScore;
       engineResult.safetyLabel = getSafetyLabel(finalSafetyScore);
       engineResult.safetyFlags = finalSafetyFlags;
+
+      const finalOverall = computeOverallScore({
+        safetyScore: finalSafetyScore,
+        matchScore: finalMatchScore,
+        hasBlockingHardGate: hasImmutableZeroLock(engineResult),
+      });
+      engineResult.overallScore = finalOverall.overallScore;
+      engineResult.overallLabel = finalOverall.overallLabel;
     }
 
     // Build analysis data (compatible with existing frontend)

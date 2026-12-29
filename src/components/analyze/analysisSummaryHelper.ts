@@ -3,6 +3,10 @@
 // Verdict, Kelebihan (maks 3), Kekurangan (maks 3), Saran Singkat, Privilege AI-Hybrid, & Alert Darurat.
 
 import type { AppIconName } from "@/components/ui/AppIcon";
+import {
+  computeOverallScore,
+  type OverallScoreResult,
+} from "@/lib/clinicalEvidence/overallScore";
 import type {
   FlagDetail,
   FullAnalysisResponse,
@@ -57,6 +61,7 @@ export interface CompactAiPrivilege {
 }
 
 export interface CompactAnalysisSummary {
+  overall: OverallScoreResult;
   verdict: CompactVerdictMeta;
   profileLine: string;
   pros: string[];
@@ -617,7 +622,15 @@ export function buildCompactAnalysisSummary(
     };
   }
 
+  const overall = computeOverallScore({
+    safetyScore: eng.safetyScore,
+    matchScore: eng.matchScore,
+    hasBlockingHardGate:
+      eng.safetyScore === 0 || (hasBlockingHardGate && eng.safetyScore < 70),
+  });
+
   return {
+    overall,
     verdict,
     profileLine,
     pros: finalPros,

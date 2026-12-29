@@ -6,6 +6,11 @@ import { useMemo, useState } from "react";
 import { ArrowRight, Check, ChevronDown, ChevronUp } from "lucide-react";
 import AppIcon, { type AppIconName } from "@/components/ui/AppIcon";
 import { buildCompactAnalysisSummary } from "./analysisSummaryHelper";
+import {
+  OverallRingGauge,
+  OverallScoreTooltip,
+  getOverallTone,
+} from "./OverallScoreVisuals";
 import type {
   FullAnalysisResponse,
   UsageTiming,
@@ -109,6 +114,7 @@ export default function CompactAnalysisView({
       }
     : getScoreTone(result.engineResult.matchScore, false);
   const safetyTone = getScoreTone(result.engineResult.safetyScore, true);
+  const overallTone = getOverallTone(summary.overall.overallScore);
 
   return (
     <div className="space-y-3 sm:space-y-4">
@@ -175,52 +181,84 @@ export default function CompactAnalysisView({
           </span>
         </div>
 
-        {/* 2 SKOR UTAMA — SEJAJAR 2-KOLOM BAHKAN DI MOBILE (HEMAT TINGGI LAYAR!) */}
-        <div className="grid grid-cols-2 gap-2.5 sm:gap-4">
-          {/* Skor Kecocokan */}
-          <div className={`rounded-2xl border p-3 sm:p-4 space-y-2 ${matchTone.bg}`}>
-            <div className="flex items-center justify-between gap-1">
-              <span className="text-[10px] sm:text-xs font-bold text-slate-600 dark:text-slate-300 uppercase tracking-wide">
-                Kecocokan
-              </span>
-              <span className={`text-xl sm:text-3xl font-black leading-none ${matchTone.text}`}>
-                {result.engineResult.matchScore}
-                <span className="text-xs sm:text-sm font-bold opacity-70">%</span>
-              </span>
+        {/* HERO SKOR UTAMA (DOMINAN) + 2 SUB-SKOR RAMPING (KEAMANAN & KECOCOKAN) */}
+        <div
+          className={`rounded-2xl border p-3.5 sm:p-5 flex flex-col sm:flex-row sm:items-center gap-4 sm:gap-6 ${overallTone.surface}`}
+        >
+          {/* Kiri / Atas: Skor Utama dengan Circular Ring Gauge */}
+          <div className="flex items-center gap-3.5 sm:gap-4 shrink-0">
+            <OverallRingGauge score={summary.overall.overallScore} size={88} />
+
+            <div className="min-w-0 space-y-1">
+              <div className="flex items-center gap-1.5">
+                <span className="text-[10px] sm:text-[11px] font-extrabold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                  Skor Utama
+                </span>
+                <OverallScoreTooltip overall={summary.overall} align="left" />
+              </div>
+
+              <p className={`text-base sm:text-lg font-black leading-tight ${overallTone.text}`}>
+                {summary.overall.overallLabel}
+              </p>
+
+              <p className="text-[10px] sm:text-[11px] font-medium text-slate-500 dark:text-slate-400 leading-snug">
+                {summary.overall.capApplied !== "NONE"
+                  ? "Pagar keamanan klinis aktif"
+                  : "65% Keamanan · 35% Kecocokan"}
+              </p>
             </div>
-            <div className="w-full h-2 rounded-full bg-white/80 dark:bg-slate-800 overflow-hidden">
-              <div
-                className={`h-full rounded-full transition-all duration-700 ${matchTone.bar}`}
-                style={{ width: `${Math.max(4, result.engineResult.matchScore)}%` }}
-              />
-            </div>
-            <p className="text-[10px] sm:text-xs font-bold text-slate-600 dark:text-slate-300 truncate">
-              {isUnsafeToUse
-                ? "Fokus sesuai · Tidak aman dipakai"
-                : result.engineResult.matchLabel}
-            </p>
           </div>
 
-          {/* Skor Keamanan */}
-          <div className={`rounded-2xl border p-3 sm:p-4 space-y-2 ${safetyTone.bg}`}>
-            <div className="flex items-center justify-between gap-1">
-              <span className="text-[10px] sm:text-xs font-bold text-slate-600 dark:text-slate-300 uppercase tracking-wide">
-                Keamanan
-              </span>
-              <span className={`text-xl sm:text-3xl font-black leading-none ${safetyTone.text}`}>
-                {result.engineResult.safetyScore}
-                <span className="text-xs sm:text-sm font-bold opacity-70">%</span>
-              </span>
+          {/* Kanan / Bawah: 2 Sub-Bar Ramping (Keamanan & Kecocokan) */}
+          <div className="flex-1 min-w-0 pt-3 sm:pt-0 border-t sm:border-t-0 sm:border-l border-slate-200/70 dark:border-slate-700/70 sm:pl-6 space-y-3">
+            {/* Sub-skor 1: Keamanan (65%) */}
+            <div className="space-y-1">
+              <div className="flex items-baseline justify-between gap-2">
+                <div className="flex items-center gap-1.5 min-w-0">
+                  <span className="text-[11px] sm:text-xs font-bold text-slate-700 dark:text-slate-200">
+                    Keamanan
+                  </span>
+                  <span className="text-[10px] font-medium text-slate-400 dark:text-slate-500 truncate">
+                    · {result.engineResult.safetyLabel}
+                  </span>
+                </div>
+                <span className={`text-xs sm:text-sm font-black tabular-nums shrink-0 ${safetyTone.text}`}>
+                  {result.engineResult.safetyScore}%
+                </span>
+              </div>
+              <div className="w-full h-1.5 rounded-full bg-slate-200/70 dark:bg-slate-800 overflow-hidden">
+                <div
+                  className={`h-full rounded-full transition-all duration-700 ${safetyTone.bar}`}
+                  style={{ width: `${Math.max(4, result.engineResult.safetyScore)}%` }}
+                />
+              </div>
             </div>
-            <div className="w-full h-2 rounded-full bg-white/80 dark:bg-slate-800 overflow-hidden">
-              <div
-                className={`h-full rounded-full transition-all duration-700 ${safetyTone.bar}`}
-                style={{ width: `${Math.max(4, result.engineResult.safetyScore)}%` }}
-              />
+
+            {/* Sub-skor 2: Kecocokan (35%) */}
+            <div className="space-y-1">
+              <div className="flex items-baseline justify-between gap-2">
+                <div className="flex items-center gap-1.5 min-w-0">
+                  <span className="text-[11px] sm:text-xs font-bold text-slate-700 dark:text-slate-200">
+                    Kecocokan
+                  </span>
+                  <span className="text-[10px] font-medium text-slate-400 dark:text-slate-500 truncate">
+                    ·{" "}
+                    {isUnsafeToUse
+                      ? "Fokus sesuai, tidak aman dipakai"
+                      : result.engineResult.matchLabel}
+                  </span>
+                </div>
+                <span className={`text-xs sm:text-sm font-black tabular-nums shrink-0 ${matchTone.text}`}>
+                  {result.engineResult.matchScore}%
+                </span>
+              </div>
+              <div className="w-full h-1.5 rounded-full bg-slate-200/70 dark:bg-slate-800 overflow-hidden">
+                <div
+                  className={`h-full rounded-full transition-all duration-700 ${matchTone.bar}`}
+                  style={{ width: `${Math.max(4, result.engineResult.matchScore)}%` }}
+                />
+              </div>
             </div>
-            <p className="text-[10px] sm:text-xs font-bold text-slate-600 dark:text-slate-300 truncate">
-              {result.engineResult.safetyLabel}
-            </p>
           </div>
         </div>
 

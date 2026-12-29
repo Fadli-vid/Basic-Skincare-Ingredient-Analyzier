@@ -45,6 +45,7 @@ import {
   type InciPositionSummary,
   type InciZone,
 } from "@/lib/clinicalEvidence/inciPositionModel";
+import { computeOverallScore } from "@/lib/clinicalEvidence/overallScore";
 
 export type {
   CitationEntry,
@@ -129,6 +130,8 @@ export type ActiveProfileSummary = {
 
 export type EngineResult = {
   engineVersion?: string;
+  overallScore?: number;
+  overallLabel?: string;
   matchScore: number;
   matchLabel: string;
   matchFlags: FlagDetail[];
@@ -1510,8 +1513,16 @@ export function runScoringEngine(
     safetyScore = Math.max(0, Math.min(safetyCap, Math.round(safetyScore)));
   }
 
+  const overall = computeOverallScore({
+    safetyScore,
+    matchScore,
+    hasBlockingHardGate: ruleEval.forceSafetyZero,
+  });
+
   return {
     engineVersion: "v6.2-profile-calibrated",
+    overallScore: overall.overallScore,
+    overallLabel: overall.overallLabel,
     matchScore,
     matchLabel: getMatchLabel(matchScore),
     matchFlags,

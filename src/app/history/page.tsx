@@ -6,6 +6,7 @@ import Link from "next/link";
 import { motion, AnimatePresence } from "framer-motion";
 import { ArrowLeft, ArrowRight, Bookmark, RotateCcw, Trash2 } from "lucide-react";
 import AppIcon, { type AppIconName } from "@/components/ui/AppIcon";
+import { computeOverallScore } from "@/lib/clinicalEvidence/overallScore";
 import { ProductType } from "@prisma/client";
 
 interface AnalysisHistory {
@@ -36,7 +37,28 @@ function HistoryCard({ history, onToggleSave, onDelete, onAnalyze }: {
   const time = new Date(history.createdAt).toLocaleTimeString("id-ID", { hour: '2-digit', minute: '2-digit' });
   const typeInfo = TYPE_INFO[history.productType] || { label: history.productType, icon: "lotion" as AppIconName, gradient: "from-slate-400 to-slate-500" };
 
-  const scoreColor = (s: number) => s >= 80 ? "text-emerald-600" : s >= 60 ? "text-amber-500" : "text-rose-500";
+  const overall = computeOverallScore({
+    safetyScore: history.safetyScore,
+    matchScore: history.matchScore,
+  });
+
+  const scoreColor = (s: number) =>
+    s >= 80
+      ? "text-emerald-600 dark:text-emerald-400"
+      : s >= 60
+        ? "text-amber-600 dark:text-amber-400"
+        : s >= 40
+          ? "text-orange-600 dark:text-orange-400"
+          : "text-rose-600 dark:text-rose-400";
+
+  const overallSurface =
+    overall.overallScore >= 80
+      ? "bg-emerald-50/75 dark:bg-emerald-950/25 border-emerald-200/80 dark:border-emerald-800/60"
+      : overall.overallScore >= 60
+        ? "bg-amber-50/75 dark:bg-amber-950/25 border-amber-200/80 dark:border-amber-800/60"
+        : overall.overallScore >= 40
+          ? "bg-orange-50/75 dark:bg-orange-950/25 border-orange-200/80 dark:border-orange-800/60"
+          : "bg-rose-50/75 dark:bg-rose-950/25 border-rose-200/80 dark:border-rose-800/60";
 
   return (
     <motion.div
@@ -88,15 +110,50 @@ function HistoryCard({ history, onToggleSave, onDelete, onAnalyze }: {
           </button>
         </div>
 
-        {/* Row 2: Scores */}
-        <div className="grid grid-cols-2 gap-1.5 sm:gap-2 mb-3">
-          <div className="bg-slate-50 rounded-lg sm:rounded-xl py-1.5 sm:py-2 px-2 sm:px-3 text-center border border-slate-100">
-            <p className="text-[9px] uppercase font-semibold text-slate-400 tracking-wide">Kecocokan</p>
-            <p className={`font-black text-lg sm:text-xl leading-tight ${scoreColor(history.matchScore)}`}>{history.matchScore}</p>
+        {/* Row 2: Skor Utama (Dominan) + Sub-Angka Mini Aman & Cocok */}
+        <div
+          className={`rounded-xl border p-2.5 sm:p-3 mb-3 flex items-center justify-between gap-2.5 ${overallSurface}`}
+        >
+          <div className="min-w-0">
+            <p className="text-[9px] uppercase font-extrabold text-slate-500 dark:text-slate-400 tracking-wider">
+              Skor Utama
+            </p>
+            <div className="flex items-baseline gap-1 mt-0.5">
+              <span
+                className={`font-black text-2xl sm:text-[26px] leading-none tabular-nums ${scoreColor(
+                  overall.overallScore
+                )}`}
+              >
+                {overall.overallScore}
+              </span>
+              <span className="text-[10px] font-bold text-slate-400 dark:text-slate-500 tabular-nums">
+                /100
+              </span>
+            </div>
+            <p className="text-[10px] font-bold text-slate-600 dark:text-slate-300 truncate mt-0.5">
+              {overall.overallLabel}
+            </p>
           </div>
-          <div className="bg-slate-50 rounded-lg sm:rounded-xl py-1.5 sm:py-2 px-2 sm:px-3 text-center border border-slate-100">
-            <p className="text-[9px] uppercase font-semibold text-slate-400 tracking-wide">Keamanan</p>
-            <p className={`font-black text-lg sm:text-xl leading-tight ${scoreColor(history.safetyScore)}`}>{history.safetyScore}</p>
+
+          <div className="flex flex-col gap-1 shrink-0 text-right border-l border-slate-200/70 dark:border-slate-700/70 pl-2.5 sm:pl-3">
+            <div className="text-[10px] sm:text-[11px] font-semibold text-slate-500 dark:text-slate-400 tabular-nums">
+              Aman{" "}
+              <span className={`font-extrabold ${scoreColor(history.safetyScore)}`}>
+                {history.safetyScore}%
+              </span>
+            </div>
+            <div className="text-[10px] sm:text-[11px] font-semibold text-slate-500 dark:text-slate-400 tabular-nums">
+              Cocok{" "}
+              <span
+                className={`font-extrabold ${
+                  history.safetyScore < 40
+                    ? "text-slate-500 dark:text-slate-400"
+                    : scoreColor(history.matchScore)
+                }`}
+              >
+                {history.matchScore}%
+              </span>
+            </div>
           </div>
         </div>
 
@@ -130,22 +187,28 @@ export default function HistoryPage() {
   const [activeTab, setActiveTab] = useState<"recent" | "saved">("recent");
 
   useEffect(() => {
-    fetchHistories();
-  }, []);
-
-  const fetchHistories = async () => {
-    try {
-      const res = await fetch("/api/analyze/history");
-      if (res.ok) {
-        const data = await res.json();
-        setHistories(data);
+    const controller = new AbortController();
+    (async () => {
+      try {
+        const res = await fetch("/api/analyze/history", {
+          signal: controller.signal,
+        });
+        if (res.ok) {
+          const data = await res.json();
+          setHistories(data);
+        }
+      } catch (error: unknown) {
+        if (error instanceof DOMException && error.name === "AbortError") return;
+        console.error("Gagal mengambil history:", error);
+      } finally {
+        if (!controller.signal.aborted) {
+          setIsLoading(false);
+        }
       }
-    } catch (error) {
-      console.error("Gagal mengambil history:", error);
-    } finally {
-      setIsLoading(false);
-    }
-  };
+    })();
+
+    return () => controller.abort();
+  }, []);
 
   const toggleSave = async (id: string, isSaved: boolean) => {
     try {

@@ -1,9 +1,11 @@
 // src/components/analyze/SingleAnalyzerHasil.tsx
 "use client";
 
-import { useState, useEffect, useMemo } from "react";
+import { useState, useMemo } from "react";
 import { ArrowDown, ChevronDown, ChevronUp, Info } from "lucide-react";
 import AppIcon, { type AppIconName } from "@/components/ui/AppIcon";
+import { computeOverallScore } from "@/lib/clinicalEvidence/overallScore";
+import { OverallHalfDonutGauge } from "./OverallScoreVisuals";
 import {
   CitationBadgeList,
   CitationDetailModal,
@@ -177,7 +179,7 @@ const RenderFlags = ({
   }, [flags]);
 
   if (sortedFlags.length === 0) return (
-    <div className="p-3.5 mt-5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-600 dark:text-slate-300 text-xs font-medium text-center w-full">
+    <div className="p-3.5 mt-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-600 dark:text-slate-300 text-xs font-medium text-center w-full">
       Tidak ada catatan khusus. Produk ini lulus evaluasi klinis.
     </div>
   );
@@ -186,7 +188,7 @@ const RenderFlags = ({
   const visibleFlags = showAll ? sortedFlags : sortedFlags.slice(0, MAX_VISIBLE_FLAGS);
 
   return (
-    <div className="space-y-2.5 mt-5 w-full animate-in fade-in-50 slide-in-from-top-2 duration-300">
+    <div className="space-y-2.5 mt-3 w-full animate-in fade-in-50 slide-in-from-top-2 duration-300">
       {visibleFlags.map((flag, idx) => (
         <FlagItem
           key={idx}
@@ -212,100 +214,155 @@ const RenderFlags = ({
   );
 };
 
-// --- KOMPONEN GRAFIK SETENGAH DONAT (ANIMASI MULUS) ---
-const HalfDonutChart = ({ score, colorClass, label }: { score: number, colorClass: string, label: string }) => {
-  const [animatedScore, setAnimatedScore] = useState(0);
-  
-  const radius = 50;
-  const strokeWidth = 12;
-  const normalizedRadius = radius - strokeWidth / 2;
-  const circumference = normalizedRadius * Math.PI; 
-  
-  const [dashOffset, setDashOffset] = useState(circumference);
-
-  useEffect(() => {
-    let start = 0;
-    const duration = 1500; 
-    const increment = score / (duration / 16); 
-    
-    const timer = setInterval(() => {
-      start += increment;
-      if (start >= score) {
-        setAnimatedScore(score);
-        clearInterval(timer);
-      } else {
-        setAnimatedScore(Math.floor(start));
-      }
-    }, 16);
-
-    const targetOffset = circumference - (score / 100) * circumference;
-    const delayStroke = setTimeout(() => {
-      setDashOffset(targetOffset);
-    }, 50);
-
-    return () => {
-      clearInterval(timer);
-      clearTimeout(delayStroke);
-    };
-  }, [score, circumference]);
-
-  let glowColor = "rgba(16, 185, 129, 0.4)"; // Hijau (>= 70)
-  let pulseClass = "";
-  if (score < 70) {
-    glowColor = "rgba(245, 158, 11, 0.4)"; // Kuning (40-69)
-  }
-  if (score < 40) {
-    glowColor = "rgba(244, 63, 94, 0.6)"; // Merah (< 40)
-    pulseClass = "animate-pulse"; 
-  }
-
-  return (
-    <div className="flex flex-col items-center w-full">
-      <div className={`relative w-32 h-16 sm:w-48 sm:h-24 flex justify-center ${pulseClass}`}>
-        <svg className="w-full h-full absolute top-0" viewBox="0 0 100 50" style={{ overflow: 'visible' }}>
-          <path d={`M ${strokeWidth/2} 50 A ${normalizedRadius} ${normalizedRadius} 0 0 1 ${100 - strokeWidth/2} 50`} fill="transparent" stroke="#F1F5F9" strokeWidth={strokeWidth} strokeLinecap="round" className="dark:stroke-slate-700" />
-          
-          <path 
-            d={`M ${strokeWidth/2} 50 A ${normalizedRadius} ${normalizedRadius} 0 0 1 ${100 - strokeWidth/2} 50`} 
-            fill="transparent" stroke={glowColor} strokeWidth={strokeWidth + 8} strokeLinecap="round" 
-            strokeDasharray={circumference} 
-            strokeDashoffset={dashOffset} 
-            style={{ transition: 'stroke-dashoffset 1.5s ease-out' }}
-            className="blur-md" 
-          />
-          
-          <path 
-            d={`M ${strokeWidth/2} 50 A ${normalizedRadius} ${normalizedRadius} 0 0 1 ${100 - strokeWidth/2} 50`} 
-            fill="transparent" stroke="currentColor" strokeWidth={strokeWidth} strokeLinecap="round" 
-            strokeDasharray={circumference} 
-            strokeDashoffset={dashOffset} 
-            style={{ transition: 'stroke-dashoffset 1.5s ease-out' }}
-            className={`${colorClass} relative z-10`} 
-          />
-        </svg>
-        <div className="absolute bottom-0 flex flex-col items-center">
-          <span className={`text-2xl sm:text-4xl font-black ${colorClass} drop-shadow-sm`}>{animatedScore}%</span>
+// --- KOMPONEN SUB-SKOR RAMPING (HEADER + PROGRESS BAR TIPIS) ---
+const SlimSubScoreBar = ({
+  title,
+  weightText,
+  score,
+  label,
+  tooltipText,
+  tone,
+}: {
+  title: string;
+  weightText: string;
+  score: number;
+  label: string;
+  tooltipText: string;
+  tone: { text: string; bar: string; surface: string };
+}) => (
+  <div className={`w-full rounded-2xl border p-3 sm:p-3.5 space-y-2 ${tone.surface}`}>
+    <div className="flex items-center justify-between gap-2">
+      <div className="flex items-center gap-1.5 min-w-0">
+        <div className="relative group inline-flex items-center gap-1 cursor-help" tabIndex={0}>
+          <h3 className="text-[11px] sm:text-xs font-extrabold text-slate-700 dark:text-slate-200 tracking-wide truncate">
+            {title}
+          </h3>
+          <Info className="w-3.5 h-3.5 text-slate-400 dark:text-slate-500 shrink-0" />
+          <div className="absolute bottom-full left-0 mb-2 w-60 p-3 bg-slate-900 text-slate-100 text-[11px] leading-relaxed font-medium rounded-xl opacity-0 invisible group-hover:opacity-100 group-hover:visible focus:opacity-100 focus:visible transition-all z-30 shadow-xl border border-slate-700 pointer-events-none">
+            {tooltipText}
+          </div>
         </div>
+        <span className="text-[10px] font-bold text-slate-400 dark:text-slate-500 shrink-0">
+          · {weightText}
+        </span>
       </div>
-      <span className="text-[10px] sm:text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-widest mt-2 sm:mt-3 bg-slate-100 dark:bg-slate-800 px-3 sm:px-4 py-1 sm:py-1.5 rounded-full">
-        {label}
-      </span>
+
+      <div className="flex items-baseline gap-1.5 shrink-0">
+        <span className={`text-base sm:text-lg font-black leading-none tabular-nums ${tone.text}`}>
+          {score}%
+        </span>
+      </div>
     </div>
-  );
-};
+
+    <div className="w-full h-2 rounded-full bg-white/85 dark:bg-slate-800 overflow-hidden">
+      <div
+        className={`h-full rounded-full transition-all duration-700 ${tone.bar}`}
+        style={{ width: `${Math.max(4, score)}%` }}
+      />
+    </div>
+
+    <p className="text-[11px] font-semibold text-slate-500 dark:text-slate-400 truncate">
+      {label}
+    </p>
+  </div>
+);
+
+const BLOCKING_REGULATORY_CATEGORIES = new Set([
+  "BPOM_BANNED",
+  "BPOM_DRUG_STATUS",
+  "BPOM_RINSE_OFF_VIOLATION",
+  "PREGNANCY_LACTATION",
+  "AGE_RESTRICTION",
+]);
+
+function getSubScoreTone(score: number, isSafety: boolean, muted = false) {
+  if (muted) {
+    return {
+      text: "text-slate-600 dark:text-slate-300",
+      bar: "bg-slate-400 dark:bg-slate-500",
+      surface:
+        "bg-slate-50/80 dark:bg-slate-800/50 border-slate-200/80 dark:border-slate-700/70",
+    };
+  }
+  const high = isSafety ? 80 : 75;
+  const mid = isSafety ? 60 : 50;
+  if (score >= high) {
+    return {
+      text: "text-emerald-600 dark:text-emerald-400",
+      bar: "bg-emerald-500",
+      surface:
+        "bg-emerald-50/55 dark:bg-emerald-950/20 border-emerald-200/75 dark:border-emerald-800/60",
+    };
+  }
+  if (score >= mid) {
+    return {
+      text: "text-amber-600 dark:text-amber-400",
+      bar: "bg-amber-500",
+      surface:
+        "bg-amber-50/55 dark:bg-amber-950/20 border-amber-200/75 dark:border-amber-800/60",
+    };
+  }
+  return {
+    text: "text-rose-600 dark:text-rose-400",
+    bar: "bg-rose-500",
+    surface:
+      "bg-rose-50/55 dark:bg-rose-950/20 border-rose-200/75 dark:border-rose-800/60",
+  };
+}
 
 // --- KOMPONEN UTAMA ANAK (BAGIAN ATAS) ---
-export default function SingleAnalyzerHasil({ 
-  result, 
+export default function SingleAnalyzerHasil({
+  result,
   userProfile,
-  onGoToAiSummary
-}: { 
-  result: FullAnalysisResponse; 
+  onGoToAiSummary,
+}: {
+  result: FullAnalysisResponse;
   userProfile: UserProfileSummary | null;
   onGoToAiSummary?: () => void;
 }) {
   const [activeCitation, setActiveCitation] = useState<CitationEntry | null>(null);
-  const hasWarning = result.engineResult.safetyScore < 70 || result.engineResult.matchScore < 40;
+
+  const hasBlockingHardGate = useMemo(() => {
+    const ss = result.engineResult.safetyScore;
+    if (ss === 0) return true;
+    if (ss >= 70) return false;
+    const hasBlockingReg = Boolean(
+      result.engineResult.regulatoryAlerts?.some(
+        (a) =>
+          a.enforcementTier === "HARD_GATE" &&
+          BLOCKING_REGULATORY_CATEGORIES.has(a.category)
+      )
+    );
+    const hasHardSafetyFlag = Boolean(
+      result.engineResult.safetyFlags?.some(
+        (f) => f.enforcementTier === "HARD_GATE" && f.pointsDeducted >= 100
+      )
+    );
+    return hasBlockingReg || hasHardSafetyFlag;
+  }, [
+    result.engineResult.regulatoryAlerts,
+    result.engineResult.safetyFlags,
+    result.engineResult.safetyScore,
+  ]);
+
+  const overall = useMemo(
+    () =>
+      computeOverallScore({
+        safetyScore: result.engineResult.safetyScore,
+        matchScore: result.engineResult.matchScore,
+        hasBlockingHardGate,
+      }),
+    [result.engineResult.safetyScore, result.engineResult.matchScore, hasBlockingHardGate]
+  );
+
+  const isUnsafeToUse =
+    result.engineResult.safetyScore < 40 || hasBlockingHardGate;
+  const safetyTone = getSubScoreTone(result.engineResult.safetyScore, true);
+  const matchTone = getSubScoreTone(
+    result.engineResult.matchScore,
+    false,
+    isUnsafeToUse
+  );
 
   const citationMap = useMemo(() => {
     const map: Record<string, CitationEntry> = {};
@@ -438,51 +495,49 @@ export default function SingleAnalyzerHasil({
           </span>
         </div>
         
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-6 lg:gap-8 divide-y md:divide-y-0 md:divide-x divide-slate-100 dark:divide-slate-800 relative">
-          
-          {/* IKON PULSE TENGAH */}
-          {hasWarning && (
-            <div className="hidden md:flex absolute top-16 left-1/2 -translate-x-1/2 z-20 items-center justify-center">
-              <span className="flex h-10 w-10 relative">
-                <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-rose-400 opacity-75"></span>
-                <span className="relative inline-flex rounded-full h-10 w-10 bg-rose-500 text-white items-center justify-center shadow-[0_0_15px_rgba(244,63,94,0.5)] border-2 border-white dark:border-slate-900">
-                  <AppIcon name="warning" size={18} />
-                </span>
-              </span>
-            </div>
-          )}
+        {/* HERO SKOR UTAMA (HALF-DONUT DOMINAN) */}
+        <div className="pb-5 sm:pb-6 border-b border-slate-100 dark:border-slate-800">
+          <OverallHalfDonutGauge overall={overall} />
+        </div>
 
-          <div className="flex flex-col items-center">
-            <div className="relative group flex items-center justify-center gap-1.5 mb-5 cursor-help" tabIndex={0}>
-              <h3 className="text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-widest">Skor Kompatibilitas Kulit</h3>
-              <Info className="w-3.5 h-3.5 text-slate-400 dark:text-slate-500" />
-              <div className="absolute bottom-full mb-2 w-56 p-3 bg-slate-800 text-white text-[10px] leading-relaxed font-medium rounded-lg opacity-0 invisible group-hover:opacity-100 group-hover:visible focus:opacity-100 focus:visible transition-all z-30 text-center shadow-xl border border-slate-700 pointer-events-none">
-                Mengukur seberapa cocok formulasi produk dengan jenis kulit Anda, tingkat keparahan masalah kulit (seperti jerawat), dan target hasil yang ingin dicapai (seperti mencerahkan atau anti-aging). Skor tinggi berarti produk ini sangat relevan untuk mengatasi masalah kulit Anda secara optimal.
-                <div className="absolute top-full left-1/2 -translate-x-1/2 border-4 border-transparent border-t-slate-800"></div>
-              </div>
-            </div>
-            <HalfDonutChart score={result.engineResult.matchScore} label={result.engineResult.matchLabel} colorClass={result.engineResult.matchScore >= 75 ? 'text-emerald-500' : result.engineResult.matchScore >= 50 ? 'text-amber-500' : 'text-rose-500'} />
+        {/* 2 SUB-SKOR RAMPING + RINCIAN FLAGS (KEAMANAN 65% & KOMPATIBILITAS 35%) */}
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-6 pt-5 sm:pt-6">
+          {/* Kolom 1: Keamanan Formulasi (Bobot 65%) */}
+          <div className="flex flex-col">
+            <SlimSubScoreBar
+              title="Keamanan Formulasi"
+              weightText="Bobot 65%"
+              score={result.engineResult.safetyScore}
+              label={result.engineResult.safetyLabel}
+              tooltipText="Mengukur potensi risiko iritasi, alergi, kerusakan barrier kulit, atau batasan regulasi medis. Semakin tinggi skornya, semakin aman produk untuk kondisi kulitmu."
+              tone={safetyTone}
+            />
             <RenderFlags
-              flags={result.engineResult.matchFlags}
-              score={result.engineResult.matchScore}
+              flags={result.engineResult.safetyFlags}
+              score={result.engineResult.safetyScore}
               detectedIngredients={result.engineResult.detectedIngredients}
               citationMap={citationMap}
               onSelectCitation={setActiveCitation}
             />
           </div>
-          <div className="flex flex-col items-center pt-6 md:pt-0 md:pl-8">
-            <div className="relative group flex items-center justify-center gap-1.5 mb-5 cursor-help" tabIndex={0}>
-              <h3 className="text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-widest">Skor Keamanan Formulasi</h3>
-              <Info className="w-3.5 h-3.5 text-slate-400 dark:text-slate-500" />
-              <div className="absolute bottom-full mb-2 w-56 p-3 bg-slate-800 text-white text-[10px] leading-relaxed font-medium rounded-lg opacity-0 invisible group-hover:opacity-100 group-hover:visible focus:opacity-100 focus:visible transition-all z-30 text-center shadow-xl border border-slate-700 pointer-events-none">
-                Mengukur potensi risiko iritasi, alergi, kerusakan barrier kulit, atau efek samping medis lainnya. Skor tinggi berarti produk sangat aman dan minim risiko efek samping negatif bagi kondisi kulit Anda.
-                <div className="absolute top-full left-1/2 -translate-x-1/2 border-4 border-transparent border-t-slate-800"></div>
-              </div>
-            </div>
-            <HalfDonutChart score={result.engineResult.safetyScore} label={result.engineResult.safetyLabel} colorClass={result.engineResult.safetyScore >= 80 ? 'text-emerald-500' : result.engineResult.safetyScore >= 60 ? 'text-amber-500' : 'text-rose-500'} />
+
+          {/* Kolom 2: Kompatibilitas Kulit (Bobot 35%) */}
+          <div className="flex flex-col pt-4 md:pt-0 border-t md:border-t-0 md:border-l border-slate-100 dark:border-slate-800 md:pl-6">
+            <SlimSubScoreBar
+              title="Kompatibilitas Kulit"
+              weightText="Bobot 35%"
+              score={result.engineResult.matchScore}
+              label={
+                isUnsafeToUse
+                  ? "Fokus sesuai · Tidak aman dipakai"
+                  : result.engineResult.matchLabel
+              }
+              tooltipText="Mengukur seberapa selaras formulasi produk dengan jenis kulit, tingkat jerawat, dan fokus perawatan yang ingin kamu capai."
+              tone={matchTone}
+            />
             <RenderFlags
-              flags={result.engineResult.safetyFlags}
-              score={result.engineResult.safetyScore}
+              flags={result.engineResult.matchFlags}
+              score={result.engineResult.matchScore}
               detectedIngredients={result.engineResult.detectedIngredients}
               citationMap={citationMap}
               onSelectCitation={setActiveCitation}

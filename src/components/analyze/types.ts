@@ -67,6 +67,8 @@ export interface FlagDetail {
 
 export interface EngineResult {
   engineVersion?: string;
+  overallScore?: number;
+  overallLabel?: string;
   matchScore: number;
   matchLabel: string;
   matchFlags: FlagDetail[];
