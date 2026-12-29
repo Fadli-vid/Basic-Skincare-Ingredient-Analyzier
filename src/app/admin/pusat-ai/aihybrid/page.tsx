@@ -1,11 +1,32 @@
+// src/app/admin/pusat-ai/aihybrid/page.tsx
 "use client";
 
 import { useState, useEffect } from "react";
-import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { motion, Reorder } from "framer-motion";
+import {
+  ArrowLeft,
+  Save,
+  Loader2,
+  GripVertical,
+  Trash2,
+  ArrowUpToLine,
+  ArrowDownToLine,
+  Plus,
+  Lock,
+  ChevronDown,
+  ChevronUp,
+  Clock,
+  Cpu,
+  Zap,
+  Check,
+  AlertTriangle,
+  HelpCircle,
+} from "lucide-react";
 import AdminHeader from "@/components/admin/AdminHeader";
 import { AccessDeniedModal } from "@/components/admin/AccessDeniedModal";
+import AppIcon from "@/components/ui/AppIcon";
+import { usePusatAiAuth } from "@/components/admin/pusat-ai/usePusatAiAuth";
 
 type ReasoningEffortLevel = "auto" | "none" | "low" | "medium" | "high";
 
@@ -32,7 +53,7 @@ function clampTimeoutSeconds(raw: number): number {
 
 const REASONING_EFFORT_OPTIONS: { value: ReasoningEffortLevel; label: string }[] = [
   { value: "auto", label: "Auto (Bawaan)" },
-  { value: "none", label: "None (Tanpa Reasoning)" },
+  { value: "none", label: "None (Nonaktif)" },
   { value: "low", label: "Low (Cepat)" },
   { value: "medium", label: "Medium (Seimbang)" },
   { value: "high", label: "High (Mendalam)" },
@@ -45,23 +66,44 @@ function getDisplayedReasoningEffort(item: ModelConfig): ReasoningEffortLevel {
   return "auto";
 }
 
+function getProviderBadgeClass(provider: ModelConfig["provider"]): string {
+  switch (provider) {
+    case "gemini":
+      return "bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 border-emerald-200 dark:border-emerald-800";
+    case "byteplus":
+      return "bg-blue-50 dark:bg-blue-950/60 text-blue-700 dark:text-blue-300 border-blue-200 dark:border-blue-800";
+    case "grok":
+      return "bg-slate-900 dark:bg-slate-100 text-white dark:text-slate-900 border-slate-900 dark:border-slate-100";
+    default:
+      return "bg-orange-50 dark:bg-orange-950/60 text-orange-700 dark:text-orange-300 border-orange-200 dark:border-orange-800";
+  }
+}
+
+const PROVIDER_HINTS: Record<ModelConfig["provider"], string> = {
+  gemini: "Masukkan ID model Gemini. Contoh: gemini-2.5-flash atau gemini-3.1-flash-lite-preview",
+  byteplus: "Masukkan Endpoint ID dari dasbor Ark (awalan ep-). Contoh: ep-20260505-nplpn",
+  openrouter: "Format developer/nama-model sesuai OpenRouter. Contoh: anthropic/claude-3.5-sonnet",
+  grok: "Masukkan ID model Grok dari konsol xAI (butuh XAI_API_KEY di .env). Contoh: grok-4.7",
+};
+
 export default function AIHybridConfigPage() {
-  const router = useRouter();
-  const [adminName, setAdminName] = useState("");
-  const [adminRole, setAdminRole] = useState("");
-  const [isSuperAdmin, setIsSuperAdmin] = useState(false);
-  const [isAuthorized, setIsAuthorized] = useState(false);
-  const [accessDeniedMessage, setAccessDeniedMessage] = useState("");
+  const { authState, handleLogout, router } = usePusatAiAuth();
   const [isLoading, setIsLoading] = useState(true);
   const [isSaving, setIsSaving] = useState(false);
+  const [showLockedRules, setShowLockedRules] = useState(false);
+  const [saveNotice, setSaveNotice] = useState<{ type: "success" | "error" | ""; text: string }>({
+    type: "",
+    text: "",
+  });
   const [cacheCounts, setCacheCounts] = useState<Record<string, number>>({});
 
-  // Form State
-  const [hybridPrompt, setHybridPrompt] = useState("Anda adalah seorang Konsultan Dermatologi Kosmetik kelas dunia dan Ahli Formulasi (Cosmetic Chemist). Tugas Anda adalah menganalisis interaksi antar bahan dalam formulasi skincare dan memberikan penilaian profesional yang mudah dipahami orang awam.");
+  const [hybridPrompt, setHybridPrompt] = useState(
+    "Anda adalah seorang Konsultan Dermatologi Kosmetik kelas dunia dan Ahli Formulasi (Cosmetic Chemist). Tugas Anda adalah menganalisis interaksi antar bahan dalam formulasi skincare dan memberikan penilaian profesional yang mudah dipahami orang awam."
+  );
   const [hybridModels, setHybridModels] = useState<ModelConfig[]>([
     { provider: "gemini", model: "gemini-2.5-flash", label: "Gemini 2.5 Flash" },
     { provider: "byteplus", model: "ep-20260505074455-nplpn", label: "DeepSeek-V3.2" },
-    { provider: "gemini", model: "gemini-2.5-pro", label: "Gemini 2.5 Pro" }
+    { provider: "gemini", model: "gemini-2.5-pro", label: "Gemini 2.5 Pro" },
   ]);
   const [newModelConfig, setNewModelConfig] = useState<ModelConfig>({
     provider: "gemini",
@@ -71,64 +113,74 @@ export default function AIHybridConfigPage() {
     timeoutSeconds: DEFAULT_MODEL_TIMEOUT_SECONDS,
   });
   const [hybridUseExternal, setHybridUseExternal] = useState(false);
-  const [hybridReferences, setHybridReferences] = useState("CIR (Cosmetic Ingredient Review), PubChem, JCAD, Paula's Choice Ingredient Dictionary, SkinSort, SCCS");
+  const [hybridReferences, setHybridReferences] = useState(
+    "CIR (Cosmetic Ingredient Review), PubChem, JCAD, Paula's Choice Ingredient Dictionary, SkinSort, SCCS"
+  );
 
   useEffect(() => {
-    const profileString = sessionStorage.getItem("adminProfile");
-    if (!profileString) { router.push("/admin/login"); return; }
-    try {
-      const profile = JSON.parse(profileString);
-      setAdminName(profile.username || "Admin");
-      setAdminRole(profile.role || "STAFF");
-      const superAdminCheck = profile.role === "SUPERADMIN";
-      const isAdmin = profile.role === "ADMIN";
-      if (!superAdminCheck && !isAdmin) {
-        setAccessDeniedMessage("Anda tidak memiliki wewenang untuk mengakses Pusat AI.");
-        return;
-      }
-      setIsSuperAdmin(superAdminCheck);
-      setIsAuthorized(true);
-      fetchConfig();
-      fetchCacheCounts();
-    } catch { sessionStorage.clear(); router.push("/admin/login"); }
-  }, [router]);
+    if (authState.status !== "authorized") return;
 
-  const fetchConfig = async () => {
-    try {
-      const res = await fetch("/api/admin/deep-research/ai-config");
-      if (res.ok) {
-        const data = await res.json();
-        if (data.aihybridPromptingredient) setHybridPrompt(data.aihybridPromptingredient);
-        if (data.aihybridModelPriority) {
-          try {
-            const models = JSON.parse(data.aihybridModelPriority);
-            if (Array.isArray(models) && models.length > 0) {
-              if (typeof models[0] === 'string') setHybridModels(models.map((m: string) => ({ provider: "gemini" as const, model: m })));
-              else setHybridModels(models);
+    const controller = new AbortController();
+    (async () => {
+      try {
+        const [configRes, cacheRes] = await Promise.all([
+          fetch("/api/admin/deep-research/ai-config", {
+            cache: "no-store",
+            signal: controller.signal,
+          }),
+          fetch("/api/pusat-ai?countsOnly=true", {
+            cache: "no-store",
+            signal: controller.signal,
+          }),
+        ]);
+
+        if (configRes.ok) {
+          const data = await configRes.json();
+          if (data.aihybridPromptingredient) setHybridPrompt(data.aihybridPromptingredient);
+          if (data.aihybridModelPriority) {
+            try {
+              const models = JSON.parse(data.aihybridModelPriority);
+              if (Array.isArray(models) && models.length > 0) {
+                if (typeof models[0] === "string") {
+                  setHybridModels(
+                    models.map((m: string) => ({ provider: "gemini" as const, model: m }))
+                  );
+                } else {
+                  setHybridModels(models);
+                }
+              }
+            } catch {
+              // keep default
             }
-          } catch { /* keep default */ }
+          }
+          if (typeof data.aihybridUseExternalSources === "boolean") {
+            setHybridUseExternal(data.aihybridUseExternalSources);
+          }
+          if (data.aihybridReferenceSources) {
+            setHybridReferences(data.aihybridReferenceSources);
+          }
         }
-        if (typeof data.aihybridUseExternalSources === 'boolean') setHybridUseExternal(data.aihybridUseExternalSources);
-        if (data.aihybridReferenceSources) setHybridReferences(data.aihybridReferenceSources);
-      }
-    } catch (error) { console.error("Failed to fetch AI config", error); }
-    finally { setIsLoading(false); }
-  };
 
-  const fetchCacheCounts = async () => {
-    try {
-      const res = await fetch("/api/pusat-ai?countsOnly=true");
-      if (res.ok) {
-        const data = await res.json();
-        setCacheCounts(data.counts || {});
+        if (cacheRes.ok) {
+          const cacheData = await cacheRes.json();
+          setCacheCounts(cacheData.counts || {});
+        }
+      } catch (error: unknown) {
+        if (error instanceof DOMException && error.name === "AbortError") return;
+        console.error("Failed loading AI Hybrid config:", error);
+      } finally {
+        if (!controller.signal.aborted) {
+          setIsLoading(false);
+        }
       }
-    } catch (err) {
-      console.error("Gagal mengambil data jumlah cache:", err);
-    }
-  };
+    })();
+
+    return () => controller.abort();
+  }, [authState.status]);
 
   const handleSave = async () => {
     setIsSaving(true);
+    setSaveNotice({ type: "", text: "" });
     try {
       const normalizedModels = hybridModels.map((m) => ({
         ...m,
@@ -148,216 +200,352 @@ export default function AIHybridConfigPage() {
           aihybridReferenceSources: hybridReferences,
         }),
       });
-      if (res.ok) alert("Konfigurasi AI Hybrid berhasil disimpan!");
-      else alert("Gagal menyimpan konfigurasi.");
-    } catch (error) { console.error("Error saving config", error); alert("Terjadi kesalahan."); }
-    finally { setIsSaving(false); }
+      if (res.ok) {
+        setSaveNotice({
+          type: "success",
+          text: "Konfigurasi AI Hybrid Analyzer berhasil disimpan.",
+        });
+      } else {
+        setSaveNotice({
+          type: "error",
+          text: "Gagal menyimpan konfigurasi AI Hybrid.",
+        });
+      }
+    } catch {
+      setSaveNotice({
+        type: "error",
+        text: "Terjadi kesalahan jaringan saat menyimpan.",
+      });
+    } finally {
+      setIsSaving(false);
+    }
   };
 
-  const handleLogout = () => {
-    sessionStorage.removeItem("isAdminAuth");
-    sessionStorage.removeItem("adminProfile");
-    router.push("/admin/login");
+  const handleAddModel = () => {
+    if (!newModelConfig.model.trim()) {
+      setSaveNotice({ type: "error", text: "Model ID wajib diisi sebelum menambahkan ke antrean." });
+      return;
+    }
+    const eff = newModelConfig.reasoningEffort || "auto";
+    const timeoutSec = clampTimeoutSeconds(
+      newModelConfig.timeoutSeconds ?? DEFAULT_MODEL_TIMEOUT_SECONDS
+    );
+    setHybridModels([
+      ...hybridModels,
+      {
+        ...newModelConfig,
+        model: newModelConfig.model.trim(),
+        label: newModelConfig.label?.trim() || undefined,
+        reasoningEffort: eff,
+        useReasoning: eff === "low" || eff === "medium" || eff === "high",
+        timeoutSeconds: timeoutSec,
+      },
+    ]);
+    setNewModelConfig({
+      provider: "gemini",
+      model: "",
+      label: "",
+      reasoningEffort: "auto",
+      timeoutSeconds: DEFAULT_MODEL_TIMEOUT_SECONDS,
+    });
+    setSaveNotice({ type: "", text: "" });
   };
 
-  if (accessDeniedMessage) return (<div className="min-h-screen bg-slate-50 dark:bg-slate-950 flex items-center justify-center"><AccessDeniedModal isOpen={true} message={accessDeniedMessage} onClose={() => router.push("/admin/login")} /></div>);
-  if (!isAuthorized || isLoading) return (<div className="min-h-screen bg-slate-50 dark:bg-slate-950 flex items-center justify-center"><div className="w-10 h-10 border-4 border-slate-200 dark:border-slate-700 border-t-indigo-600 rounded-full animate-spin"></div></div>);
+  if (authState.status === "denied") {
+    return (
+      <div className="min-h-screen gradient-mesh-bg flex items-center justify-center p-4">
+        <AccessDeniedModal
+          isOpen
+          message={authState.accessDeniedMessage}
+          onClose={() => router.push("/admin/login")}
+        />
+      </div>
+    );
+  }
+
+  if (authState.status !== "authorized") return null;
 
   return (
-    <div className="min-h-screen bg-slate-50 dark:bg-slate-950 relative overflow-hidden p-4 md:p-8 lg:p-12">
-      <div className="max-w-4xl mx-auto space-y-8 relative z-10">
-        <AdminHeader adminName={adminName} adminRole={adminRole} onLogout={handleLogout} title="AI Hybrid Analyzer" subtitle="Konfigurasi analisis interaksi antar bahan dalam formulasi skincare." />
+    <div className="min-h-screen gradient-mesh-bg text-slate-900 dark:text-slate-100 p-3 sm:p-5 md:p-8 font-sans transition-colors">
+      <div className="max-w-7xl mx-auto space-y-4 sm:space-y-5">
+        {/* Clean Subpage Header (No Nav, No Crowded Title) */}
+        <AdminHeader
+          adminName={authState.adminName}
+          adminRole={authState.adminRole}
+          onLogout={handleLogout}
+          showNav={false}
+        />
 
-        {/* Breadcrumb */}
-        <motion.div initial={{ opacity: 0, y: -10 }} animate={{ opacity: 1, y: 0 }} className="flex items-center gap-2 text-sm">
-          <Link href="/admin/pusat-ai" className="text-indigo-600 dark:text-indigo-400 hover:underline font-bold">← Pusat AI</Link>
-          <span className="text-slate-400">/</span>
-          <span className="text-slate-600 dark:text-slate-300 font-bold">🧠 AI Hybrid Analyzer</span>
-        </motion.div>
+        {/* Compact Top Bar */}
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <Link
+            href="/admin/pusat-ai"
+            className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-white/95 dark:bg-slate-900/95 border border-slate-200/80 dark:border-slate-800 text-xs font-bold text-slate-600 dark:text-slate-300 hover:text-indigo-600 dark:hover:text-indigo-400 hover:border-indigo-300 dark:hover:border-indigo-700 shadow-2xs transition-colors"
+          >
+            <ArrowLeft className="w-3.5 h-3.5" />
+            Kembali ke Pusat AI
+          </Link>
 
-        <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.3, delay: 0.2 }}
-          className="bg-white dark:bg-slate-900 p-6 md:p-8 rounded-2xl shadow-sm border border-indigo-200 dark:border-indigo-800/50 space-y-6">
-          <h2 className="text-xl font-black text-slate-900 dark:text-slate-100 flex items-center gap-2">🧠 Konfigurasi AI Hybrid Analyzer</h2>
-          <p className="text-sm text-slate-500 dark:text-slate-400 font-medium -mt-3">Mengatur perilaku AI saat menganalisis interaksi antar bahan dalam formulasi skincare.</p>
+          <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-indigo-50 dark:bg-indigo-950/50 text-indigo-700 dark:text-indigo-300 border border-indigo-200/80 dark:border-indigo-800/70 text-xs font-bold">
+            <AppIcon name="brain" size={14} />
+            AI Hybrid Analyzer
+          </span>
+        </div>
 
-          <div className="space-y-6">
-            {/* 1. Prompt Identitas AI */}
-            <div>
-              <label className="block text-sm font-bold text-indigo-700 dark:text-indigo-400 mb-2 flex items-center gap-2">✏️ Prompt Identitas AI (Editable)</label>
-              <textarea value={hybridPrompt} onChange={(e) => setHybridPrompt(e.target.value)}
-                className="w-full px-4 py-3 rounded-xl border border-indigo-200 dark:border-indigo-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 focus:ring-2 focus:ring-indigo-500 outline-none transition-all h-32 custom-scrollbar text-sm"
-                placeholder="Anda adalah seorang Konsultan Dermatologi..." />
+        {/* Main Card */}
+        <motion.div
+          initial={{ opacity: 0, y: 10 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.25 }}
+          className="bg-white/95 dark:bg-slate-900/95 backdrop-blur-md rounded-2xl sm:rounded-3xl border border-slate-200/80 dark:border-slate-800 shadow-sm overflow-hidden"
+        >
+          <div className="h-1 w-full bg-gradient-to-r from-indigo-500 via-violet-500 to-teal-400" />
+
+          {isLoading ? (
+            <div className="py-20 text-center space-y-2.5">
+              <div className="w-8 h-8 border-2 border-indigo-500 border-t-transparent rounded-full animate-spin mx-auto" />
+              <p className="text-xs font-semibold text-slate-400">
+                Memuat konfigurasi AI Hybrid...
+              </p>
             </div>
-
-            {/* 2. Aturan Perilaku (LOCKED) */}
-            <div className="bg-slate-100 dark:bg-slate-800/50 p-4 rounded-xl border border-slate-300 dark:border-slate-600">
-              <label className="block text-sm font-bold text-slate-500 dark:text-slate-400 mb-2 flex items-center gap-2">🔒 Aturan Perilaku Sistem (Dikunci Permanen)</label>
-              <div className="text-xs text-slate-500 dark:text-slate-400 italic leading-relaxed font-mono bg-slate-50 dark:bg-slate-900 p-3 rounded-lg border border-slate-200 dark:border-slate-700 space-y-1.5">
-                <p>• AI HANYA bisa MENGURANGI/MENETRALISIR penalti (maks 50 poin per item)</p>
-                <p>• AI TIDAK bisa menambah skor atau memberikan bonus positif</p>
-                <p>• Penalti MUTLAK (Toksik, Hamil, Alergi, Tanpa UV) TIDAK bisa disentuh</p>
-                <p>• Bahan tanpa aiContext + sumber luar OFF = AI dilarang menyesuaikan</p>
-                <p>• Output WAJIB bahasa Indonesia, DILARANG menyebutkan angka skor</p>
-                <p>• AI wajib mempertimbangkan urutan bahan (konsentrasi tinggi → rendah)</p>
-                <p>• AI wajib memvalidasi parameter database: Aman Bumil, Aman Sensitif, Blacklist & Alasan, serta Tingkat Komedogenik (0-5)</p>
-                <p>• Laporan rekomendasi akhir wajib ditulis dalam 1 PARAGRAF UTUH tanpa list/newline, menyertakan klasifikasi, kecocokan, uji usap, dan outlook efektivitas, serta menuliskan nama INCI pemicu sensitivitas secara jelas agar menjadi tombol interaktif</p>
-                <div className="border-t border-slate-200 dark:border-slate-800 my-2 pt-2 text-indigo-600 dark:text-indigo-400 font-bold">
-                  ⚠️ PARAMETER & KONDISI KLINIS MUTLAK (AKTIF):
+          ) : (
+            <div className="p-5 sm:p-7 space-y-8">
+              {saveNotice.text && (
+                <div
+                  className={`p-3.5 rounded-2xl text-xs sm:text-sm font-bold border flex items-center gap-2 ${
+                    saveNotice.type === "success"
+                      ? "bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 border-emerald-200 dark:border-emerald-800"
+                      : "bg-rose-50 dark:bg-rose-950/40 text-rose-700 dark:text-rose-300 border-rose-200 dark:border-rose-800"
+                  }`}
+                >
+                  {saveNotice.type === "success" ? (
+                    <Check className="w-4 h-4 shrink-0" />
+                  ) : (
+                    <AlertTriangle className="w-4 h-4 shrink-0" />
+                  )}
+                  <span>{saveNotice.text}</span>
                 </div>
-                <p>• <b>Definisi Kulit Sensitif</b>: Kondisi barrier stratum corneum rusak/TEWL tinggi (bukan bawaan lahir); menilai ketidakamanan SLS/Alkohol Denat vs keamanan Ceramide/Panthenol/Centella.</p>
-                <p>• <b>Kelas Pelembap</b>: Mengidentifikasi moistLight (humektan), moistMedium (emolien), dan moistHeavy (oklusif) sesuai profil sebum/kering pengguna.</p>
-                <p>• <b>Tingkat Eksfoliasi (HARSH)</b>: Level 1 (PHA/LHA/Mandelic), Level 2 (Lactic/BHA), Level 3 (Glycolic/Retinol/Tretinoin).</p>
-                <p>• <b>Kekuatan Buffer (BUFFER)</b>: Level 1 (Aloe/Chamomile), Level 2 (Panthenol), Level 3 (Madecassoside/Ceramide Complex).</p>
-                <p>• <b>Kategori Filter UV</b>: Membedakan Mineral/Physical (aman/soothing) vs Chemical (sensitisasi panas pada barrier rusak).</p>
-                <p>• <b>Logika Kontak Fisik</b>: Wash-Off (FACEWASH: kontak singkat ~60 detik mengurangi risiko iritasi/oklusi) vs Leave-On (MOISTURIZER & SUNSCREEN: kontak penuh maks).</p>
-              </div>
-            </div>
-
-            {/* 3. Sumber Referensi */}
-            <div>
-              <label className="block text-sm font-bold text-indigo-700 dark:text-indigo-400 mb-2">📖 Sumber Referensi Formulasi</label>
-              <div className="flex items-center gap-3 mb-3">
-                <label className="flex items-center gap-2 cursor-pointer">
-                  <input type="checkbox" checked={hybridUseExternal} onChange={(e) => setHybridUseExternal(e.target.checked)}
-                    className="w-5 h-5 text-indigo-600 rounded border-gray-300 focus:ring-indigo-500" />
-                  <span className={`text-sm font-bold ${hybridUseExternal ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400'}`}>
-                    {hybridUseExternal ? '🟢 AI boleh merujuk sumber luar' : '🔴 AI hanya pakai database (aiContext)'}
-                  </span>
-                </label>
-              </div>
-              {hybridUseExternal && (
-                <textarea value={hybridReferences} onChange={(e) => setHybridReferences(e.target.value)}
-                  className="w-full px-4 py-3 rounded-xl border border-indigo-200 dark:border-indigo-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 focus:ring-2 focus:ring-indigo-500 outline-none transition-all h-20 text-sm"
-                  placeholder="CIR, PubChem, JCAD, Paula's Choice..." />
               )}
-            </div>
 
-            {/* 4. Model AI Prioritas (Sortable) */}
-            <div>
-              <label className="block text-sm font-bold text-indigo-700 dark:text-indigo-400 mb-2">🤖 Urutan Model AI (Fallback Cascade)</label>
-              <Reorder.Group axis="y" values={hybridModels} onReorder={setHybridModels} className="space-y-3 mb-6">
-                {hybridModels.map((item, idx) => (
-                  <Reorder.Item key={`${item.provider}-${item.model}`} value={item}
-                    className="group flex items-center gap-4 bg-white dark:bg-slate-800 p-3 rounded-xl border border-slate-200 dark:border-slate-700 shadow-sm cursor-grab active:cursor-grabbing relative">
-                    {/* Drag Handle */}
-                    <div className="flex flex-col items-center justify-center border-r border-slate-100 dark:border-slate-700 pr-3 shrink-0 text-slate-300 hover:text-slate-500 transition-colors" title="Tahan dan geser">
-                      <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={2.5} stroke="currentColor" className="w-6 h-6"><path strokeLinecap="round" strokeLinejoin="round" d="M3.75 9h16.5m-16.5 6.75h16.5" /></svg>
-                    </div>
-                    <div className="flex-1 min-w-0 flex flex-wrap sm:flex-nowrap items-center gap-2 sm:gap-3">
-                      <span className="shrink-0 w-6 h-6 flex items-center justify-center bg-indigo-100 text-indigo-700 dark:bg-indigo-900 dark:text-indigo-300 rounded-full text-xs font-bold">{hybridModels.indexOf(item) + 1}</span>
-                      <span className={`shrink-0 text-xs font-bold px-2 py-1 rounded ${item.provider === 'gemini' ? 'bg-emerald-100 text-emerald-700' : item.provider === 'byteplus' ? 'bg-blue-100 text-blue-700' : item.provider === 'grok' ? 'bg-slate-900 text-white dark:bg-slate-100 dark:text-slate-900' : 'bg-orange-100 text-orange-700'}`}>{item.provider.toUpperCase()}</span>
-                      <div className="flex flex-col truncate flex-1 min-w-[140px]">
-                        <span className="font-mono text-sm font-bold text-slate-800 dark:text-slate-200 truncate">{item.model}</span>
-                        {item.label && <span className="text-xs text-slate-500 truncate">{item.label}</span>}
-                      </div>
+              {/* SECTION 1: URUTAN MODEL AI (FALLBACK CASCADE) — PRIORITAS UTAMA */}
+              <section className="space-y-4">
+                <div className="flex flex-wrap items-center justify-between gap-2 pb-2.5 border-b border-slate-100 dark:border-slate-800">
+                  <div className="flex items-center gap-2">
+                    <AppIcon name="robot" size={18} />
+                    <h2 className="text-xs font-extrabold uppercase tracking-wider text-slate-800 dark:text-slate-200">
+                      1. Urutan Model AI (Fallback Cascade)
+                    </h2>
+                  </div>
+                  <span className="text-[11px] font-semibold text-slate-400 dark:text-slate-500">
+                    Geser kartu untuk mengatur prioritas — model #1 dicoba terlebih dahulu
+                  </span>
+                </div>
 
-                      {/* Konfigurasi Reasoning Effort (General untuk semua provider yang mendukung) */}
-                      <label
-                        className="flex items-center gap-1 shrink-0 px-2 py-1 rounded-md bg-purple-50 dark:bg-purple-900/15 border border-purple-200 dark:border-purple-800/70"
-                        title="Tingkat penalaran internal (reasoning_effort). Gunakan Low untuk model flagship reasoning seperti Grok 4.7 agar respons cepat & bebas timeout."
-                        onPointerDown={(e) => e.stopPropagation()}
+                <Reorder.Group
+                  axis="y"
+                  values={hybridModels}
+                  onReorder={setHybridModels}
+                  className="space-y-2.5"
+                >
+                  {hybridModels.map((item) => {
+                    const currentIdx = hybridModels.indexOf(item);
+                    const count = cacheCounts[item.model] ?? 0;
+
+                    return (
+                      <Reorder.Item
+                        key={`${item.provider}-${item.model}`}
+                        value={item}
+                        className="group bg-slate-50/80 dark:bg-slate-800/50 hover:bg-white dark:hover:bg-slate-800 p-3.5 rounded-2xl border border-slate-200/80 dark:border-slate-700/80 shadow-2xs cursor-grab active:cursor-grabbing transition-colors"
                       >
-                        <span className="text-[10px] font-black text-purple-700 dark:text-purple-300 select-none">🧠</span>
-                        <select
-                          aria-label={`Reasoning effort untuk ${item.model}`}
-                          value={getDisplayedReasoningEffort(item)}
-                          onChange={(e) => {
-                            const val = e.target.value as ReasoningEffortLevel;
-                            const newArr = [...hybridModels];
-                            const ci = hybridModels.indexOf(item);
-                            newArr[ci] = {
-                              ...item,
-                              reasoningEffort: val,
-                              useReasoning: val === "low" || val === "medium" || val === "high",
-                            };
-                            setHybridModels(newArr);
-                          }}
-                          className="bg-transparent text-[10px] font-black text-purple-700 dark:text-purple-300 outline-none cursor-pointer"
-                        >
-                          {REASONING_EFFORT_OPTIONS.map((opt) => (
-                            <option
-                              key={opt.value}
-                              value={opt.value}
-                              className="bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-200 font-semibold"
+                        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+                          {/* Left: Handle + Rank + Provider + Model Name */}
+                          <div className="flex items-center gap-3 min-w-0 flex-1">
+                            <div
+                              className="text-slate-300 dark:text-slate-600 group-hover:text-slate-500 dark:group-hover:text-slate-400 shrink-0"
+                              title="Tahan dan geser untuk mengurutkan"
                             >
-                              {opt.label}
-                            </option>
-                          ))}
-                        </select>
-                      </label>
+                              <GripVertical className="w-5 h-5" />
+                            </div>
 
-                      {/* Konfigurasi Timeout Per-Model (detik, 8-110s) */}
-                      <label
-                        className="flex items-center gap-1 shrink-0 px-2 py-1 rounded-md bg-amber-50 dark:bg-amber-900/15 border border-amber-200 dark:border-amber-800/70"
-                        title="Batas waktu tunggu model ini (8–110 detik). Naikkan ke 60–90 detik untuk menguji model thinking yang lama."
-                        onPointerDown={(e) => e.stopPropagation()}
-                      >
-                        <span className="text-[10px] font-black text-amber-700 dark:text-amber-300 select-none">⏱️</span>
-                        <input
-                          type="number"
-                          min={MIN_MODEL_TIMEOUT_SECONDS}
-                          max={MAX_MODEL_TIMEOUT_SECONDS}
-                          aria-label={`Timeout detik untuk ${item.model}`}
-                          value={item.timeoutSeconds ?? DEFAULT_MODEL_TIMEOUT_SECONDS}
-                          onChange={(e) => {
-                            const parsed = Number(e.target.value);
-                            const newArr = [...hybridModels];
-                            const ci = hybridModels.indexOf(item);
-                            newArr[ci] = {
-                              ...item,
-                              timeoutSeconds: Number.isNaN(parsed)
-                                ? DEFAULT_MODEL_TIMEOUT_SECONDS
-                                : parsed,
-                            };
-                            setHybridModels(newArr);
-                          }}
-                          onBlur={(e) => {
-                            const clamped = clampTimeoutSeconds(Number(e.target.value));
-                            const newArr = [...hybridModels];
-                            const ci = hybridModels.indexOf(item);
-                            newArr[ci] = { ...item, timeoutSeconds: clamped };
-                            setHybridModels(newArr);
-                          }}
-                          className="w-11 bg-transparent text-[11px] font-black text-amber-800 dark:text-amber-300 outline-none text-center tabular-nums"
-                        />
-                        <span className="text-[10px] font-bold text-amber-700/80 dark:text-amber-400/80 select-none">s</span>
-                      </label>
+                            <span className="w-6 h-6 rounded-full bg-indigo-100 dark:bg-indigo-950 text-indigo-700 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-800 text-xs font-black flex items-center justify-center shrink-0 tabular-nums">
+                              {currentIdx + 1}
+                            </span>
 
-                      {/* Lencana Jumlah Cache */}
-                      {cacheCounts[item.model] !== undefined && cacheCounts[item.model] > 0 ? (
-                        <span className="shrink-0 text-[10px] font-black px-2.5 py-0.5 rounded-full bg-indigo-100 text-indigo-700 dark:bg-indigo-950 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-800 animate-pulse">
-                          ⚡ {cacheCounts[item.model]} Cache
-                        </span>
-                      ) : (
-                        <span className="shrink-0 text-[10px] font-medium px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-400 dark:bg-slate-800 dark:text-slate-600 border border-slate-200 dark:border-slate-700">
-                          0 Cache
-                        </span>
-                      )}
-                    </div>
-                    <div className="flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
-                      {hybridModels.indexOf(item) !== 0 && (
-                        <button onClick={() => { const ci = hybridModels.indexOf(item); const a = [...hybridModels]; a.splice(ci, 1); a.unshift(item); setHybridModels(a); }}
-                          className="shrink-0 px-2 py-1 text-[10px] font-bold text-slate-500 hover:text-indigo-600 hover:bg-indigo-50 dark:hover:bg-indigo-900/30 rounded-md transition-colors" title="Pindahkan ke Paling Atas">↑ Puncak</button>
-                      )}
-                      {hybridModels.indexOf(item) !== hybridModels.length - 1 && (
-                        <button onClick={() => { const ci = hybridModels.indexOf(item); const a = [...hybridModels]; a.splice(ci, 1); a.push(item); setHybridModels(a); }}
-                          className="shrink-0 px-2 py-1 text-[10px] font-bold text-slate-500 hover:text-indigo-600 hover:bg-indigo-50 dark:hover:bg-indigo-900/30 rounded-md transition-colors" title="Pindahkan ke Paling Bawah">↓ Dasar</button>
-                      )}
-                    </div>
-                    <button onClick={() => setHybridModels(hybridModels.filter((_, i) => i !== hybridModels.indexOf(item)))}
-                      className="shrink-0 p-2 text-red-400 hover:text-red-600 hover:bg-red-50 dark:hover:bg-red-900/30 rounded-lg transition-colors" title="Hapus Model">
-                      <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5" viewBox="0 0 20 20" fill="currentColor"><path fillRule="evenodd" d="M9 2a1 1 0 00-.894.553L7.382 4H4a1 1 0 000 2v10a2 2 0 002 2h8a2 2 0 002-2V6a1 1 0 100-2h-3.382l-.724-1.447A1 1 0 0011 2H9zM7 8a1 1 0 012 0v6a1 1 0 11-2 0V8zm5-1a1 1 0 00-1 1v6a1 1 0 102 0V8a1 1 0 00-1-1z" clipRule="evenodd" /></svg>
-                    </button>
-                  </Reorder.Item>
-                ))}
-              </Reorder.Group>
+                            <span
+                              className={`shrink-0 text-[10px] font-black uppercase tracking-wider px-2 py-0.5 rounded-md border ${getProviderBadgeClass(
+                                item.provider
+                              )}`}
+                            >
+                              {item.provider}
+                            </span>
 
-              {/* Form Tambah Model */}
-              <div className="bg-indigo-50/50 dark:bg-indigo-900/10 p-4 rounded-xl border border-indigo-100 dark:border-indigo-800/30">
-                <p className="text-sm font-bold text-indigo-800 dark:text-indigo-300 mb-3 flex items-center gap-2"><span>➕</span> Tambah Model Baru</p>
-                <div className="grid grid-cols-1 sm:grid-cols-12 gap-3 mb-3">
-                  <div className="sm:col-span-3">
+                            <div className="min-w-0 flex-1">
+                              <p className="font-mono text-xs sm:text-sm font-bold text-slate-900 dark:text-slate-100 truncate">
+                                {item.model}
+                              </p>
+                              {item.label && (
+                                <p className="text-[11px] text-slate-500 dark:text-slate-400 truncate">
+                                  {item.label}
+                                </p>
+                              )}
+                            </div>
+                          </div>
+
+                          {/* Right: Reasoning + Timeout + Cache + Quick Actions */}
+                          <div
+                            className="flex flex-wrap items-center gap-2 pl-8 lg:pl-0 shrink-0"
+                            onPointerDown={(e) => e.stopPropagation()}
+                          >
+                            {/* Reasoning Select */}
+                            <label
+                              className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-violet-50/80 dark:bg-violet-950/40 border border-violet-200/80 dark:border-violet-800/70"
+                              title="Tingkat penalaran internal (reasoning_effort)"
+                            >
+                              <Cpu className="w-3.5 h-3.5 text-violet-600 dark:text-violet-400 shrink-0" />
+                              <select
+                                aria-label={`Reasoning effort untuk ${item.model}`}
+                                value={getDisplayedReasoningEffort(item)}
+                                onChange={(e) => {
+                                  const val = e.target.value as ReasoningEffortLevel;
+                                  const next = [...hybridModels];
+                                  next[currentIdx] = {
+                                    ...item,
+                                    reasoningEffort: val,
+                                    useReasoning:
+                                      val === "low" || val === "medium" || val === "high",
+                                  };
+                                  setHybridModels(next);
+                                }}
+                                className="bg-transparent text-[11px] font-bold text-violet-800 dark:text-violet-300 outline-none cursor-pointer"
+                              >
+                                {REASONING_EFFORT_OPTIONS.map((opt) => (
+                                  <option
+                                    key={opt.value}
+                                    value={opt.value}
+                                    className="bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-200"
+                                  >
+                                    {opt.label}
+                                  </option>
+                                ))}
+                              </select>
+                            </label>
+
+                            {/* Timeout Input */}
+                            <label
+                              className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-amber-50/80 dark:bg-amber-950/40 border border-amber-200/80 dark:border-amber-800/70"
+                              title="Batas waktu tunggu model (8–110 detik)"
+                            >
+                              <Clock className="w-3.5 h-3.5 text-amber-600 dark:text-amber-400 shrink-0" />
+                              <input
+                                type="number"
+                                min={MIN_MODEL_TIMEOUT_SECONDS}
+                                max={MAX_MODEL_TIMEOUT_SECONDS}
+                                aria-label={`Timeout detik untuk ${item.model}`}
+                                value={item.timeoutSeconds ?? DEFAULT_MODEL_TIMEOUT_SECONDS}
+                                onChange={(e) => {
+                                  const parsed = Number(e.target.value);
+                                  const next = [...hybridModels];
+                                  next[currentIdx] = {
+                                    ...item,
+                                    timeoutSeconds: Number.isNaN(parsed)
+                                      ? DEFAULT_MODEL_TIMEOUT_SECONDS
+                                      : parsed,
+                                  };
+                                  setHybridModels(next);
+                                }}
+                                onBlur={(e) => {
+                                  const clamped = clampTimeoutSeconds(Number(e.target.value));
+                                  const next = [...hybridModels];
+                                  next[currentIdx] = { ...item, timeoutSeconds: clamped };
+                                  setHybridModels(next);
+                                }}
+                                className="w-10 bg-transparent text-[11px] font-extrabold text-amber-800 dark:text-amber-300 outline-none text-center tabular-nums"
+                              />
+                              <span className="text-[10px] font-bold text-amber-700/80 dark:text-amber-400/80">
+                                dtk
+                              </span>
+                            </label>
+
+                            {/* Cache Badge */}
+                            <span
+                              className={`inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl text-[11px] font-bold border tabular-nums ${
+                                count > 0
+                                  ? "bg-indigo-50 dark:bg-indigo-950/50 text-indigo-700 dark:text-indigo-300 border-indigo-200/80 dark:border-indigo-800/70"
+                                  : "bg-white dark:bg-slate-900 text-slate-400 dark:text-slate-500 border-slate-200 dark:border-slate-700"
+                              }`}
+                            >
+                              <Zap className="w-3 h-3" />
+                              {count} Cache
+                            </span>
+
+                            {/* Move / Delete Buttons */}
+                            <div className="inline-flex items-center gap-1">
+                              {currentIdx !== 0 && (
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    const next = [...hybridModels];
+                                    next.splice(currentIdx, 1);
+                                    next.unshift(item);
+                                    setHybridModels(next);
+                                  }}
+                                  title="Pindahkan ke prioritas #1"
+                                  className="w-8 h-8 rounded-lg bg-white dark:bg-slate-900 hover:bg-indigo-50 dark:hover:bg-indigo-950/50 text-slate-500 hover:text-indigo-600 dark:hover:text-indigo-400 border border-slate-200 dark:border-slate-700 flex items-center justify-center transition-colors cursor-pointer"
+                                >
+                                  <ArrowUpToLine className="w-3.5 h-3.5" />
+                                </button>
+                              )}
+                              {currentIdx !== hybridModels.length - 1 && (
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    const next = [...hybridModels];
+                                    next.splice(currentIdx, 1);
+                                    next.push(item);
+                                    setHybridModels(next);
+                                  }}
+                                  title="Pindahkan ke urutan paling bawah"
+                                  className="w-8 h-8 rounded-lg bg-white dark:bg-slate-900 hover:bg-indigo-50 dark:hover:bg-indigo-950/50 text-slate-500 hover:text-indigo-600 dark:hover:text-indigo-400 border border-slate-200 dark:border-slate-700 flex items-center justify-center transition-colors cursor-pointer"
+                                >
+                                  <ArrowDownToLine className="w-3.5 h-3.5" />
+                                </button>
+                              )}
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  setHybridModels(
+                                    hybridModels.filter((_, idx) => idx !== currentIdx)
+                                  )
+                                }
+                                title="Hapus model dari antrean"
+                                className="w-8 h-8 rounded-lg bg-rose-50/80 dark:bg-rose-950/40 hover:bg-rose-500 text-rose-600 dark:text-rose-400 hover:text-white border border-rose-200/80 dark:border-rose-800/70 flex items-center justify-center transition-colors cursor-pointer"
+                              >
+                                <Trash2 className="w-3.5 h-3.5" />
+                              </button>
+                            </div>
+                          </div>
+                        </div>
+                      </Reorder.Item>
+                    );
+                  })}
+                </Reorder.Group>
+
+                {/* Form Tambah Model Baru */}
+                <div className="p-4 rounded-2xl bg-indigo-50/50 dark:bg-indigo-950/20 border border-indigo-200/70 dark:border-indigo-800/50 space-y-3">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <p className="text-xs font-extrabold text-indigo-800 dark:text-indigo-300 flex items-center gap-1.5">
+                      <Plus className="w-4 h-4" />
+                      Tambah Model ke Antrean Fallback
+                    </p>
+                    <span className="text-[11px] text-slate-500 dark:text-slate-400 inline-flex items-center gap-1">
+                      <HelpCircle className="w-3.5 h-3.5 text-indigo-500 shrink-0" />
+                      {PROVIDER_HINTS[newModelConfig.provider]}
+                    </span>
+                  </div>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-12 gap-2.5">
                     <select
+                      aria-label="Provider AI"
                       value={newModelConfig.provider}
                       onChange={(e) => {
                         const nextProvider = e.target.value as ModelConfig["provider"];
@@ -370,121 +558,223 @@ export default function AIHybridConfigPage() {
                               : "auto",
                         });
                       }}
-                      className="w-full px-3 py-2 rounded-lg border border-indigo-200 dark:border-indigo-700 bg-white dark:bg-slate-800 text-sm outline-none">
+                      className="sm:col-span-3 px-3 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs sm:text-sm font-semibold outline-none focus:ring-2 focus:ring-indigo-500/40"
+                    >
                       <option value="gemini">Gemini</option>
-                      <option value="byteplus">BytePlus (OpenAI)</option>
+                      <option value="byteplus">BytePlus (Ark)</option>
                       <option value="openrouter">OpenRouter</option>
                       <option value="grok">Grok (xAI)</option>
                     </select>
+
+                    <input
+                      type="text"
+                      placeholder={
+                        newModelConfig.provider === "gemini"
+                          ? "ID Model (mis. gemini-2.5-flash)"
+                          : newModelConfig.provider === "byteplus"
+                            ? "Endpoint ID (mis. ep-202605...)"
+                            : newModelConfig.provider === "grok"
+                              ? "ID Model (mis. grok-4.7)"
+                              : "Format developer/model"
+                      }
+                      value={newModelConfig.model}
+                      onChange={(e) =>
+                        setNewModelConfig({ ...newModelConfig, model: e.target.value })
+                      }
+                      className="sm:col-span-5 px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs sm:text-sm font-mono outline-none focus:ring-2 focus:ring-indigo-500/40"
+                    />
+
+                    <input
+                      type="text"
+                      placeholder="Label tampilan (Opsional)"
+                      value={newModelConfig.label || ""}
+                      onChange={(e) =>
+                        setNewModelConfig({ ...newModelConfig, label: e.target.value })
+                      }
+                      className="sm:col-span-4 px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs sm:text-sm outline-none focus:ring-2 focus:ring-indigo-500/40"
+                    />
                   </div>
-                  <div className="sm:col-span-5 relative group">
-                    <div className="absolute right-3 top-1/2 -translate-y-1/2 text-indigo-400 dark:text-indigo-500 cursor-help flex items-center justify-center w-5 h-5 rounded-full border border-indigo-200 dark:border-indigo-700 text-[10px] font-bold bg-white dark:bg-slate-800 hover:bg-indigo-50 hover:text-indigo-600 transition-colors">?</div>
-                    <div className="absolute opacity-0 pointer-events-none group-hover:opacity-100 group-hover:pointer-events-auto transition-opacity z-10 bottom-full left-1/2 -translate-x-1/2 mb-2 w-64 bg-slate-900 text-white text-[11px] p-2.5 rounded-lg shadow-xl text-center font-medium leading-relaxed">
-                      {newModelConfig.provider === 'gemini' && "Masukkan versi model Gemini. Contoh: gemini-3.1-flash-lite-preview"}
-                      {newModelConfig.provider === 'byteplus' && "Masukkan Endpoint ID dari dasbor Ark, berawalan 'ep-'. Contoh: ep-20260505-nplpn"}
-                      {newModelConfig.provider === 'openrouter' && "Masukkan format 'developer/nama-model' sesuai situs OpenRouter. Contoh: anthropic/claude-3.5-sonnet"}
-                      {newModelConfig.provider === 'grok' && "Masukkan ID model Grok dari konsol xAI (membutuhkan XAI_API_KEY di .env). Contoh: grok-4.7 atau grok-4.20-0309-non-reasoning"}
-                      <div className="absolute top-full left-1/2 -translate-x-1/2 border-4 border-transparent border-t-slate-900"></div>
+
+                  <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
+                    <div className="flex flex-wrap items-center gap-2.5">
+                      <label className="inline-flex items-center gap-1.5 text-xs font-bold text-slate-600 dark:text-slate-300">
+                        <Cpu className="w-3.5 h-3.5 text-violet-500" />
+                        <span>Reasoning:</span>
+                        <select
+                          value={newModelConfig.reasoningEffort || "auto"}
+                          onChange={(e) => {
+                            const val = e.target.value as ReasoningEffortLevel;
+                            setNewModelConfig({
+                              ...newModelConfig,
+                              reasoningEffort: val,
+                              useReasoning: val === "low" || val === "medium" || val === "high",
+                            });
+                          }}
+                          className="px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs font-bold outline-none"
+                        >
+                          {REASONING_EFFORT_OPTIONS.map((opt) => (
+                            <option key={opt.value} value={opt.value}>
+                              {opt.label}
+                            </option>
+                          ))}
+                        </select>
+                      </label>
+
+                      <label className="inline-flex items-center gap-1.5 text-xs font-bold text-slate-600 dark:text-slate-300">
+                        <Clock className="w-3.5 h-3.5 text-amber-500" />
+                        <span>Timeout:</span>
+                        <div className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900">
+                          <input
+                            type="number"
+                            min={MIN_MODEL_TIMEOUT_SECONDS}
+                            max={MAX_MODEL_TIMEOUT_SECONDS}
+                            value={newModelConfig.timeoutSeconds ?? DEFAULT_MODEL_TIMEOUT_SECONDS}
+                            onChange={(e) =>
+                              setNewModelConfig({
+                                ...newModelConfig,
+                                timeoutSeconds: Number(e.target.value),
+                              })
+                            }
+                            onBlur={(e) =>
+                              setNewModelConfig({
+                                ...newModelConfig,
+                                timeoutSeconds: clampTimeoutSeconds(Number(e.target.value)),
+                              })
+                            }
+                            className="w-11 bg-transparent text-xs font-extrabold outline-none text-center tabular-nums"
+                          />
+                          <span className="text-[11px] font-semibold text-slate-400">detik</span>
+                        </div>
+                      </label>
                     </div>
-                    <input type="text" placeholder={newModelConfig.provider === 'gemini' ? "e.g. gemini-3.1-flash" : newModelConfig.provider === 'byteplus' ? "e.g. ep-202605..." : newModelConfig.provider === 'grok' ? "e.g. grok-4.7" : "e.g. anthropic/claude-3"}
-                      value={newModelConfig.model} onChange={(e) => setNewModelConfig({...newModelConfig, model: e.target.value})}
-                      className="w-full pl-3 pr-9 py-2 rounded-lg border border-indigo-200 dark:border-indigo-700 bg-white dark:bg-slate-800 text-sm outline-none placeholder:text-slate-400 dark:placeholder:text-slate-500 transition-all focus:ring-2 focus:ring-indigo-500/50" />
-                  </div>
-                  <div className="sm:col-span-4">
-                    <input type="text" placeholder="Label (Opsional)" value={newModelConfig.label} onChange={(e) => setNewModelConfig({...newModelConfig, label: e.target.value})}
-                      className="w-full px-3 py-2 rounded-lg border border-indigo-200 dark:border-indigo-700 bg-white dark:bg-slate-800 text-sm outline-none" />
-                  </div>
-                </div>
-                <div className="mb-4 flex flex-col gap-2">
-                  <div className="flex flex-wrap items-center gap-3">
-                    <label className="flex items-center gap-2 text-xs font-bold text-slate-700 dark:text-slate-300 shrink-0">
-                      <span>🧠 Reasoning Effort:</span>
-                      <select
-                        value={newModelConfig.reasoningEffort || "auto"}
-                        onChange={(e) => {
-                          const val = e.target.value as ReasoningEffortLevel;
-                          setNewModelConfig({
-                            ...newModelConfig,
-                            reasoningEffort: val,
-                            useReasoning: val === "low" || val === "medium" || val === "high",
-                          });
-                        }}
-                        className="px-2.5 py-1.5 rounded-lg border border-indigo-200 dark:border-indigo-700 bg-white dark:bg-slate-800 text-xs font-bold text-slate-800 dark:text-slate-200 outline-none"
-                      >
-                        {REASONING_EFFORT_OPTIONS.map((opt) => (
-                          <option key={opt.value} value={opt.value}>
-                            {opt.label}
-                          </option>
-                        ))}
-                      </select>
-                    </label>
 
-                    <label className="flex items-center gap-2 text-xs font-bold text-slate-700 dark:text-slate-300 shrink-0">
-                      <span>⏱️ Timeout:</span>
-                      <div className="flex items-center gap-1 px-2.5 py-1 rounded-lg border border-indigo-200 dark:border-indigo-700 bg-white dark:bg-slate-800">
-                        <input
-                          type="number"
-                          min={MIN_MODEL_TIMEOUT_SECONDS}
-                          max={MAX_MODEL_TIMEOUT_SECONDS}
-                          value={newModelConfig.timeoutSeconds ?? DEFAULT_MODEL_TIMEOUT_SECONDS}
-                          onChange={(e) =>
-                            setNewModelConfig({
-                              ...newModelConfig,
-                              timeoutSeconds: Number(e.target.value),
-                            })
-                          }
-                          onBlur={(e) =>
-                            setNewModelConfig({
-                              ...newModelConfig,
-                              timeoutSeconds: clampTimeoutSeconds(Number(e.target.value)),
-                            })
-                          }
-                          className="w-12 bg-transparent text-xs font-bold text-slate-800 dark:text-slate-200 outline-none text-center tabular-nums"
-                        />
-                        <span className="text-[11px] font-semibold text-slate-500">detik</span>
-                      </div>
-                    </label>
+                    <button
+                      type="button"
+                      onClick={handleAddModel}
+                      className="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold transition-all active:scale-95 inline-flex items-center gap-1.5 cursor-pointer shadow-2xs"
+                    >
+                      <Plus className="w-3.5 h-3.5" />
+                      Tambahkan ke Antrean
+                    </button>
                   </div>
-                  <span className="text-[11px] text-slate-500 dark:text-slate-400">
-                    Gunakan <strong>Low (Cepat)</strong> + timeout <strong>45–90 detik</strong> untuk menguji model thinking berat (seperti Grok 4.7 / DeepSeek R1). Batas aman: 8–110 detik.
-                  </span>
                 </div>
+              </section>
+
+              {/* SECTION 2: PROMPT IDENTITAS & SUMBER REFERENSI */}
+              <section className="space-y-4">
+                <div className="flex items-center gap-2 pb-2.5 border-b border-slate-100 dark:border-slate-800">
+                  <AppIcon name="pencil" size={18} />
+                  <h2 className="text-xs font-extrabold uppercase tracking-wider text-slate-800 dark:text-slate-200">
+                    2. Prompt Identitas AI &amp; Sumber Referensi
+                  </h2>
+                </div>
+
+                <div className="space-y-1.5">
+                  <label
+                    htmlFor="hybridPrompt"
+                    className="block text-xs font-bold uppercase tracking-wider text-slate-600 dark:text-slate-400"
+                  >
+                    Prompt Identitas AI (Editable)
+                  </label>
+                  <textarea
+                    id="hybridPrompt"
+                    rows={4}
+                    value={hybridPrompt}
+                    onChange={(e) => setHybridPrompt(e.target.value)}
+                    placeholder="Anda adalah seorang Konsultan Dermatologi..."
+                    className="w-full px-4 py-3 rounded-2xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 text-sm leading-relaxed outline-none focus:ring-2 focus:ring-indigo-500/40 focus:border-indigo-500"
+                  />
+                </div>
+
+                {/* Sumber Referensi */}
+                <div className="p-4 rounded-2xl bg-slate-50/80 dark:bg-slate-800/40 border border-slate-200/70 dark:border-slate-700/70 space-y-3">
+                  <label className="flex items-start gap-3 cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={hybridUseExternal}
+                      onChange={(e) => setHybridUseExternal(e.target.checked)}
+                      className="w-4 h-4 mt-0.5 accent-indigo-600 rounded shrink-0"
+                    />
+                    <div>
+                      <span className="block text-sm font-bold text-slate-900 dark:text-slate-100">
+                        {hybridUseExternal
+                          ? "AI diizinkan merujuk sumber referensi luar"
+                          : "AI hanya menggunakan konteks database internal (aiContext)"}
+                      </span>
+                      <span className="block text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+                        Aktifkan bila ingin AI melengkapi penalaran menggunakan literatur dermatologi di bawah ini.
+                      </span>
+                    </div>
+                  </label>
+
+                  {hybridUseExternal && (
+                    <textarea
+                      rows={2}
+                      value={hybridReferences}
+                      onChange={(e) => setHybridReferences(e.target.value)}
+                      placeholder="CIR, PubChem, JCAD, Paula's Choice..."
+                      className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 text-xs sm:text-sm outline-none focus:ring-2 focus:ring-indigo-500/40"
+                    />
+                  )}
+                </div>
+
+                {/* Collapsible Locked System Rules */}
+                <div className="rounded-2xl border border-slate-200/80 dark:border-slate-700/80 bg-slate-50/60 dark:bg-slate-800/30 overflow-hidden">
+                  <button
+                    type="button"
+                    onClick={() => setShowLockedRules((prev) => !prev)}
+                    className="w-full px-4 py-3 flex items-center justify-between gap-3 text-left hover:bg-slate-100/70 dark:hover:bg-slate-800/60 transition-colors cursor-pointer"
+                  >
+                    <div className="flex items-center gap-2 text-xs font-extrabold text-slate-600 dark:text-slate-300">
+                      <Lock className="w-3.5 h-3.5 text-slate-400" />
+                      Aturan Perilaku Sistem &amp; Parameter Klinis Mutlak (Terkunci Permanen)
+                    </div>
+                    {showLockedRules ? (
+                      <ChevronUp className="w-4 h-4 text-slate-400 shrink-0" />
+                    ) : (
+                      <ChevronDown className="w-4 h-4 text-slate-400 shrink-0" />
+                    )}
+                  </button>
+
+                  {showLockedRules && (
+                    <div className="px-4 pb-4 pt-1 border-t border-slate-200/70 dark:border-slate-700/70 text-xs text-slate-600 dark:text-slate-400 leading-relaxed space-y-1.5 font-mono">
+                      <p>• AI HANYA bisa mengurangi/menetralisir penalti (maks 50 poin per item)</p>
+                      <p>• AI TIDAK bisa menambah skor atau memberikan bonus positif</p>
+                      <p>• Penalti MUTLAK (Toksik, Hamil, Alergi, Tanpa UV) TIDAK bisa disentuh</p>
+                      <p>• Bahan tanpa aiContext + sumber luar OFF = AI dilarang menyesuaikan</p>
+                      <p>• Output WAJIB Bahasa Indonesia dan dilarang menyebut angka skor mentah</p>
+                      <p>• Wajib mempertimbangkan urutan konsentrasi bahan &amp; validasi parameter DB</p>
+                      <p className="pt-2 text-indigo-600 dark:text-indigo-400 font-bold">
+                        Parameter Klinis Aktif: Kulit Sensitif (TEWL/barrier), Kelas Pelembap (Humektan/Emolien/Oklusif), Level Eksfoliasi (1–3), Kekuatan Buffer (1–3), Filter UV (Mineral vs Chemical), dan Wash-Off vs Leave-On.
+                      </p>
+                    </div>
+                  )}
+                </div>
+              </section>
+
+              {/* Footer Save */}
+              <div className="pt-4 border-t border-slate-100 dark:border-slate-800 flex justify-end">
                 <button
-                  onClick={() => {
-                    if (!newModelConfig.model.trim()) return alert("Model ID harus diisi!");
-                    const eff = newModelConfig.reasoningEffort || "auto";
-                    const timeoutSec = clampTimeoutSeconds(
-                      newModelConfig.timeoutSeconds ?? DEFAULT_MODEL_TIMEOUT_SECONDS
-                    );
-                    setHybridModels([
-                      ...hybridModels,
-                      {
-                        ...newModelConfig,
-                        reasoningEffort: eff,
-                        useReasoning: eff === "low" || eff === "medium" || eff === "high",
-                        timeoutSeconds: timeoutSec,
-                      },
-                    ]);
-                    setNewModelConfig({
-                      provider: "gemini",
-                      model: "",
-                      label: "",
-                      reasoningEffort: "auto",
-                      timeoutSeconds: DEFAULT_MODEL_TIMEOUT_SECONDS,
-                    });
-                  }}
-                  className="px-4 py-2 bg-white dark:bg-slate-800 border border-indigo-200 dark:border-indigo-700 hover:bg-indigo-50 dark:hover:bg-indigo-900/30 text-indigo-700 dark:text-indigo-300 font-bold text-sm rounded-lg transition-colors w-full sm:w-auto">Tambahkan ke Antrean</button>
+                  type="button"
+                  onClick={handleSave}
+                  disabled={isSaving}
+                  className="px-6 py-3 rounded-xl bg-slate-900 dark:bg-indigo-600 hover:bg-black dark:hover:bg-indigo-500 text-white text-sm font-bold transition-all active:scale-95 disabled:opacity-50 shadow-sm inline-flex items-center gap-2 cursor-pointer"
+                >
+                  {isSaving ? (
+                    <>
+                      <Loader2 className="w-4 h-4 animate-spin" />
+                      Menyimpan...
+                    </>
+                  ) : (
+                    <>
+                      <Save className="w-4 h-4" />
+                      Simpan Konfigurasi AI Hybrid
+                    </>
+                  )}
+                </button>
               </div>
-              <p className="text-xs text-slate-500 dark:text-slate-400 mt-3">Model pertama (nomor 1) akan dicoba terlebih dahulu. Jika mengalami limit/error, sistem akan otomatis beralih (fallback) ke model nomor 2, dan seterusnya.</p>
             </div>
-          </div>
-
-          <div className="flex justify-end pt-4 border-t border-indigo-100 dark:border-indigo-800/30">
-            <button onClick={handleSave} disabled={isSaving}
-              className="px-6 py-3 bg-indigo-600 hover:bg-indigo-700 text-white font-bold rounded-xl transition-all shadow-md active:scale-95 disabled:opacity-50 flex items-center gap-2">
-              {isSaving ? (<><span className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin"></span>Menyimpan...</>) : (<><span>💾</span> Simpan Konfigurasi Hybrid</>)}
-            </button>
-          </div>
+          )}
         </motion.div>
       </div>
     </div>

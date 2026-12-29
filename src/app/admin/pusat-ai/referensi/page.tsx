@@ -2,11 +2,31 @@
 "use client";
 
 import { useState, useEffect, useCallback } from "react";
-import { useRouter } from "next/navigation";
 import Link from "next/link";
-import { motion, AnimatePresence } from "framer-motion";
+import { motion } from "framer-motion";
+import {
+  ArrowLeft,
+  Plus,
+  Search,
+  X,
+  Pencil,
+  ExternalLink,
+  CheckCircle2,
+  EyeOff,
+  BookOpen,
+  Scale,
+  GitMerge,
+  MessageSquareText,
+} from "lucide-react";
 import AdminHeader from "@/components/admin/AdminHeader";
 import { AccessDeniedModal } from "@/components/admin/AccessDeniedModal";
+import AppIcon from "@/components/ui/AppIcon";
+import PaginationBar from "@/components/admin/reportbahan/PaginationBar";
+import { usePusatAiAuth } from "@/components/admin/pusat-ai/usePusatAiAuth";
+import ReferenceFormModal, {
+  EMPTY_REF_FORM,
+  type ReferenceFormState,
+} from "@/components/admin/pusat-ai/ReferenceFormModal";
 
 type ActiveTab = "references" | "rules" | "conflicts";
 
@@ -80,35 +100,24 @@ const PILLAR_OPTIONS = [
   { value: "P8_SKIN_TYPE_FOCUS", label: "P8: Tipe Kulit & Fokus" },
 ];
 
-const EMPTY_REF_FORM = {
-  id: "",
-  code: "",
-  documentType: "CLINICAL_GUIDELINE",
-  jurisdiction: "GLOBAL",
-  evidenceTier: "PRIMARY",
-  maxAllowedEnforcementTier: "CLINICAL_GUIDANCE",
-  coiRisk: "LOW",
-  title: "",
-  authors: "",
-  year: "",
-  journalName: "",
-  indexing: "Scopus Q1 / PubMed",
-  doiOrUrl: "",
-  clinicalTakeaway: "",
-  aiPromptSnippet: "",
-  limitationNote: "",
-  pillars: ["P2_SENSITIVE_BARRIER"] as string[],
-};
+function getTierBadgeStyle(tier: string): string {
+  if (tier === "HARD_GATE") {
+    return "bg-rose-50 dark:bg-rose-950/60 text-rose-700 dark:text-rose-300 border-rose-200 dark:border-rose-800";
+  }
+  if (tier === "SAFETY_WARNING") {
+    return "bg-amber-50 dark:bg-amber-950/60 text-amber-700 dark:text-amber-300 border-amber-200 dark:border-amber-800";
+  }
+  if (tier === "PRIMARY") {
+    return "bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 border-emerald-200 dark:border-emerald-800";
+  }
+  return "bg-sky-50 dark:bg-sky-950/60 text-sky-700 dark:text-sky-300 border-sky-200 dark:border-sky-800";
+}
 
 export default function AdminClinicalReferencesPage() {
-  const router = useRouter();
-  const [adminName, setAdminName] = useState("");
-  const [adminRole, setAdminRole] = useState("");
-  const [isAuthorized, setIsAuthorized] = useState(false);
-  const [accessDeniedMessage, setAccessDeniedMessage] = useState("");
-  const [authChecked, setAuthChecked] = useState(false);
+  const { authState, handleLogout, router } = usePusatAiAuth(
+    "Anda tidak memiliki wewenang untuk mengelola Referensi Klinis."
+  );
 
-  // Tab, Search (0.5s debounce), Filters, Pagination (max 10/page)
   const [activeTab, setActiveTab] = useState<ActiveTab>("references");
   const [searchInput, setSearchInput] = useState("");
   const [debouncedSearch, setDebouncedSearch] = useState("");
@@ -117,8 +126,9 @@ export default function AdminClinicalReferencesPage() {
   const [page, setPage] = useState(1);
   const [totalPages, setTotalPages] = useState(1);
   const [totalItems, setTotalItems] = useState(0);
-  const [isFetching, setIsFetching] = useState(false);
+  const [isFetching, setIsFetching] = useState(true);
   const [togglingId, setTogglingId] = useState<string | null>(null);
+  const [reloadNonce, setReloadNonce] = useState(0);
 
   const [stats, setStats] = useState<StatsSummary>({
     totalReferences: 0,
@@ -132,100 +142,70 @@ export default function AdminClinicalReferencesPage() {
   const [rules, setRules] = useState<ClinicalRuleItem[]>([]);
   const [conflicts, setConflicts] = useState<ClinicalConflictItem[]>([]);
 
-  // Modal Tambah / Edit Referensi
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [isEditMode, setIsEditMode] = useState(false);
-  const [refForm, setRefForm] = useState(EMPTY_REF_FORM);
+  const [refForm, setRefForm] = useState<ReferenceFormState>(EMPTY_REF_FORM);
   const [isSavingForm, setIsSavingForm] = useState(false);
   const [formError, setFormError] = useState("");
 
-  // Cek otorisasi admin
-  useEffect(() => {
-    let cancelled = false;
-    const profileString = sessionStorage.getItem("adminProfile");
-    if (!profileString) {
-      router.push("/admin/login");
-      return;
-    }
-    queueMicrotask(() => {
-      if (cancelled) return;
-      try {
-        const profile = JSON.parse(profileString);
-        setAdminName(profile.username || "Admin");
-        setAdminRole(profile.role || "STAFF");
-        const isAllowed =
-          profile.role === "SUPERADMIN" || profile.role === "ADMIN";
-        if (!isAllowed) {
-          setAccessDeniedMessage(
-            "Anda tidak memiliki wewenang untuk mengelola Referensi Klinis."
-          );
-        } else {
-          setIsAuthorized(true);
-        }
-      } catch {
-        sessionStorage.clear();
-        router.push("/admin/login");
-      } finally {
-        setAuthChecked(true);
-      }
-    });
-    return () => {
-      cancelled = true;
-    };
-  }, [router]);
-
-  // Debounce pencarian 0.5 detik
+  // Debounce search (450ms)
   useEffect(() => {
     const timer = setTimeout(() => {
       setDebouncedSearch(searchInput.trim());
       setPage(1);
-    }, 500);
+    }, 450);
     return () => clearTimeout(timer);
   }, [searchInput]);
 
-  const loadData = useCallback(async () => {
-    if (!isAuthorized) return;
+  const triggerReload = useCallback(() => {
     setIsFetching(true);
-    try {
-      const params = new URLSearchParams({
-        tab: activeTab,
-        page: String(page),
-        limit: "10",
-      });
-      if (debouncedSearch) params.set("search", debouncedSearch);
-      if (pillarFilter) params.set("pillar", pillarFilter);
-      if (tierFilter) params.set("tier", tierFilter);
-
-      const res = await fetch(`/api/admin/clinical-references?${params.toString()}`);
-      if (!res.ok) return;
-      const data = await res.json();
-      setStats(data.stats);
-      setTotalItems(data.total || 0);
-      setTotalPages(data.totalPages || 1);
-
-      if (activeTab === "references") {
-        setReferences(data.items || []);
-      } else if (activeTab === "rules") {
-        setRules(data.items || []);
-      } else {
-        setConflicts(data.items || []);
-      }
-    } catch (err) {
-      console.error("Failed loading clinical references:", err);
-    } finally {
-      setIsFetching(false);
-    }
-  }, [isAuthorized, activeTab, page, debouncedSearch, pillarFilter, tierFilter]);
+    setReloadNonce((n) => n + 1);
+  }, []);
 
   useEffect(() => {
-    let cancelled = false;
-    queueMicrotask(() => {
-      if (!cancelled) void loadData();
+    if (authState.status !== "authorized") return;
+
+    const controller = new AbortController();
+    const params = new URLSearchParams({
+      tab: activeTab,
+      page: String(page),
+      limit: "10",
     });
-    return () => {
-      cancelled = true;
-    };
-  }, [loadData]);
+    if (debouncedSearch) params.set("search", debouncedSearch);
+    if (pillarFilter) params.set("pillar", pillarFilter);
+    if (tierFilter) params.set("tier", tierFilter);
+
+    (async () => {
+      try {
+        const res = await fetch(`/api/admin/clinical-references?${params.toString()}`, {
+          cache: "no-store",
+          signal: controller.signal,
+        });
+        if (!res.ok) return;
+        const data = await res.json();
+        setStats(data.stats);
+        setTotalItems(data.total || 0);
+        setTotalPages(data.totalPages || 1);
+
+        if (activeTab === "references") {
+          setReferences(data.items || []);
+        } else if (activeTab === "rules") {
+          setRules(data.items || []);
+        } else {
+          setConflicts(data.items || []);
+        }
+      } catch (error: unknown) {
+        if (error instanceof DOMException && error.name === "AbortError") return;
+        console.error("Failed loading clinical references:", error);
+      } finally {
+        if (!controller.signal.aborted) {
+          setIsFetching(false);
+        }
+      }
+    })();
+
+    return () => controller.abort();
+  }, [authState.status, activeTab, page, debouncedSearch, pillarFilter, tierFilter, reloadNonce]);
 
   const handleToggleActive = async (
     entity: "reference" | "rule",
@@ -240,7 +220,7 @@ export default function AdminClinicalReferencesPage() {
         body: JSON.stringify({ entity, id, isActive: !currentState }),
       });
       if (res.ok) {
-        await loadData();
+        triggerReload();
       }
     } catch (err) {
       console.error("Toggle error:", err);
@@ -287,9 +267,7 @@ export default function AdminClinicalReferencesPage() {
     setFormError("");
     try {
       const method = isEditMode ? "PATCH" : "POST";
-      const payload = isEditMode
-        ? { entity: "reference", ...refForm }
-        : refForm;
+      const payload = isEditMode ? { entity: "reference", ...refForm } : refForm;
 
       const res = await fetch("/api/admin/clinical-references", {
         method,
@@ -302,7 +280,7 @@ export default function AdminClinicalReferencesPage() {
         return;
       }
       setIsModalOpen(false);
-      await loadData();
+      triggerReload();
     } catch {
       setFormError("Terjadi kesalahan jaringan.");
     } finally {
@@ -310,676 +288,552 @@ export default function AdminClinicalReferencesPage() {
     }
   };
 
-  const handleLogout = () => {
-    sessionStorage.removeItem("isAdminAuth");
-    sessionStorage.removeItem("adminProfile");
-    router.push("/admin/login");
-  };
-
-  if (accessDeniedMessage) {
+  if (authState.status === "denied") {
     return (
-      <div className="min-h-screen bg-slate-50 dark:bg-slate-950 flex items-center justify-center">
+      <div className="min-h-screen gradient-mesh-bg flex items-center justify-center p-4">
         <AccessDeniedModal
-          isOpen={true}
-          message={accessDeniedMessage}
+          isOpen
+          message={authState.accessDeniedMessage}
           onClose={() => router.push("/admin/login")}
         />
       </div>
     );
   }
 
-  if (!authChecked || !isAuthorized) {
-    return (
-      <div className="min-h-screen bg-slate-50 dark:bg-slate-950 flex items-center justify-center">
-        <div className="w-10 h-10 border-4 border-slate-200 dark:border-slate-700 border-t-emerald-600 rounded-full animate-spin" />
-      </div>
-    );
-  }
+  if (authState.status !== "authorized") return null;
 
-  const tierBadgeStyle = (tier: string) => {
-    if (tier === "HARD_GATE")
-      return "bg-rose-100 dark:bg-rose-950/60 text-rose-700 dark:text-rose-300 border-rose-200 dark:border-rose-800";
-    if (tier === "SAFETY_WARNING")
-      return "bg-amber-100 dark:bg-amber-950/60 text-amber-700 dark:text-amber-300 border-amber-200 dark:border-amber-800";
-    if (tier === "PRIMARY")
-      return "bg-emerald-100 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 border-emerald-200 dark:border-emerald-800";
-    return "bg-sky-100 dark:bg-sky-950/60 text-sky-700 dark:text-sky-300 border-sky-200 dark:border-sky-800";
-  };
+  const itemLabel =
+    activeTab === "references"
+      ? "sumber jurnal"
+      : activeTab === "rules"
+        ? "aturan klinis"
+        : "log konflik";
 
   return (
-    <div className="min-h-screen bg-slate-50 dark:bg-slate-950 relative overflow-hidden p-4 md:p-8 lg:p-12">
-      <div className="max-w-6xl mx-auto space-y-6 relative z-10">
+    <div className="min-h-screen gradient-mesh-bg text-slate-900 dark:text-slate-100 p-3 sm:p-5 md:p-8 font-sans transition-colors">
+      <div className="max-w-7xl mx-auto space-y-4 sm:space-y-5">
+        {/* Clean Subpage Header (No Nav, No Crowded Title) */}
         <AdminHeader
-          adminName={adminName}
-          adminRole={adminRole}
+          adminName={authState.adminName}
+          adminRole={authState.adminRole}
           onLogout={handleLogout}
-          title="Referensi & Aturan Klinis"
-          subtitle="Kelola 30 sumber jurnal/regulasi, 61 aturan ter-resolusi, dan 15 log resolusi konflik untuk Sistem Cepat & AI Hybrid."
+          showNav={false}
         />
 
-        {/* Breadcrumb + Tombol Tambah Referensi */}
+        {/* Compact Top Bar */}
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <div className="flex items-center gap-2 text-sm">
-            <Link
-              href="/admin/pusat-ai"
-              className="text-emerald-600 dark:text-emerald-400 hover:underline font-bold"
-            >
-              ← Pusat AI
-            </Link>
-            <span className="text-slate-400">/</span>
-            <span className="text-slate-600 dark:text-slate-300 font-bold">
-              📚 Referensi &amp; Aturan Klinis
-            </span>
-          </div>
+          <Link
+            href="/admin/pusat-ai"
+            className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-white/95 dark:bg-slate-900/95 border border-slate-200/80 dark:border-slate-800 text-xs font-bold text-slate-600 dark:text-slate-300 hover:text-amber-600 dark:hover:text-amber-400 hover:border-amber-300 dark:hover:border-amber-700 shadow-2xs transition-colors"
+          >
+            <ArrowLeft className="w-3.5 h-3.5" />
+            Kembali ke Pusat AI
+          </Link>
 
           <button
             type="button"
             onClick={openCreateModal}
-            className="px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs shadow-sm transition-all active:scale-95 flex items-center gap-1.5"
+            className="px-4 py-2 rounded-xl bg-slate-900 dark:bg-teal-600 hover:bg-black dark:hover:bg-teal-500 text-white text-xs font-bold transition-all active:scale-95 shadow-xs inline-flex items-center gap-1.5 cursor-pointer"
           >
-            <span>+</span> Tambah Referensi Jurnal
+            <Plus className="w-4 h-4" />
+            Tambah Referensi Jurnal
           </button>
         </div>
 
-        {/* Stat Cards */}
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-          <div className="bg-white dark:bg-slate-900 p-5 rounded-2xl border border-slate-200 dark:border-slate-700 shadow-sm">
-            <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
-              Sumber Jurnal &amp; Regulasi
-            </span>
-            <div className="mt-1 flex items-baseline gap-2">
-              <span className="text-2xl font-black text-emerald-600 dark:text-emerald-400">
-                {stats.activeReferences}
-              </span>
-              <span className="text-xs font-bold text-slate-500 dark:text-slate-400">
-                / {stats.totalReferences} Aktif
-              </span>
+        {/* Compact Stat Strip */}
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <div className="bg-white/95 dark:bg-slate-900/95 backdrop-blur-md px-4 py-3.5 rounded-2xl border border-slate-200/80 dark:border-slate-800 shadow-2xs flex items-center justify-between">
+            <div>
+              <p className="text-[10px] font-extrabold uppercase tracking-wider text-slate-400">
+                Sumber Jurnal &amp; Regulasi
+              </p>
+              <div className="mt-1 flex items-baseline gap-1.5">
+                <span className="text-2xl font-black text-emerald-600 dark:text-emerald-400 tabular-nums">
+                  {stats.activeReferences}
+                </span>
+                <span className="text-xs font-semibold text-slate-400 tabular-nums">
+                  / {stats.totalReferences} aktif
+                </span>
+              </div>
+            </div>
+            <div className="w-10 h-10 rounded-xl bg-emerald-50 dark:bg-emerald-950/50 border border-emerald-200/70 dark:border-emerald-800/70 flex items-center justify-center">
+              <AppIcon name="books" size={20} />
             </div>
           </div>
-          <div className="bg-white dark:bg-slate-900 p-5 rounded-2xl border border-slate-200 dark:border-slate-700 shadow-sm">
-            <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
-              Aturan Klinis Ter-Resolusi
-            </span>
-            <div className="mt-1 flex items-baseline gap-2">
-              <span className="text-2xl font-black text-indigo-600 dark:text-indigo-400">
-                {stats.activeRules}
-              </span>
-              <span className="text-xs font-bold text-slate-500 dark:text-slate-400">
-                / {stats.totalRules} Aktif
-              </span>
+
+          <div className="bg-white/95 dark:bg-slate-900/95 backdrop-blur-md px-4 py-3.5 rounded-2xl border border-slate-200/80 dark:border-slate-800 shadow-2xs flex items-center justify-between">
+            <div>
+              <p className="text-[10px] font-extrabold uppercase tracking-wider text-slate-400">
+                Aturan Klinis Ter-Resolusi
+              </p>
+              <div className="mt-1 flex items-baseline gap-1.5">
+                <span className="text-2xl font-black text-indigo-600 dark:text-indigo-400 tabular-nums">
+                  {stats.activeRules}
+                </span>
+                <span className="text-xs font-semibold text-slate-400 tabular-nums">
+                  / {stats.totalRules} aktif
+                </span>
+              </div>
+            </div>
+            <div className="w-10 h-10 rounded-xl bg-indigo-50 dark:bg-indigo-950/50 border border-indigo-200/70 dark:border-indigo-800/70 flex items-center justify-center">
+              <AppIcon name="scale" size={20} />
             </div>
           </div>
-          <div className="bg-white dark:bg-slate-900 p-5 rounded-2xl border border-slate-200 dark:border-slate-700 shadow-sm">
-            <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
-              Log Resolusi Konflik
-            </span>
-            <div className="mt-1 flex items-baseline gap-2">
-              <span className="text-2xl font-black text-amber-600 dark:text-amber-400">
-                {stats.totalConflicts}
-              </span>
-              <span className="text-xs font-bold text-slate-500 dark:text-slate-400">
-                Audit Trail Tercatat
-              </span>
+
+          <div className="bg-white/95 dark:bg-slate-900/95 backdrop-blur-md px-4 py-3.5 rounded-2xl border border-slate-200/80 dark:border-slate-800 shadow-2xs flex items-center justify-between">
+            <div>
+              <p className="text-[10px] font-extrabold uppercase tracking-wider text-slate-400">
+                Log Resolusi Konflik
+              </p>
+              <div className="mt-1 flex items-baseline gap-1.5">
+                <span className="text-2xl font-black text-amber-600 dark:text-amber-400 tabular-nums">
+                  {stats.totalConflicts}
+                </span>
+                <span className="text-xs font-semibold text-slate-400">audit trail</span>
+              </div>
+            </div>
+            <div className="w-10 h-10 rounded-xl bg-amber-50 dark:bg-amber-950/50 border border-amber-200/70 dark:border-amber-800/70 flex items-center justify-center">
+              <AppIcon name="shield" size={20} />
             </div>
           </div>
         </div>
 
-        {/* Main Container */}
-        <div className="bg-white dark:bg-slate-900 p-5 sm:p-6 rounded-2xl border border-slate-200 dark:border-slate-700 shadow-sm space-y-5">
-          {/* Tabs */}
-          <div className="flex flex-wrap gap-2 border-b border-slate-100 dark:border-slate-800 pb-4">
-            {(
-              [
-                { id: "references", label: "📚 Sumber Jurnal", count: stats.totalReferences },
-                { id: "rules", label: "⚖️ Aturan Ter-Resolusi", count: stats.totalRules },
-                { id: "conflicts", label: "🧩 Log Konflik", count: stats.totalConflicts },
-              ] as { id: ActiveTab; label: string; count: number }[]
-            ).map((t) => {
-              const active = activeTab === t.id;
-              return (
-                <button
-                  key={t.id}
-                  type="button"
-                  onClick={() => {
-                    setActiveTab(t.id);
-                    setTierFilter("");
-                    setPage(1);
-                  }}
-                  className={`px-4 py-2 rounded-xl text-xs font-bold border transition-all flex items-center gap-2 ${
-                    active
-                      ? "bg-emerald-600 text-white border-emerald-600 shadow-sm"
-                      : "bg-slate-50 dark:bg-slate-800 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-700"
-                  }`}
-                >
-                  <span>{t.label}</span>
-                  <span
-                    className={`text-[10px] font-black px-1.5 py-0.5 rounded-md ${
-                      active
-                        ? "bg-white/20"
-                        : "bg-slate-200/70 dark:bg-slate-700 text-slate-600 dark:text-slate-300"
-                    }`}
-                  >
-                    {t.count}
-                  </span>
-                </button>
-              );
-            })}
-          </div>
+        {/* MAIN CONTAINER CARD */}
+        <motion.div
+          initial={{ opacity: 0, y: 10 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.25 }}
+          className="bg-white/95 dark:bg-slate-900/95 backdrop-blur-md rounded-2xl sm:rounded-3xl border border-slate-200/80 dark:border-slate-800 shadow-sm overflow-hidden"
+        >
+          <div className="h-1 w-full bg-gradient-to-r from-amber-400 via-teal-400 to-emerald-500" />
 
-          {/* Search (0.5s debounce) + Filters */}
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
-            <input
-              type="text"
-              value={searchInput}
-              onChange={(e) => setSearchInput(e.target.value)}
-              placeholder={
-                activeTab === "references"
-                  ? "Cari kode, judul, penulis, jurnal..."
-                  : activeTab === "rules"
-                    ? "Cari ruleId (MR-BAN-001), target, kondisi..."
-                    : "Cari conflictId (CR-01), topik, keputusan..."
-              }
-              className="px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 text-xs font-medium focus:ring-2 focus:ring-emerald-500 outline-none"
-            />
-
-            <select
-              value={pillarFilter}
-              onChange={(e) => {
-                setPillarFilter(e.target.value);
-                setPage(1);
-              }}
-              className="px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 text-xs font-medium focus:ring-2 focus:ring-emerald-500 outline-none"
-            >
-              {PILLAR_OPTIONS.map((opt) => (
-                <option key={opt.value} value={opt.value}>
-                  {opt.label}
-                </option>
-              ))}
-            </select>
-
-            {activeTab !== "conflicts" ? (
-              <select
-                value={tierFilter}
-                onChange={(e) => {
-                  setTierFilter(e.target.value);
-                  setPage(1);
-                }}
-                className="px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 text-xs font-medium focus:ring-2 focus:ring-emerald-500 outline-none"
-              >
-                <option value="">Semua Tier</option>
-                {activeTab === "references" ? (
-                  <>
-                    <option value="PRIMARY">PRIMARY (Bukti Utama)</option>
-                    <option value="SUPPORTING">SUPPORTING (Pendukung)</option>
-                  </>
-                ) : (
-                  <>
-                    <option value="HARD_GATE">HARD_GATE (Blokir/Wajib)</option>
-                    <option value="SAFETY_WARNING">SAFETY_WARNING (Peringatan)</option>
-                    <option value="CLINICAL_GUIDANCE">CLINICAL_GUIDANCE (Edukasi)</option>
-                  </>
-                )}
-              </select>
-            ) : (
-              <div className="flex items-center text-xs font-semibold text-slate-500 dark:text-slate-400 px-2">
-                Menampilkan {totalItems} log resolusi konflik
-              </div>
-            )}
-          </div>
-
-          {/* Content List */}
-          {isFetching ? (
-            <div className="py-16 flex justify-center">
-              <div className="w-8 h-8 border-4 border-slate-200 dark:border-slate-700 border-t-emerald-600 rounded-full animate-spin" />
-            </div>
-          ) : (
-            <div className="space-y-3">
-              {/* TAB 1: REFERENCES */}
-              {activeTab === "references" &&
-                (references.length === 0 ? (
-                  <p className="text-center py-12 text-xs font-semibold text-slate-400">
-                    Tidak ada referensi yang cocok dengan pencarian.
-                  </p>
-                ) : (
-                  references.map((ref) => (
-                    <div
-                      key={ref.id}
-                      className={`p-4 rounded-xl border transition-all space-y-2 ${
-                        ref.isActive
-                          ? "bg-slate-50/70 dark:bg-slate-800/50 border-slate-200 dark:border-slate-700"
-                          : "bg-slate-100/60 dark:bg-slate-900/60 border-slate-200 dark:border-slate-800 opacity-65"
+          <div className="p-4 sm:p-6 space-y-5">
+            {/* Tabs Row */}
+            <div className="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-slate-100 dark:border-slate-800">
+              <div className="flex flex-wrap gap-2">
+                {(
+                  [
+                    {
+                      id: "references" as ActiveTab,
+                      label: "Sumber Jurnal",
+                      count: stats.totalReferences,
+                      icon: BookOpen,
+                    },
+                    {
+                      id: "rules" as ActiveTab,
+                      label: "Aturan Ter-Resolusi",
+                      count: stats.totalRules,
+                      icon: Scale,
+                    },
+                    {
+                      id: "conflicts" as ActiveTab,
+                      label: "Log Konflik",
+                      count: stats.totalConflicts,
+                      icon: GitMerge,
+                    },
+                  ]
+                ).map((t) => {
+                  const active = activeTab === t.id;
+                  const TabIcon = t.icon;
+                  return (
+                    <button
+                      key={t.id}
+                      type="button"
+                      onClick={() => {
+                        setActiveTab(t.id);
+                        setTierFilter("");
+                        setPage(1);
+                        setIsFetching(true);
+                      }}
+                      className={`px-3.5 py-2 rounded-xl text-xs font-bold border transition-all inline-flex items-center gap-2 cursor-pointer ${
+                        active
+                          ? "bg-slate-900 dark:bg-teal-600 text-white border-slate-900 dark:border-teal-600 shadow-2xs"
+                          : "bg-slate-50 dark:bg-slate-800 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-700"
                       }`}
                     >
-                      <div className="flex flex-wrap items-start justify-between gap-2">
-                        <div className="flex flex-wrap items-center gap-1.5">
-                          <span className="text-xs font-black px-2 py-0.5 rounded-md bg-indigo-100 dark:bg-indigo-950 text-indigo-700 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-800">
-                            {ref.code}
-                          </span>
-                          <span
-                            className={`text-[10px] font-black px-2 py-0.5 rounded-md border ${tierBadgeStyle(
-                              ref.evidenceTier
-                            )}`}
-                          >
-                            {ref.evidenceTier}
-                          </span>
-                          <span className="text-[10px] font-bold px-2 py-0.5 rounded-md bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-700">
-                            {ref.jurisdiction} • {ref.year ?? "n.d."}
-                          </span>
-                          <span className="text-[10px] font-bold px-2 py-0.5 rounded-md bg-white dark:bg-slate-800 text-slate-500 dark:text-slate-400 border border-slate-200 dark:border-slate-700">
-                            COI: {ref.coiRisk}
-                          </span>
+                      <TabIcon className="w-3.5 h-3.5" />
+                      <span>{t.label}</span>
+                      <span
+                        className={`text-[10px] font-black px-1.5 py-0.5 rounded-md tabular-nums ${
+                          active
+                            ? "bg-white/20 text-white"
+                            : "bg-slate-200/80 dark:bg-slate-700 text-slate-600 dark:text-slate-300"
+                        }`}
+                      >
+                        {t.count}
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            {/* Search & Filters */}
+            <div className="grid grid-cols-1 md:grid-cols-12 gap-2.5 p-3 rounded-2xl bg-slate-50/90 dark:bg-slate-800/40 border border-slate-200/70 dark:border-slate-800">
+              <div className="relative md:col-span-5">
+                <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                <input
+                  type="text"
+                  value={searchInput}
+                  onChange={(e) => setSearchInput(e.target.value)}
+                  placeholder={
+                    activeTab === "references"
+                      ? "Cari kode, judul, penulis, jurnal..."
+                      : activeTab === "rules"
+                        ? "Cari ruleId (MR-BAN-001), target, kondisi..."
+                        : "Cari conflictId (CR-01), topik, keputusan..."
+                  }
+                  className="w-full pl-10 pr-8 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 text-xs font-medium outline-none focus:ring-2 focus:ring-teal-500/40"
+                />
+                {searchInput && (
+                  <button
+                    type="button"
+                    onClick={() => setSearchInput("")}
+                    aria-label="Hapus pencarian"
+                    className="absolute right-2.5 top-1/2 -translate-y-1/2 w-5 h-5 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-500 flex items-center justify-center cursor-pointer"
+                  >
+                    <X className="w-3 h-3" />
+                  </button>
+                )}
+              </div>
+
+              <select
+                aria-label="Filter Pilar"
+                value={pillarFilter}
+                onChange={(e) => {
+                  setPillarFilter(e.target.value);
+                  setPage(1);
+                  setIsFetching(true);
+                }}
+                className="md:col-span-4 px-3 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-200 text-xs font-semibold outline-none focus:ring-2 focus:ring-teal-500/40 cursor-pointer"
+              >
+                {PILLAR_OPTIONS.map((opt) => (
+                  <option key={opt.value} value={opt.value}>
+                    {opt.label}
+                  </option>
+                ))}
+              </select>
+
+              {activeTab !== "conflicts" ? (
+                <select
+                  aria-label="Filter Tier"
+                  value={tierFilter}
+                  onChange={(e) => {
+                    setTierFilter(e.target.value);
+                    setPage(1);
+                    setIsFetching(true);
+                  }}
+                  className="md:col-span-3 px-3 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-200 text-xs font-semibold outline-none focus:ring-2 focus:ring-teal-500/40 cursor-pointer"
+                >
+                  <option value="">Semua Tier</option>
+                  {activeTab === "references" ? (
+                    <>
+                      <option value="PRIMARY">PRIMARY (Bukti Utama)</option>
+                      <option value="SUPPORTING">SUPPORTING (Pendukung)</option>
+                    </>
+                  ) : (
+                    <>
+                      <option value="HARD_GATE">HARD_GATE (Blokir/Wajib)</option>
+                      <option value="SAFETY_WARNING">SAFETY_WARNING (Peringatan)</option>
+                      <option value="CLINICAL_GUIDANCE">CLINICAL_GUIDANCE (Edukasi)</option>
+                    </>
+                  )}
+                </select>
+              ) : (
+                <div className="md:col-span-3 flex items-center px-3 text-xs font-semibold text-slate-500 dark:text-slate-400">
+                  {totalItems} log resolusi konflik
+                </div>
+              )}
+            </div>
+
+            {/* List Body */}
+            {isFetching ? (
+              <div className="py-16 text-center space-y-2.5">
+                <div className="w-8 h-8 border-2 border-teal-500 border-t-transparent rounded-full animate-spin mx-auto" />
+                <p className="text-xs font-semibold text-slate-400">Memuat data klinis...</p>
+              </div>
+            ) : (
+              <div className="space-y-3">
+                {/* TAB 1: REFERENCES */}
+                {activeTab === "references" &&
+                  (references.length === 0 ? (
+                    <p className="text-center py-14 text-xs font-semibold text-slate-400">
+                      Tidak ada referensi yang cocok dengan filter.
+                    </p>
+                  ) : (
+                    references.map((ref) => (
+                      <div
+                        key={ref.id}
+                        className={`p-4 rounded-2xl border transition-all space-y-2.5 ${
+                          ref.isActive
+                            ? "bg-slate-50/70 dark:bg-slate-800/40 border-slate-200/80 dark:border-slate-700/80"
+                            : "bg-slate-100/50 dark:bg-slate-900/60 border-slate-200/60 dark:border-slate-800 opacity-65"
+                        }`}
+                      >
+                        <div className="flex flex-wrap items-start justify-between gap-2">
+                          <div className="flex flex-wrap items-center gap-1.5">
+                            <span className="text-xs font-black px-2 py-0.5 rounded-lg bg-indigo-50 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-800 font-mono">
+                              {ref.code}
+                            </span>
+                            <span
+                              className={`text-[10px] font-black px-2 py-0.5 rounded-lg border ${getTierBadgeStyle(
+                                ref.evidenceTier
+                              )}`}
+                            >
+                              {ref.evidenceTier}
+                            </span>
+                            <span className="text-[10px] font-bold px-2 py-0.5 rounded-lg bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-700">
+                              {ref.jurisdiction} · {ref.year ?? "n.d."}
+                            </span>
+                            <span className="text-[10px] font-bold px-2 py-0.5 rounded-lg bg-white dark:bg-slate-800 text-slate-500 dark:text-slate-400 border border-slate-200 dark:border-slate-700">
+                              COI: {ref.coiRisk}
+                            </span>
+                          </div>
+
+                          <div className="flex items-center gap-1.5">
+                            <button
+                              type="button"
+                              onClick={() => openEditModal(ref)}
+                              className="px-2.5 py-1 rounded-lg text-[11px] font-bold bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 hover:border-teal-400 inline-flex items-center gap-1 cursor-pointer"
+                            >
+                              <Pencil className="w-3 h-3" />
+                              Edit
+                            </button>
+                            <button
+                              type="button"
+                              disabled={togglingId === ref.id}
+                              onClick={() =>
+                                handleToggleActive("reference", ref.id, ref.isActive)
+                              }
+                              className={`px-2.5 py-1 rounded-lg text-[11px] font-bold border transition-colors inline-flex items-center gap-1 cursor-pointer ${
+                                ref.isActive
+                                  ? "bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-300 border-emerald-200 dark:border-emerald-800 hover:bg-rose-50 hover:text-rose-700"
+                                  : "bg-slate-200 dark:bg-slate-800 text-slate-600 dark:text-slate-400 border-slate-300 dark:border-slate-700 hover:bg-emerald-50 hover:text-emerald-700"
+                              }`}
+                            >
+                              {ref.isActive ? (
+                                <>
+                                  <CheckCircle2 className="w-3 h-3" />
+                                  Aktif
+                                </>
+                              ) : (
+                                <>
+                                  <EyeOff className="w-3 h-3" />
+                                  Nonaktif
+                                </>
+                              )}
+                            </button>
+                          </div>
                         </div>
 
-                        <div className="flex items-center gap-2">
+                        <div>
+                          <h3 className="text-sm font-extrabold text-slate-900 dark:text-white leading-snug">
+                            {ref.title}
+                          </h3>
+                          <p className="text-xs text-slate-500 dark:text-slate-400 font-medium mt-0.5">
+                            {ref.authors} — <em>{ref.journalName}</em>
+                          </p>
+                        </div>
+
+                        <p className="text-xs text-slate-700 dark:text-slate-300 leading-relaxed">
+                          {ref.clinicalTakeaway}
+                        </p>
+
+                        <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
+                          <div className="flex flex-wrap gap-1">
+                            {ref.pillars.map((p) => (
+                              <span
+                                key={p}
+                                className="text-[10px] font-bold px-2 py-0.5 rounded-md bg-white dark:bg-slate-900 text-slate-500 dark:text-slate-400 border border-slate-200 dark:border-slate-700"
+                              >
+                                {p}
+                              </span>
+                            ))}
+                          </div>
+                          {ref.doiOrUrl && /^https?:\/\//i.test(ref.doiOrUrl) && (
+                            <a
+                              href={ref.doiOrUrl}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="text-[11px] font-bold text-teal-600 dark:text-teal-400 hover:underline inline-flex items-center gap-1"
+                            >
+                              Tautan Resmi
+                              <ExternalLink className="w-3 h-3" />
+                            </a>
+                          )}
+                        </div>
+                      </div>
+                    ))
+                  ))}
+
+                {/* TAB 2: RULES */}
+                {activeTab === "rules" &&
+                  (rules.length === 0 ? (
+                    <p className="text-center py-14 text-xs font-semibold text-slate-400">
+                      Tidak ada aturan klinis yang cocok.
+                    </p>
+                  ) : (
+                    rules.map((rule) => (
+                      <div
+                        key={rule.id}
+                        className={`p-4 rounded-2xl border transition-all space-y-2.5 ${
+                          rule.isActive
+                            ? "bg-slate-50/70 dark:bg-slate-800/40 border-slate-200/80 dark:border-slate-700/80"
+                            : "bg-slate-100/50 dark:bg-slate-900/60 border-slate-200/60 dark:border-slate-800 opacity-65"
+                        }`}
+                      >
+                        <div className="flex flex-wrap items-start justify-between gap-2">
+                          <div className="flex flex-wrap items-center gap-1.5">
+                            <span className="text-xs font-black px-2 py-0.5 rounded-lg bg-slate-900 dark:bg-white text-white dark:text-slate-900 font-mono">
+                              {rule.ruleId}
+                            </span>
+                            <span
+                              className={`text-[10px] font-black px-2 py-0.5 rounded-lg border ${getTierBadgeStyle(
+                                rule.enforcementTier
+                              )}`}
+                            >
+                              {rule.enforcementTier}
+                            </span>
+                            <span className="text-[10px] font-bold px-2 py-0.5 rounded-lg bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-700">
+                              {rule.ruleType}
+                            </span>
+                            <span className="text-[10px] font-bold px-2 py-0.5 rounded-lg bg-white dark:bg-slate-800 text-slate-500 dark:text-slate-400 border border-slate-200 dark:border-slate-700">
+                              {rule.productScope.join(", ")}
+                            </span>
+                          </div>
+
                           <button
                             type="button"
-                            onClick={() => openEditModal(ref)}
-                            className="px-2.5 py-1 rounded-lg text-[11px] font-bold bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 hover:border-emerald-400"
-                          >
-                            ✏️ Edit
-                          </button>
-                          <button
-                            type="button"
-                            disabled={togglingId === ref.id}
+                            disabled={togglingId === rule.id}
                             onClick={() =>
-                              handleToggleActive("reference", ref.id, ref.isActive)
+                              handleToggleActive("rule", rule.id, rule.isActive)
                             }
-                            className={`px-2.5 py-1 rounded-lg text-[11px] font-bold border transition-colors ${
-                              ref.isActive
+                            className={`px-2.5 py-1 rounded-lg text-[11px] font-bold border transition-colors inline-flex items-center gap-1 cursor-pointer ${
+                              rule.isActive
                                 ? "bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-300 border-emerald-200 dark:border-emerald-800 hover:bg-rose-50 hover:text-rose-700"
                                 : "bg-slate-200 dark:bg-slate-800 text-slate-600 dark:text-slate-400 border-slate-300 dark:border-slate-700 hover:bg-emerald-50 hover:text-emerald-700"
                             }`}
                           >
-                            {ref.isActive ? "Aktif" : "Nonaktif"}
+                            {rule.isActive ? (
+                              <>
+                                <CheckCircle2 className="w-3 h-3" />
+                                Aktif
+                              </>
+                            ) : (
+                              <>
+                                <EyeOff className="w-3 h-3" />
+                                Nonaktif
+                              </>
+                            )}
                           </button>
                         </div>
-                      </div>
 
-                      <h3 className="text-sm font-black text-slate-900 dark:text-slate-100 leading-snug">
-                        {ref.title}
-                      </h3>
-                      <p className="text-xs text-slate-500 dark:text-slate-400 font-medium">
-                        {ref.authors} — <em>{ref.journalName}</em>
-                      </p>
-                      <p className="text-xs text-slate-700 dark:text-slate-300 leading-relaxed">
-                        {ref.clinicalTakeaway}
-                      </p>
-                      <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
-                        <div className="flex flex-wrap gap-1">
-                          {ref.pillars.map((p) => (
+                        <div className="space-y-1">
+                          <p className="text-xs font-extrabold text-slate-900 dark:text-slate-100">
+                            Target: {rule.target}
+                          </p>
+                          {rule.threshold && (
+                            <p className="text-[11px] font-bold text-teal-700 dark:text-teal-300">
+                              Ambang Batas: {rule.threshold}
+                            </p>
+                          )}
+                          <p className="text-xs text-slate-700 dark:text-slate-300 leading-relaxed">
+                            {rule.condition}
+                          </p>
+                        </div>
+
+                        <div className="p-3 rounded-xl bg-indigo-50/70 dark:bg-indigo-950/30 border border-indigo-200/60 dark:border-indigo-900/50 text-[11px] text-indigo-900 dark:text-indigo-200">
+                          <strong>AI Directive:</strong> {rule.aiPromptDirective}
+                        </div>
+
+                        <div className="flex flex-wrap gap-1.5">
+                          {rule.authoritativeSources.map((src) => (
                             <span
-                              key={p}
-                              className="text-[9px] font-bold px-2 py-0.5 rounded bg-white dark:bg-slate-900 text-slate-500 dark:text-slate-400 border border-slate-200 dark:border-slate-700"
+                              key={src}
+                              className="inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded-md bg-indigo-50 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-300 border border-indigo-200/60 dark:border-indigo-800/60"
                             >
-                              {p}
+                              <BookOpen className="w-3 h-3" />
+                              {src}
                             </span>
                           ))}
                         </div>
-                        {ref.doiOrUrl && /^https?:\/\//i.test(ref.doiOrUrl) && (
-                          <a
-                            href={ref.doiOrUrl}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className="text-[11px] font-bold text-indigo-600 dark:text-indigo-400 hover:underline"
-                          >
-                            🔗 Tautan Resmi ↗
-                          </a>
-                        )}
                       </div>
-                    </div>
-                  ))
-                ))}
+                    ))
+                  ))}
 
-              {/* TAB 2: RULES */}
-              {activeTab === "rules" &&
-                (rules.length === 0 ? (
-                  <p className="text-center py-12 text-xs font-semibold text-slate-400">
-                    Tidak ada aturan klinis yang cocok.
-                  </p>
-                ) : (
-                  rules.map((rule) => (
-                    <div
-                      key={rule.id}
-                      className={`p-4 rounded-xl border transition-all space-y-2 ${
-                        rule.isActive
-                          ? "bg-slate-50/70 dark:bg-slate-800/50 border-slate-200 dark:border-slate-700"
-                          : "bg-slate-100/60 dark:bg-slate-900/60 border-slate-200 dark:border-slate-800 opacity-65"
-                      }`}
-                    >
-                      <div className="flex flex-wrap items-start justify-between gap-2">
-                        <div className="flex flex-wrap items-center gap-1.5">
-                          <span className="text-xs font-black px-2 py-0.5 rounded-md bg-slate-900 dark:bg-white text-white dark:text-slate-900">
-                            {rule.ruleId}
+                {/* TAB 3: CONFLICTS */}
+                {activeTab === "conflicts" &&
+                  (conflicts.length === 0 ? (
+                    <p className="text-center py-14 text-xs font-semibold text-slate-400">
+                      Tidak ada log resolusi konflik yang cocok.
+                    </p>
+                  ) : (
+                    conflicts.map((c) => (
+                      <div
+                        key={c.id}
+                        className="p-4 rounded-2xl border border-amber-200/80 dark:border-amber-800/60 bg-amber-50/40 dark:bg-amber-950/20 space-y-2.5"
+                      >
+                        <div className="flex flex-wrap items-center gap-2">
+                          <span className="text-xs font-black px-2 py-0.5 rounded-lg bg-amber-500 text-white font-mono">
+                            {c.conflictId}
                           </span>
-                          <span
-                            className={`text-[10px] font-black px-2 py-0.5 rounded-md border ${tierBadgeStyle(
-                              rule.enforcementTier
-                            )}`}
-                          >
-                            {rule.enforcementTier}
-                          </span>
-                          <span className="text-[10px] font-bold px-2 py-0.5 rounded-md bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-700">
-                            {rule.ruleType}
-                          </span>
-                          <span className="text-[10px] font-bold px-2 py-0.5 rounded-md bg-white dark:bg-slate-800 text-slate-500 dark:text-slate-400 border border-slate-200 dark:border-slate-700">
-                            {rule.productScope.join(", ")}
-                          </span>
+                          <h3 className="text-sm font-extrabold text-slate-900 dark:text-white">
+                            {c.topic}
+                          </h3>
                         </div>
-
-                        <button
-                          type="button"
-                          disabled={togglingId === rule.id}
-                          onClick={() =>
-                            handleToggleActive("rule", rule.id, rule.isActive)
-                          }
-                          className={`px-2.5 py-1 rounded-lg text-[11px] font-bold border transition-colors ${
-                            rule.isActive
-                              ? "bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-300 border-emerald-200 dark:border-emerald-800 hover:bg-rose-50 hover:text-rose-700"
-                              : "bg-slate-200 dark:bg-slate-800 text-slate-600 dark:text-slate-400 border-slate-300 dark:border-slate-700 hover:bg-emerald-50 hover:text-emerald-700"
-                          }`}
-                        >
-                          {rule.isActive ? "Aktif" : "Nonaktif"}
-                        </button>
-                      </div>
-
-                      <p className="text-xs font-black text-slate-900 dark:text-slate-100">
-                        Target: {rule.target}
-                      </p>
-                      {rule.threshold && (
-                        <p className="text-[11px] font-bold text-teal-700 dark:text-teal-300">
-                          Ambang Batas: {rule.threshold}
+                        <p className="text-xs text-slate-700 dark:text-slate-300 leading-relaxed">
+                          <strong>Keputusan Resolusi:</strong> {c.resolutionDecision}
                         </p>
-                      )}
-                      <p className="text-xs text-slate-700 dark:text-slate-300 leading-relaxed">
-                        {rule.condition}
-                      </p>
-                      <div className="p-2.5 rounded-lg bg-indigo-50/70 dark:bg-indigo-950/30 border border-indigo-100 dark:border-indigo-900/50 text-[11px] text-indigo-900 dark:text-indigo-200">
-                        <strong>AI Directive:</strong> {rule.aiPromptDirective}
+                        <p className="text-xs text-slate-600 dark:text-slate-400 leading-relaxed italic flex items-start gap-1.5">
+                          <MessageSquareText className="w-3.5 h-3.5 text-amber-600 dark:text-amber-400 shrink-0 mt-0.5" />
+                          <span>Catatan Komunikasi AI: {c.aiCommunicationNote}</span>
+                        </p>
+                        <div className="flex flex-wrap gap-1.5">
+                          {c.appliedRuleIds.map((rid) => (
+                            <span
+                              key={rid}
+                              className="text-[10px] font-black font-mono px-2 py-0.5 rounded-md bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700"
+                            >
+                              {rid}
+                            </span>
+                          ))}
+                        </div>
                       </div>
-                      <div className="flex flex-wrap gap-1.5 pt-0.5">
-                        {rule.authoritativeSources.map((src) => (
-                          <span
-                            key={src}
-                            className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-indigo-100/70 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-300"
-                          >
-                            📚 {src}
-                          </span>
-                        ))}
-                      </div>
-                    </div>
-                  ))
-                ))}
-
-              {/* TAB 3: CONFLICTS */}
-              {activeTab === "conflicts" &&
-                (conflicts.length === 0 ? (
-                  <p className="text-center py-12 text-xs font-semibold text-slate-400">
-                    Tidak ada log resolusi konflik yang cocok.
-                  </p>
-                ) : (
-                  conflicts.map((c) => (
-                    <div
-                      key={c.id}
-                      className="p-4 rounded-xl border border-amber-200/80 dark:border-amber-800/50 bg-amber-50/40 dark:bg-amber-950/20 space-y-2"
-                    >
-                      <div className="flex flex-wrap items-center gap-2">
-                        <span className="text-xs font-black px-2 py-0.5 rounded-md bg-amber-500 text-white">
-                          {c.conflictId}
-                        </span>
-                        <h3 className="text-sm font-black text-slate-900 dark:text-slate-100">
-                          {c.topic}
-                        </h3>
-                      </div>
-                      <p className="text-xs text-slate-700 dark:text-slate-300 leading-relaxed">
-                        <strong>Keputusan Resolusi:</strong> {c.resolutionDecision}
-                      </p>
-                      <p className="text-xs text-slate-600 dark:text-slate-400 leading-relaxed italic">
-                        💬 Catatan Komunikasi AI: {c.aiCommunicationNote}
-                      </p>
-                      <div className="flex flex-wrap gap-1.5">
-                        {c.appliedRuleIds.map((rid) => (
-                          <span
-                            key={rid}
-                            className="text-[10px] font-black px-2 py-0.5 rounded bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700"
-                          >
-                            {rid}
-                          </span>
-                        ))}
-                      </div>
-                    </div>
-                  ))
-                ))}
-            </div>
-          )}
-
-          {/* Pagination (maks 10/halaman) */}
-          {totalPages > 1 && (
-            <div className="flex items-center justify-between pt-4 border-t border-slate-100 dark:border-slate-800 text-xs">
-              <span className="text-slate-500 dark:text-slate-400 font-semibold">
-                Halaman {page} dari {totalPages} ({totalItems} total data)
-              </span>
-              <div className="flex items-center gap-2">
-                <button
-                  type="button"
-                  disabled={page <= 1}
-                  onClick={() => setPage((p) => Math.max(1, p - 1))}
-                  className="px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 font-bold text-slate-700 dark:text-slate-200 disabled:opacity-40"
-                >
-                  ← Prev
-                </button>
-                <button
-                  type="button"
-                  disabled={page >= totalPages}
-                  onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
-                  className="px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 font-bold text-slate-700 dark:text-slate-200 disabled:opacity-40"
-                >
-                  Next →
-                </button>
+                    ))
+                  ))}
               </div>
-            </div>
-          )}
-        </div>
+            )}
+
+            {/* Unified PaginationBar */}
+            <PaginationBar
+              pagination={{
+                page,
+                limit: 10,
+                totalItems,
+                totalPages,
+              }}
+              itemLabel={itemLabel}
+              isFetching={isFetching}
+              onPageChange={(nextPage) => {
+                setPage(nextPage);
+                setIsFetching(true);
+              }}
+            />
+          </div>
+        </motion.div>
       </div>
 
-      {/* Modal Tambah / Edit Referensi */}
-      <AnimatePresence>
-        {isModalOpen && (
-          <div
-            className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4"
-            onClick={() => setIsModalOpen(false)}
-          >
-            <motion.form
-              initial={{ opacity: 0, scale: 0.95 }}
-              animate={{ opacity: 1, scale: 1 }}
-              exit={{ opacity: 0, scale: 0.95 }}
-              onClick={(e) => e.stopPropagation()}
-              onSubmit={handleSaveReference}
-              className="bg-white dark:bg-slate-900 max-w-xl w-full rounded-2xl p-6 border border-slate-200 dark:border-slate-700 shadow-2xl space-y-4 max-h-[88vh] overflow-y-auto"
-            >
-              <div className="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 pb-3">
-                <h3 className="text-base font-black text-slate-900 dark:text-slate-100">
-                  {isEditMode ? `Edit Referensi (${refForm.code})` : "Tambah Referensi Jurnal / Regulasi"}
-                </h3>
-                <button
-                  type="button"
-                  onClick={() => setIsModalOpen(false)}
-                  className="w-8 h-8 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-500 font-bold"
-                >
-                  ✕
-                </button>
-              </div>
-
-              {formError && (
-                <div className="p-3 rounded-xl bg-rose-50 dark:bg-rose-950/40 text-rose-700 dark:text-rose-300 text-xs font-bold border border-rose-200 dark:border-rose-800">
-                  {formError}
-                </div>
-              )}
-
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
-                <div>
-                  <label className="block font-bold text-slate-600 dark:text-slate-300 mb-1">
-                    Kode Unik *
-                  </label>
-                  <input
-                    type="text"
-                    required
-                    disabled={isEditMode}
-                    value={refForm.code}
-                    onChange={(e) => setRefForm({ ...refForm, code: e.target.value })}
-                    placeholder="MISAL: AAD-2026"
-                    className="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 disabled:opacity-50"
-                  />
-                </div>
-                <div>
-                  <label className="block font-bold text-slate-600 dark:text-slate-300 mb-1">
-                    Tahun
-                  </label>
-                  <input
-                    type="number"
-                    value={refForm.year}
-                    onChange={(e) => setRefForm({ ...refForm, year: e.target.value })}
-                    placeholder="2026"
-                    className="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100"
-                  />
-                </div>
-                <div>
-                  <label className="block font-bold text-slate-600 dark:text-slate-300 mb-1">
-                    Tier Bukti
-                  </label>
-                  <select
-                    value={refForm.evidenceTier}
-                    onChange={(e) => setRefForm({ ...refForm, evidenceTier: e.target.value })}
-                    className="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100"
-                  >
-                    <option value="PRIMARY">PRIMARY</option>
-                    <option value="SUPPORTING">SUPPORTING</option>
-                  </select>
-                </div>
-                <div>
-                  <label className="block font-bold text-slate-600 dark:text-slate-300 mb-1">
-                    Yurisdiksi
-                  </label>
-                  <select
-                    value={refForm.jurisdiction}
-                    onChange={(e) => setRefForm({ ...refForm, jurisdiction: e.target.value })}
-                    className="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100"
-                  >
-                    <option value="ID">ID (Indonesia)</option>
-                    <option value="EU">EU (Uni Eropa)</option>
-                    <option value="US">US (Amerika Serikat)</option>
-                    <option value="GLOBAL">GLOBAL</option>
-                  </select>
-                </div>
-              </div>
-
-              <div className="space-y-3 text-xs">
-                <div>
-                  <label className="block font-bold text-slate-600 dark:text-slate-300 mb-1">
-                    Judul Lengkap *
-                  </label>
-                  <input
-                    type="text"
-                    required
-                    value={refForm.title}
-                    onChange={(e) => setRefForm({ ...refForm, title: e.target.value })}
-                    className="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100"
-                  />
-                </div>
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                  <div>
-                    <label className="block font-bold text-slate-600 dark:text-slate-300 mb-1">
-                      Penulis / Otoritas *
-                    </label>
-                    <input
-                      type="text"
-                      required
-                      value={refForm.authors}
-                      onChange={(e) => setRefForm({ ...refForm, authors: e.target.value })}
-                      className="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100"
-                    />
-                  </div>
-                  <div>
-                    <label className="block font-bold text-slate-600 dark:text-slate-300 mb-1">
-                      Nama Jurnal / Regulasi *
-                    </label>
-                    <input
-                      type="text"
-                      required
-                      value={refForm.journalName}
-                      onChange={(e) => setRefForm({ ...refForm, journalName: e.target.value })}
-                      className="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100"
-                    />
-                  </div>
-                </div>
-                <div>
-                  <label className="block font-bold text-slate-600 dark:text-slate-300 mb-1">
-                    DOI atau URL Resmi
-                  </label>
-                  <input
-                    type="text"
-                    value={refForm.doiOrUrl}
-                    onChange={(e) => setRefForm({ ...refForm, doiOrUrl: e.target.value })}
-                    placeholder="https://doi.org/10.xxxx/..."
-                    className="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100"
-                  />
-                </div>
-                <div>
-                  <label className="block font-bold text-slate-600 dark:text-slate-300 mb-1">
-                    Ringkasan Klinis (Clinical Takeaway) *
-                  </label>
-                  <textarea
-                    rows={2}
-                    required
-                    value={refForm.clinicalTakeaway}
-                    onChange={(e) => setRefForm({ ...refForm, clinicalTakeaway: e.target.value })}
-                    className="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100"
-                  />
-                </div>
-                <div>
-                  <label className="block font-bold text-slate-600 dark:text-slate-300 mb-1">
-                    Snippet Ringkas AI (≤35 kata) *
-                  </label>
-                  <textarea
-                    rows={2}
-                    required
-                    value={refForm.aiPromptSnippet}
-                    onChange={(e) => setRefForm({ ...refForm, aiPromptSnippet: e.target.value })}
-                    className="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100"
-                  />
-                </div>
-                <div>
-                  <label className="block font-bold text-slate-600 dark:text-slate-300 mb-1">
-                    Catatan Keterbatasan
-                  </label>
-                  <textarea
-                    rows={2}
-                    value={refForm.limitationNote}
-                    onChange={(e) => setRefForm({ ...refForm, limitationNote: e.target.value })}
-                    className="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100"
-                  />
-                </div>
-              </div>
-
-              <div className="flex justify-end gap-2 pt-2 border-t border-slate-100 dark:border-slate-800">
-                <button
-                  type="button"
-                  onClick={() => setIsModalOpen(false)}
-                  className="px-4 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 font-bold text-xs"
-                >
-                  Batal
-                </button>
-                <button
-                  type="submit"
-                  disabled={isSavingForm}
-                  className="px-5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs disabled:opacity-50"
-                >
-                  {isSavingForm ? "Menyimpan..." : "Simpan & Reset Cache"}
-                </button>
-              </div>
-            </motion.form>
-          </div>
-        )}
-      </AnimatePresence>
+      {/* Create / Edit Modal */}
+      <ReferenceFormModal
+        isOpen={isModalOpen}
+        isEditMode={isEditMode}
+        form={refForm}
+        isSaving={isSavingForm}
+        error={formError}
+        onChange={setRefForm}
+        onClose={() => setIsModalOpen(false)}
+        onSubmit={handleSaveReference}
+      />
     </div>
   );
 }

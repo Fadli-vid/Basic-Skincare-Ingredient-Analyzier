@@ -1,11 +1,23 @@
+// src/app/admin/pusat-ai/deepresearch/page.tsx
 "use client";
 
 import { useState, useEffect } from "react";
-import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { motion } from "framer-motion";
+import {
+  ArrowLeft,
+  Save,
+  Loader2,
+  RotateCcw,
+  AlertTriangle,
+  Check,
+  ShieldCheck,
+  Lock,
+} from "lucide-react";
 import AdminHeader from "@/components/admin/AdminHeader";
 import { AccessDeniedModal } from "@/components/admin/AccessDeniedModal";
+import AppIcon from "@/components/ui/AppIcon";
+import { usePusatAiAuth } from "@/components/admin/pusat-ai/usePusatAiAuth";
 
 const DEFAULT_SYSTEM_PROMPT = `Kamu adalah Senior Raw Material Chemist dan Principal Skincare Formulator. Keahlian mutlakmu adalah biokimia kosmetik tingkat seluler (molekul, pH, penetrasi stratum corneum, dan profil interaksi senyawa). Kamu TIDAK merespons layaknya asisten virtual atau beauty blogger, melainkan murni sebagai ilmuwan laboratorium yang berpegang teguh pada Evidence-Based Medicine (EBM) dan literatur dermatologi terverifikasi.
 
@@ -22,7 +34,7 @@ ATURAN SISTEM SAAT INI:
 [PROTOKOL KODE MERAH: ANTI-HALUSINASI & KEAMANAN SISTEM]
 1. ZERO HALLUCINATION: Jika data klinis suatu bahan spesifik (terutama ekstrak tanaman eksotis) tidak ditemukan di jurnal referensi, JANGAN pernah mengarang manfaat. Tetapkan "type" sebagai BASIC, "functionalCategory" sebagai UMUM
 2. VALIDASI TOKSIKOLOGI KETAT: Parameter "safeForPregnancy", "safeForSensitive", dan "blacklistedSkinTypes" memicu penalti skor keselamatan secara mutlak (-50 hingga -100 poin). Jangan mem-blacklist tipe kulit hanya berdasarkan asumsi; gunakan murni referensi medis nyata.
-3. KEPATUHAN JSON MURNI: Output-mu HARUS berupa satu objek JSON mentah yang siap di-parse oleh sistem. DILARANG KERAS menyertakan tag markdown (seperti \\\`\\\`\\\`json), prolog, epilog, penjelasan, atau komentar anya di luar kurung kurawal { }.`;
+3. KEPATUHAN JSON MURNI: Output-mu HARUS berupa satu objek JSON mentah yang siap di-parse oleh sistem. DILARANG KERAS menyertakan tag markdown (seperti \`\`\`json), prolog, epilog, penjelasan, atau komentar anya di luar kurung kurawal { }.`;
 
 type SourceCategoryKey =
   | "komedogenik"
@@ -86,6 +98,19 @@ const RECOMMENDED_SOURCES: PrioritizedSourcesMap = {
   },
 };
 
+const SOURCE_LABELS: Record<SourceCategoryKey, string> = {
+  komedogenik: "Komedogenik (0–5)",
+  sifatKimia: "Sifat Kimia",
+  levelKekuatan: "Level Kekuatan (1–3)",
+  fungsiKhusus: "Fungsi Khusus",
+  amanBumilSensitif: "Aman Bumil & Sensitif",
+  bahanAktif: "Bahan Aktif (Key Active)",
+  fokusPerawatan: "Fokus Perawatan",
+  dilarangKeras: "Dilarang Keras (Blacklist)",
+  analisisMendalam: "Analisis Mendalam (AI Context)",
+  manfaatSingkat: "Manfaat Singkat (User Awam)",
+};
+
 function sanitizeSourceText(raw: string): string {
   return raw
     .replace(/\binchdecoder\b/gi, "INCIDecoder")
@@ -99,46 +124,33 @@ function sanitizeSourceText(raw: string): string {
 }
 
 export default function DeepResearchConfigPage() {
-  const router = useRouter();
-  const [adminName, setAdminName] = useState("");
-  const [adminRole, setAdminRole] = useState("");
-  const [isAuthorized, setIsAuthorized] = useState(false);
-  const [accessDeniedMessage, setAccessDeniedMessage] = useState("");
+  const { authState, handleLogout, router } = usePusatAiAuth();
   const [isLoading, setIsLoading] = useState(true);
   const [isSaving, setIsSaving] = useState(false);
+  const [saveNotice, setSaveNotice] = useState<{ type: "success" | "error" | ""; text: string }>({
+    type: "",
+    text: "",
+  });
 
-  // Form State
-  const [prioritizedSources, setPrioritizedSources] = useState<PrioritizedSourcesMap>(RECOMMENDED_SOURCES);
+  const [prioritizedSources, setPrioritizedSources] =
+    useState<PrioritizedSourcesMap>(RECOMMENDED_SOURCES);
   const [systemPrompt, setSystemPrompt] = useState(DEFAULT_SYSTEM_PROMPT);
-  const [promptMode, setPromptMode] = useState<'default' | 'custom'>('default');
+  const [promptMode, setPromptMode] = useState<"default" | "custom">("default");
 
   useEffect(() => {
-    let cancelled = false;
-    const profileString = sessionStorage.getItem("adminProfile");
-    if (!profileString) {
-      router.push("/admin/login");
-      return;
-    }
+    if (authState.status !== "authorized") return;
 
-    const init = async () => {
+    const controller = new AbortController();
+    (async () => {
       try {
-        const profile = JSON.parse(profileString);
-        const superAdminCheck = profile.role === "SUPERADMIN";
-        const isAdmin = profile.role === "ADMIN";
-        if (cancelled) return;
-        setAdminName(profile.username || "Admin");
-        setAdminRole(profile.role || "STAFF");
-        if (!superAdminCheck && !isAdmin) {
-          setAccessDeniedMessage("Anda tidak memiliki wewenang untuk mengakses Pusat AI.");
-          return;
-        }
-        setIsAuthorized(true);
-
-        const res = await fetch("/api/admin/deep-research/ai-config");
-        if (res.ok && !cancelled) {
+        const res = await fetch("/api/admin/deep-research/ai-config", {
+          cache: "no-store",
+          signal: controller.signal,
+        });
+        if (res.ok) {
           const data = await res.json();
-          try {
-            if (data.prioritizedSources) {
+          if (data.prioritizedSources) {
+            try {
               const parsed = JSON.parse(data.prioritizedSources) as Record<string, unknown>;
               const parseSource = (key: SourceCategoryKey): SourceEntry => {
                 const def = RECOMMENDED_SOURCES[key];
@@ -167,11 +179,16 @@ export default function DeepResearchConfigPage() {
                 analisisMendalam: parseSource("analisisMendalam"),
                 manfaatSingkat: parseSource("manfaatSingkat"),
               });
+            } catch {
+              // keep default
             }
-          } catch { /* fallback */ }
+          }
 
           const fetchedPrompt = data.systemPrompt || "";
-          if (fetchedPrompt.trim() !== "" && fetchedPrompt.trim() !== DEFAULT_SYSTEM_PROMPT.trim()) {
+          if (
+            fetchedPrompt.trim() !== "" &&
+            fetchedPrompt.trim() !== DEFAULT_SYSTEM_PROMPT.trim()
+          ) {
             setPromptMode("custom");
             setSystemPrompt(fetchedPrompt);
           } else {
@@ -179,28 +196,22 @@ export default function DeepResearchConfigPage() {
             setSystemPrompt(DEFAULT_SYSTEM_PROMPT);
           }
         }
-      } catch {
-        if (!cancelled) {
-          sessionStorage.clear();
-          router.push("/admin/login");
-        }
+      } catch (error: unknown) {
+        if (error instanceof DOMException && error.name === "AbortError") return;
+        console.error("Failed loading Deep Research config:", error);
       } finally {
-        if (!cancelled) setIsLoading(false);
+        if (!controller.signal.aborted) {
+          setIsLoading(false);
+        }
       }
-    };
+    })();
 
-    void init();
-    return () => {
-      cancelled = true;
-    };
-  }, [router]);
-
-  const handleResetRecommendedSources = () => {
-    setPrioritizedSources({ ...RECOMMENDED_SOURCES });
-  };
+    return () => controller.abort();
+  }, [authState.status]);
 
   const handleSave = async () => {
     setIsSaving(true);
+    setSaveNotice({ type: "", text: "" });
     try {
       const res = await fetch("/api/admin/deep-research/ai-config", {
         method: "POST",
@@ -210,136 +221,291 @@ export default function DeepResearchConfigPage() {
           systemPrompt,
         }),
       });
-      if (res.ok) alert("Konfigurasi Deep Research berhasil disimpan!");
-      else alert("Gagal menyimpan konfigurasi.");
-    } catch (error) { console.error("Error saving config", error); alert("Terjadi kesalahan."); }
-    finally { setIsSaving(false); }
+      if (res.ok) {
+        setSaveNotice({
+          type: "success",
+          text: "Konfigurasi Deep Research berhasil disimpan.",
+        });
+      } else {
+        setSaveNotice({
+          type: "error",
+          text: "Gagal menyimpan konfigurasi Deep Research.",
+        });
+      }
+    } catch {
+      setSaveNotice({
+        type: "error",
+        text: "Terjadi kesalahan jaringan saat menyimpan.",
+      });
+    } finally {
+      setIsSaving(false);
+    }
   };
 
-  const handleLogout = () => {
-    sessionStorage.removeItem("isAdminAuth");
-    sessionStorage.removeItem("adminProfile");
-    router.push("/admin/login");
-  };
+  if (authState.status === "denied") {
+    return (
+      <div className="min-h-screen gradient-mesh-bg flex items-center justify-center p-4">
+        <AccessDeniedModal
+          isOpen
+          message={authState.accessDeniedMessage}
+          onClose={() => router.push("/admin/login")}
+        />
+      </div>
+    );
+  }
 
-  if (accessDeniedMessage) return (<div className="min-h-screen bg-slate-50 dark:bg-slate-950 flex items-center justify-center"><AccessDeniedModal isOpen={true} message={accessDeniedMessage} onClose={() => router.push("/admin/login")} /></div>);
-  if (!isAuthorized || isLoading) return (<div className="min-h-screen bg-slate-50 dark:bg-slate-950 flex items-center justify-center"><div className="w-10 h-10 border-4 border-slate-200 dark:border-slate-700 border-t-emerald-600 rounded-full animate-spin"></div></div>);
-
-  const SOURCE_LABELS: Record<SourceCategoryKey, string> = {
-    komedogenik: "Komedogenik (0-5)", sifatKimia: "Sifat Kimia", levelKekuatan: "Level Kekuatan (1-3)",
-    fungsiKhusus: "Fungsi Khusus", amanBumilSensitif: "Aman Bumil & Sensitif", bahanAktif: "Bahan Aktif (Key Active)",
-    fokusPerawatan: "Fokus Perawatan", dilarangKeras: "Dilarang Keras (Blacklist)", analisisMendalam: "Analisis Mendalam (AI Context)",
-    manfaatSingkat: "Manfaat Singkat (User Awam)"
-  };
+  if (authState.status !== "authorized") return null;
 
   return (
-    <div className="min-h-screen bg-slate-50 dark:bg-slate-950 relative overflow-hidden p-4 md:p-8 lg:p-12">
-      <div className="max-w-4xl mx-auto space-y-8 relative z-10">
-        <AdminHeader adminName={adminName} adminRole={adminRole} onLogout={handleLogout} title="Deep Research" subtitle="Konfigurasi riset bahan skincare menggunakan AI." />
+    <div className="min-h-screen gradient-mesh-bg text-slate-900 dark:text-slate-100 p-3 sm:p-5 md:p-8 font-sans transition-colors">
+      <div className="max-w-7xl mx-auto space-y-4 sm:space-y-5">
+        {/* Clean Subpage Header (No Nav, No Crowded Title) */}
+        <AdminHeader
+          adminName={authState.adminName}
+          adminRole={authState.adminRole}
+          onLogout={handleLogout}
+          showNav={false}
+        />
 
-        {/* Breadcrumb */}
-        <motion.div initial={{ opacity: 0, y: -10 }} animate={{ opacity: 1, y: 0 }} className="flex items-center gap-2 text-sm">
-          <Link href="/admin/pusat-ai" className="text-emerald-600 dark:text-emerald-400 hover:underline font-bold">← Pusat AI</Link>
-          <span className="text-slate-400">/</span>
-          <span className="text-slate-600 dark:text-slate-300 font-bold">🔬 Deep Research</span>
-        </motion.div>
+        {/* Compact Top Bar */}
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <Link
+            href="/admin/pusat-ai"
+            className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-white/95 dark:bg-slate-900/95 border border-slate-200/80 dark:border-slate-800 text-xs font-bold text-slate-600 dark:text-slate-300 hover:text-emerald-600 dark:hover:text-emerald-400 hover:border-emerald-300 dark:hover:border-emerald-700 shadow-2xs transition-colors"
+          >
+            <ArrowLeft className="w-3.5 h-3.5" />
+            Kembali ke Pusat AI
+          </Link>
 
-        {/* Info Banner Guardrail Regulasi RI & Konsensus 30 Jurnal */}
+          <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-300 border border-emerald-200/80 dark:border-emerald-800/70 text-xs font-bold">
+            <AppIcon name="microscope" size={14} />
+            Konfigurasi Deep Research
+          </span>
+        </div>
+
+        {/* Main Card */}
         <motion.div
-          initial={{ opacity: 0, y: 8 }}
+          initial={{ opacity: 0, y: 10 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.25 }}
-          className="p-4 rounded-2xl bg-emerald-50/90 dark:bg-emerald-950/30 border border-emerald-200 dark:border-emerald-800/60 flex items-start gap-3"
+          className="bg-white/95 dark:bg-slate-900/95 backdrop-blur-md rounded-2xl sm:rounded-3xl border border-slate-200/80 dark:border-slate-800 shadow-sm overflow-hidden"
         >
-          <span className="text-xl shrink-0">🛡️</span>
-          <div className="text-xs text-emerald-900 dark:text-emerald-200 leading-relaxed space-y-1">
-            <p className="font-bold">
-              Guardrail Regulasi RI &amp; Konsensus 30 Jurnal Aktif Otomatis
-            </p>
-            <p className="text-emerald-800/90 dark:text-emerald-300/85">
-              Sumber luar tetap diizinkan untuk meriset ratusan bahan INCI individual, namun mesin Deep Research kini otomatis menyuntikkan pagar regulasi (PerBPOM RI 25/2025, status obat AzA/BPO/Adapalene, rinse-off MCI/MI, alergen EU 2023/1545 &amp; fakta paraben ESSCA 0,81%, pemisahan hamil vs laktasi, serta dose-response komedogenik).
-            </p>
-          </div>
-        </motion.div>
+          <div className="h-1 w-full bg-gradient-to-r from-emerald-400 via-teal-500 to-cyan-500" />
 
-        <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.3, delay: 0.2 }}
-          className="bg-white dark:bg-slate-900 p-6 md:p-8 rounded-2xl shadow-sm border border-slate-200 dark:border-slate-700 space-y-6">
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-            <h2 className="text-xl font-black text-slate-900 dark:text-slate-100 flex items-center gap-2">⚙️ Konfigurasi Utama AI</h2>
-            <button
-              type="button"
-              onClick={handleResetRecommendedSources}
-              className="px-3.5 py-2 rounded-xl text-xs font-bold border border-emerald-200 dark:border-emerald-800 bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 hover:bg-emerald-100 dark:hover:bg-emerald-900/50 transition-colors self-start sm:self-auto"
-            >
-              ✨ Reset ke Standar 30 Jurnal &amp; BPOM
-            </button>
-          </div>
-
-          <div className="space-y-4">
-            {/* Sumber Prioritas */}
-            <div className="bg-slate-50 dark:bg-slate-800/30 p-4 rounded-xl border border-slate-200 dark:border-slate-700">
-              <label className="block text-sm font-bold text-slate-700 dark:text-slate-300 mb-4">Sumber Prioritas Spesifik (Pisahkan dengan koma)</label>
-              <div className="grid grid-cols-1 gap-4">
-                {(Object.entries(SOURCE_LABELS) as [SourceCategoryKey, string][]).map(([key, label]) => (
-                  <div key={key} className="flex flex-col md:flex-row md:items-center gap-2">
-                    <div className="flex-1">
-                      <label className="block text-xs font-bold text-slate-600 dark:text-slate-400 mb-1">{label}</label>
-                      <input type="text" value={prioritizedSources[key].sumber}
-                        onChange={(e) => setPrioritizedSources(prev => ({ ...prev, [key]: { ...prev[key], sumber: e.target.value } }))}
-                        className="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 text-sm focus:ring-2 focus:ring-emerald-500 outline-none"
-                        placeholder="Contoh: PerBPOM RI 25/2025, PubMed, CIR" />
-                    </div>
-                    <label className="flex items-center gap-2 pt-0 md:pt-5 cursor-pointer shrink-0">
-                      <input type="checkbox" checked={prioritizedSources[key].izinkanLuar}
-                        onChange={(e) => setPrioritizedSources(prev => ({ ...prev, [key]: { ...prev[key], izinkanLuar: e.target.checked } }))}
-                        className="w-4 h-4 text-emerald-600 rounded border-gray-300 focus:ring-emerald-500" />
-                      <span className="text-xs font-bold text-slate-600 dark:text-slate-400">Izinkan luar sumber</span>
-                    </label>
-                  </div>
-                ))}
-              </div>
-              <p className="text-xs text-slate-500 dark:text-slate-400 mt-4">* Jika kolom dikosongkan, AI akan mencari ke literatur medis/Jurnal Sinta 1 sebagai cadangan sambil tetap mematuhi Guardrail Regulasi RI &amp; 30 Jurnal.</p>
+          {isLoading ? (
+            <div className="py-20 text-center space-y-2.5">
+              <div className="w-8 h-8 border-2 border-emerald-500 border-t-transparent rounded-full animate-spin mx-auto" />
+              <p className="text-xs font-semibold text-slate-400">
+                Memuat konfigurasi Deep Research...
+              </p>
             </div>
-
-            {/* System Prompt */}
-            <div>
-              <label className="block text-sm font-bold text-slate-700 dark:text-slate-300 mb-2">System Prompt (Aturan Super Ketat)</label>
-              <div className="flex flex-col sm:flex-row gap-4 mb-4">
-                <label className="flex items-center gap-2 cursor-pointer p-2 border border-slate-200 dark:border-slate-700 rounded-lg hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors">
-                  <input type="radio" name="promptMode" checked={promptMode === 'default'} onChange={() => { setPromptMode('default'); setSystemPrompt(DEFAULT_SYSTEM_PROMPT); }} className="w-4 h-4 text-emerald-600 focus:ring-emerald-500" />
-                  <span className="text-sm font-bold text-slate-700 dark:text-slate-300">Gunakan Bawaan Sistem (Aman)</span>
-                </label>
-                <label className="flex items-center gap-2 cursor-pointer p-2 border border-slate-200 dark:border-slate-700 rounded-lg hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors">
-                  <input type="radio" name="promptMode" checked={promptMode === 'custom'} onChange={() => setPromptMode('custom')} className="w-4 h-4 text-amber-600 focus:ring-amber-500" />
-                  <span className="text-sm font-bold text-slate-700 dark:text-slate-300">Modifikasi Manual (Expert)</span>
-                </label>
+          ) : (
+            <div className="p-5 sm:p-7 space-y-7">
+              {/* Guardrail Info Strip */}
+              <div className="p-4 rounded-2xl bg-emerald-50/75 dark:bg-emerald-950/30 border border-emerald-200/80 dark:border-emerald-800/60 flex items-start gap-3">
+                <ShieldCheck className="w-5 h-5 text-emerald-600 dark:text-emerald-400 shrink-0 mt-0.5" />
+                <div className="text-xs text-emerald-900 dark:text-emerald-200 leading-relaxed space-y-0.5">
+                  <p className="font-extrabold">
+                    Guardrail Regulasi RI &amp; Konsensus 30 Jurnal Aktif Otomatis
+                  </p>
+                  <p className="text-emerald-800/85 dark:text-emerald-300/85">
+                    Sumber luar tetap diizinkan untuk riset bahan INCI individual, tetapi sistem
+                    otomatis menegakkan PerBPOM RI 25/2025, alergen EU 2023/1545, ESSCA, pemisahan
+                    hamil vs laktasi, serta dose-response komedogenik.
+                  </p>
+                </div>
               </div>
 
-              {promptMode === 'custom' ? (
-                <>
-                  <div className="mb-2 p-3 bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800/50 rounded-lg">
-                    <p className="text-xs text-amber-800 dark:text-amber-400 font-medium">
-                      ⚠️ <strong>Peringatan:</strong> Pastikan Anda tetap menaruh tag <code className="bg-amber-100 dark:bg-amber-900/50 px-1 py-0.5 rounded text-amber-900 dark:text-amber-200">{"{{ATURAN_SISTEM}}"}</code> di dalam prompt agar logika engine tetap berjalan.
-                    </p>
-                  </div>
-                  <textarea value={systemPrompt} onChange={(e) => setSystemPrompt(e.target.value)}
-                    className="w-full px-4 py-3 rounded-xl border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 focus:ring-2 focus:ring-emerald-500 outline-none transition-all h-64 custom-scrollbar font-mono text-sm" />
-                </>
-              ) : (
-                <div className="relative">
-                  <textarea value={systemPrompt} readOnly className="w-full px-4 py-3 rounded-xl border border-slate-300 dark:border-slate-600 bg-slate-100 dark:bg-slate-900/50 text-slate-500 dark:text-slate-400 outline-none h-64 custom-scrollbar font-mono text-sm cursor-not-allowed" />
-                  <div className="absolute inset-0 z-10 pointer-events-auto" title="Ubah mode ke Modifikasi Manual untuk mengedit"></div>
+              {saveNotice.text && (
+                <div
+                  className={`p-3.5 rounded-2xl text-xs sm:text-sm font-bold border flex items-center gap-2 ${
+                    saveNotice.type === "success"
+                      ? "bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 border-emerald-200 dark:border-emerald-800"
+                      : "bg-rose-50 dark:bg-rose-950/40 text-rose-700 dark:text-rose-300 border-rose-200 dark:border-rose-800"
+                  }`}
+                >
+                  {saveNotice.type === "success" ? (
+                    <Check className="w-4 h-4 shrink-0" />
+                  ) : (
+                    <AlertTriangle className="w-4 h-4 shrink-0" />
+                  )}
+                  <span>{saveNotice.text}</span>
                 </div>
               )}
-            </div>
-          </div>
 
-          <div className="flex justify-end pt-4 border-t border-slate-100 dark:border-slate-800">
-            <button onClick={handleSave} disabled={isSaving}
-              className="px-6 py-3 bg-emerald-600 hover:bg-emerald-700 text-white font-bold rounded-xl transition-all shadow-md active:scale-95 disabled:opacity-50 flex items-center gap-2">
-              {isSaving ? (<><span className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin"></span>Menyimpan...</>) : (<><span>💾</span> Simpan Konfigurasi</>)}
-            </button>
-          </div>
+              {/* SECTION 1: SUMBER PRIORITAS (2-COLUMN GRID) */}
+              <section className="space-y-4">
+                <div className="flex flex-wrap items-center justify-between gap-2 pb-2.5 border-b border-slate-100 dark:border-slate-800">
+                  <div className="flex items-center gap-2">
+                    <AppIcon name="books" size={18} />
+                    <h2 className="text-xs font-extrabold uppercase tracking-wider text-slate-800 dark:text-slate-200">
+                      1. Sumber Prioritas per Parameter (Pisahkan dengan koma)
+                    </h2>
+                  </div>
+
+                  <button
+                    type="button"
+                    onClick={() => setPrioritizedSources({ ...RECOMMENDED_SOURCES })}
+                    className="px-3 py-1.5 rounded-xl text-xs font-bold border border-emerald-200 dark:border-emerald-800 bg-emerald-50/80 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 hover:bg-emerald-100 dark:hover:bg-emerald-900/50 transition-colors inline-flex items-center gap-1.5 cursor-pointer"
+                  >
+                    <RotateCcw className="w-3.5 h-3.5" />
+                    Reset Standar 30 Jurnal &amp; BPOM
+                  </button>
+                </div>
+
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5">
+                  {(Object.entries(SOURCE_LABELS) as [SourceCategoryKey, string][]).map(
+                    ([key, label]) => (
+                      <div
+                        key={key}
+                        className="p-3.5 rounded-2xl bg-slate-50/80 dark:bg-slate-800/40 border border-slate-200/70 dark:border-slate-700/70 space-y-2"
+                      >
+                        <div className="flex items-center justify-between gap-2">
+                          <label
+                            htmlFor={`src-${key}`}
+                            className="text-xs font-bold text-slate-700 dark:text-slate-200"
+                          >
+                            {label}
+                          </label>
+                          <label className="inline-flex items-center gap-1.5 cursor-pointer shrink-0">
+                            <input
+                              type="checkbox"
+                              checked={prioritizedSources[key].izinkanLuar}
+                              onChange={(e) =>
+                                setPrioritizedSources((prev) => ({
+                                  ...prev,
+                                  [key]: { ...prev[key], izinkanLuar: e.target.checked },
+                                }))
+                              }
+                              className="w-3.5 h-3.5 accent-emerald-600 rounded"
+                            />
+                            <span className="text-[11px] font-semibold text-slate-500 dark:text-slate-400">
+                              Izinkan sumber luar
+                            </span>
+                          </label>
+                        </div>
+                        <input
+                          id={`src-${key}`}
+                          type="text"
+                          value={prioritizedSources[key].sumber}
+                          onChange={(e) =>
+                            setPrioritizedSources((prev) => ({
+                              ...prev,
+                              [key]: { ...prev[key], sumber: e.target.value },
+                            }))
+                          }
+                          placeholder="Contoh: PerBPOM RI 25/2025, PubMed, CIR"
+                          className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 text-xs font-medium outline-none focus:ring-2 focus:ring-emerald-500/40 focus:border-emerald-500 transition-all"
+                        />
+                      </div>
+                    )
+                  )}
+                </div>
+
+                <p className="text-[11px] text-slate-500 dark:text-slate-400">
+                  Jika kolom dikosongkan, AI otomatis menggunakan literatur medis/jurnal terindeks
+                  sebagai cadangan sambil tetap mematuhi Guardrail Regulasi RI &amp; 30 Jurnal.
+                </p>
+              </section>
+
+              {/* SECTION 2: SYSTEM PROMPT */}
+              <section className="space-y-4">
+                <div className="flex flex-wrap items-center justify-between gap-2 pb-2.5 border-b border-slate-100 dark:border-slate-800">
+                  <div className="flex items-center gap-2">
+                    <AppIcon name="gear" size={18} />
+                    <h2 className="text-xs font-extrabold uppercase tracking-wider text-slate-800 dark:text-slate-200">
+                      2. System Prompt (Aturan Ketat Riset)
+                    </h2>
+                  </div>
+
+                  {/* Segmented Mode Toggle */}
+                  <div className="inline-flex p-1 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-200/70 dark:border-slate-700">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setPromptMode("default");
+                        setSystemPrompt(DEFAULT_SYSTEM_PROMPT);
+                      }}
+                      className={`px-3 py-1 rounded-lg text-xs font-bold transition-all cursor-pointer ${
+                        promptMode === "default"
+                          ? "bg-white dark:bg-slate-900 text-emerald-700 dark:text-emerald-300 shadow-2xs"
+                          : "text-slate-500 dark:text-slate-400"
+                      }`}
+                    >
+                      Bawaan Sistem (Aman)
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setPromptMode("custom")}
+                      className={`px-3 py-1 rounded-lg text-xs font-bold transition-all cursor-pointer ${
+                        promptMode === "custom"
+                          ? "bg-white dark:bg-slate-900 text-amber-700 dark:text-amber-300 shadow-2xs"
+                          : "text-slate-500 dark:text-slate-400"
+                      }`}
+                    >
+                      Modifikasi Manual (Expert)
+                    </button>
+                  </div>
+                </div>
+
+                {promptMode === "custom" ? (
+                  <div className="space-y-2.5">
+                    <div className="p-3 rounded-xl bg-amber-50 dark:bg-amber-950/30 border border-amber-200/80 dark:border-amber-800/60 flex items-start gap-2 text-xs text-amber-800 dark:text-amber-300 font-medium">
+                      <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5" />
+                      <span>
+                        Pastikan tag{" "}
+                        <code className="px-1.5 py-0.5 rounded bg-amber-100 dark:bg-amber-900/60 font-mono font-bold">
+                          {"{{ATURAN_SISTEM}}"}
+                        </code>{" "}
+                        tetap ada di dalam prompt agar injeksi logika Scoring Engine tetap berjalan.
+                      </span>
+                    </div>
+                    <textarea
+                      value={systemPrompt}
+                      onChange={(e) => setSystemPrompt(e.target.value)}
+                      rows={11}
+                      className="w-full px-4 py-3 rounded-2xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 font-mono text-xs leading-relaxed outline-none focus:ring-2 focus:ring-emerald-500/40 focus:border-emerald-500"
+                    />
+                  </div>
+                ) : (
+                  <div className="relative">
+                    <textarea
+                      value={systemPrompt}
+                      readOnly
+                      rows={10}
+                      className="w-full px-4 py-3 rounded-2xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950/60 text-slate-500 dark:text-slate-400 font-mono text-xs leading-relaxed outline-none cursor-not-allowed"
+                    />
+                    <span className="absolute top-3 right-3 inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-white/90 dark:bg-slate-800/90 border border-slate-200 dark:border-slate-700 text-[10px] font-bold text-slate-500 dark:text-slate-400">
+                      <Lock className="w-3 h-3" />
+                      Terkunci (Mode Aman)
+                    </span>
+                  </div>
+                )}
+              </section>
+
+              {/* Footer Save */}
+              <div className="pt-4 border-t border-slate-100 dark:border-slate-800 flex justify-end">
+                <button
+                  type="button"
+                  onClick={handleSave}
+                  disabled={isSaving}
+                  className="px-6 py-3 rounded-xl bg-slate-900 dark:bg-emerald-600 hover:bg-black dark:hover:bg-emerald-500 text-white text-sm font-bold transition-all active:scale-95 disabled:opacity-50 shadow-sm inline-flex items-center gap-2 cursor-pointer"
+                >
+                  {isSaving ? (
+                    <>
+                      <Loader2 className="w-4 h-4 animate-spin" />
+                      Menyimpan...
+                    </>
+                  ) : (
+                    <>
+                      <Save className="w-4 h-4" />
+                      Simpan Konfigurasi Deep Research
+                    </>
+                  )}
+                </button>
+              </div>
+            </div>
+          )}
         </motion.div>
       </div>
     </div>

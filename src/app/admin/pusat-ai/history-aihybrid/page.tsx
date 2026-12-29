@@ -1,11 +1,41 @@
+// src/app/admin/pusat-ai/history-aihybrid/page.tsx
 "use client";
 
-import { useState, useEffect } from "react";
-import { useRouter } from "next/navigation";
+import { useState, useEffect, useMemo } from "react";
 import Link from "next/link";
 import { motion, AnimatePresence } from "framer-motion";
+import {
+  ArrowLeft,
+  Search,
+  X,
+  Download,
+  Trash2,
+  AlertTriangle,
+  ShieldCheck,
+  Loader2,
+  Database,
+} from "lucide-react";
 import AdminHeader from "@/components/admin/AdminHeader";
 import { AccessDeniedModal } from "@/components/admin/AccessDeniedModal";
+import AppIcon, { type AppIconName } from "@/components/ui/AppIcon";
+import PaginationBar from "@/components/admin/reportbahan/PaginationBar";
+import { getProductTypeMeta } from "@/components/admin/products/types";
+import { usePusatAiAuth } from "@/components/admin/pusat-ai/usePusatAiAuth";
+
+interface AiAdjustmentItem {
+  trigger: string;
+  neutralizers?: string[];
+  reasoning?: string;
+  restored: number;
+}
+
+interface AiHybridDataShape {
+  overallSummary?: {
+    recommendationStatus?: string;
+    suitabilitySummary?: string;
+  };
+  adjustmentsSummary?: AiAdjustmentItem[];
+}
 
 interface CacheHistoryItem {
   id: string;
@@ -13,92 +43,179 @@ interface CacheHistoryItem {
   ingredientsInput: string;
   productType?: string | null;
   modelUsed: string;
-  aiResponse: any;
+  aiResponse: {
+    aiHybridData?: AiHybridDataShape;
+    [key: string]: unknown;
+  } | null;
   createdAt: string;
 }
 
-export default function AIHybridHistoryPage() {
-  const router = useRouter();
-  const [adminName, setAdminName] = useState("");
-  const [adminRole, setAdminRole] = useState("");
-  const [isSuperAdmin, setIsSuperAdmin] = useState(false);
-  const [isAuthorized, setIsAuthorized] = useState(false);
-  const [accessDeniedMessage, setAccessDeniedMessage] = useState("");
-  const [isLoading, setIsLoading] = useState(true);
+const ITEMS_PER_PAGE = 10;
 
-  // Data State
+function isGrokDirect(modelUsed: string): boolean {
+  return modelUsed.toLowerCase().startsWith("grok-");
+}
+
+function getModelBadgeClass(modelUsed: string): string {
+  if (modelUsed.includes("gemini")) {
+    return "bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 border-emerald-200 dark:border-emerald-800";
+  }
+  if (modelUsed.startsWith("ep-")) {
+    return "bg-blue-50 dark:bg-blue-950/60 text-blue-700 dark:text-blue-300 border-blue-200 dark:border-blue-800";
+  }
+  if (isGrokDirect(modelUsed)) {
+    return "bg-slate-900 dark:bg-slate-100 text-white dark:text-slate-900 border-slate-900 dark:border-slate-100";
+  }
+  return "bg-orange-50 dark:bg-orange-950/60 text-orange-700 dark:text-orange-300 border-orange-200 dark:border-orange-800";
+}
+
+function getStatusVisual(status?: string): {
+  title: string;
+  icon: AppIconName;
+  boxClass: string;
+} {
+  switch (status) {
+    case "SANGAT_DIREKOMENDASIKAN":
+      return {
+        title: "Sangat Direkomendasikan",
+        icon: "sparkles",
+        boxClass:
+          "bg-emerald-50 dark:bg-emerald-950/30 text-emerald-800 dark:text-emerald-300 border-emerald-200 dark:border-emerald-800",
+      };
+    case "DIREKOMENDASIKAN":
+      return {
+        title: "Direkomendasikan / Cocok",
+        icon: "check",
+        boxClass:
+          "bg-sky-50 dark:bg-sky-950/30 text-sky-800 dark:text-sky-300 border-sky-200 dark:border-sky-800",
+      };
+    case "BOLEH_DICOBA":
+      return {
+        title: "Perlu Patch Test / Boleh Dicoba",
+        icon: "warning",
+        boxClass:
+          "bg-amber-50 dark:bg-amber-950/30 text-amber-800 dark:text-amber-300 border-amber-200 dark:border-amber-800",
+      };
+    case "KURANG_DISARANKAN":
+      return {
+        title: "Kurang Disarankan",
+        icon: "crossMark",
+        boxClass:
+          "bg-orange-50 dark:bg-orange-950/30 text-orange-800 dark:text-orange-300 border-orange-200 dark:border-orange-800",
+      };
+    case "TIDAK_DIREKOMENDASIKAN":
+      return {
+        title: "Sangat Tidak Disarankan",
+        icon: "prohibited",
+        boxClass:
+          "bg-rose-50 dark:bg-rose-950/30 text-rose-800 dark:text-rose-300 border-rose-200 dark:border-rose-800",
+      };
+    default:
+      return {
+        title: status || "Tidak Diketahui",
+        icon: "info",
+        boxClass:
+          "bg-slate-100 dark:bg-slate-800 text-slate-800 dark:text-slate-300 border-slate-200 dark:border-slate-700",
+      };
+  }
+}
+
+export default function AIHybridHistoryPage() {
+  const { authState, handleLogout, router } = usePusatAiAuth();
+
   const [historyItems, setHistoryItems] = useState<CacheHistoryItem[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
   const [selectedModelFilter, setSelectedModelFilter] = useState("all");
-  const [uniqueModels, setUniqueModels] = useState<string[]>([]);
-  
-  // Interactive Modal / Detail State
+  const [searchQuery, setSearchQuery] = useState("");
+  const [currentPage, setCurrentPage] = useState(1);
+
   const [selectedItemDetail, setSelectedItemDetail] = useState<CacheHistoryItem | null>(null);
-  const [deleteConfirmType, setDeleteConfirmType] = useState<"single" | "model" | "all" | null>(null);
+  const [deleteConfirmType, setDeleteConfirmType] = useState<"single" | "model" | "all" | null>(
+    null
+  );
   const [targetIdToDelete, setTargetIdToDelete] = useState<string | null>(null);
   const [isActionLoading, setIsActionLoading] = useState(false);
 
   useEffect(() => {
-    const profileString = sessionStorage.getItem("adminProfile");
-    if (!profileString) {
-      router.push("/admin/login");
-      return;
-    }
-    try {
-      const profile = JSON.parse(profileString);
-      setAdminName(profile.username || "Admin");
-      setAdminRole(profile.role || "STAFF");
-      const superAdminCheck = profile.role === "SUPERADMIN";
-      const isAdmin = profile.role === "ADMIN";
-      if (!superAdminCheck && !isAdmin) {
-        setAccessDeniedMessage("Anda tidak memiliki wewenang untuk mengakses Pusat AI.");
-        return;
-      }
-      setIsSuperAdmin(superAdminCheck);
-      setIsAuthorized(true);
-      fetchHistory();
-    } catch {
-      sessionStorage.clear();
-      router.push("/admin/login");
-    }
-  }, [router]);
+    if (authState.status !== "authorized") return;
 
-  const fetchHistory = async () => {
-    setIsLoading(true);
-    try {
-      const res = await fetch("/api/pusat-ai");
-      if (res.ok) {
-        const data = await res.json();
-        setHistoryItems(data || []);
-        
-        // Ekstrak daftar model unik untuk dropdown filter
-        const models = Array.from(new Set((data || []).map((item: any) => item.modelUsed))) as string[];
-        setUniqueModels(models);
+    const controller = new AbortController();
+    (async () => {
+      try {
+        const res = await fetch("/api/pusat-ai", {
+          cache: "no-store",
+          signal: controller.signal,
+        });
+        if (res.ok) {
+          const data = await res.json();
+          setHistoryItems(Array.isArray(data) ? data : []);
+        }
+      } catch (error: unknown) {
+        if (error instanceof DOMException && error.name === "AbortError") return;
+        console.error("Gagal menarik data riwayat cache:", error);
+      } finally {
+        if (!controller.signal.aborted) {
+          setIsLoading(false);
+        }
       }
-    } catch (error) {
-      console.error("Gagal menarik data riwayat cache:", error);
-    } finally {
-      setIsLoading(false);
-    }
-  };
+    })();
 
-  const handleLogout = () => {
-    sessionStorage.removeItem("isAdminAuth");
-    sessionStorage.removeItem("adminProfile");
-    router.push("/admin/login");
-  };
+    return () => controller.abort();
+  }, [authState.status]);
+
+  const uniqueModels = useMemo(
+    () => Array.from(new Set(historyItems.map((item) => item.modelUsed))),
+    [historyItems]
+  );
+
+  const stats = useMemo(() => {
+    const gemini = historyItems.filter((i) => i.modelUsed.includes("gemini")).length;
+    const byteplus = historyItems.filter((i) => i.modelUsed.startsWith("ep-")).length;
+    const grok = historyItems.filter((i) => isGrokDirect(i.modelUsed)).length;
+    const openRouter = historyItems.length - gemini - byteplus - grok;
+    return {
+      total: historyItems.length,
+      gemini,
+      byteplus,
+      openRouter,
+      grok,
+    };
+  }, [historyItems]);
+
+  const filteredItems = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
+    return historyItems.filter((item) => {
+      if (selectedModelFilter !== "all" && item.modelUsed !== selectedModelFilter) {
+        return false;
+      }
+      if (!q) return true;
+      return (
+        item.ingredientsInput.toLowerCase().includes(q) ||
+        item.modelUsed.toLowerCase().includes(q) ||
+        (item.productType || "").toLowerCase().includes(q)
+      );
+    });
+  }, [historyItems, selectedModelFilter, searchQuery]);
+
+  const totalPages = Math.max(1, Math.ceil(filteredItems.length / ITEMS_PER_PAGE));
+  const safePage = Math.min(currentPage, totalPages);
+
+  const paginatedItems = useMemo(() => {
+    const start = (safePage - 1) * ITEMS_PER_PAGE;
+    return filteredItems.slice(start, start + ITEMS_PER_PAGE);
+  }, [filteredItems, safePage]);
 
   const executeDelete = async () => {
     setIsActionLoading(true);
     try {
       let url = "/api/pusat-ai";
       if (deleteConfirmType === "single" && targetIdToDelete) {
-        url += `?id=${targetIdToDelete}`;
+        url += `?id=${encodeURIComponent(targetIdToDelete)}`;
       } else if (deleteConfirmType === "model" && selectedModelFilter !== "all") {
         url += `?model=${encodeURIComponent(selectedModelFilter)}`;
       } else if (deleteConfirmType === "all") {
-        url += `?all=true`;
+        url += "?all=true";
       } else {
-        alert("Operasi hapus tidak valid.");
         setDeleteConfirmType(null);
         setIsActionLoading(false);
         return;
@@ -106,11 +223,12 @@ export default function AIHybridHistoryPage() {
 
       const res = await fetch(url, { method: "DELETE" });
       if (res.ok) {
-        // Refresh local state based on what was deleted
         if (deleteConfirmType === "single" && targetIdToDelete) {
-          setHistoryItems(prev => prev.filter(item => item.id !== targetIdToDelete));
+          setHistoryItems((prev) => prev.filter((item) => item.id !== targetIdToDelete));
         } else if (deleteConfirmType === "model" && selectedModelFilter !== "all") {
-          setHistoryItems(prev => prev.filter(item => item.modelUsed !== selectedModelFilter));
+          setHistoryItems((prev) =>
+            prev.filter((item) => item.modelUsed !== selectedModelFilter)
+          );
           setSelectedModelFilter("all");
         } else if (deleteConfirmType === "all") {
           setHistoryItems([]);
@@ -118,408 +236,435 @@ export default function AIHybridHistoryPage() {
         }
         setDeleteConfirmType(null);
         setTargetIdToDelete(null);
-        
-        // Re-extract unique models
-        const updatedModels = Array.from(new Set(historyItems.map(item => item.modelUsed))) as string[];
-        setUniqueModels(updatedModels);
       } else {
         alert("Gagal menghapus cache.");
       }
-    } catch (error) {
-      console.error("Gagal melakukan penghapusan:", error);
+    } catch {
       alert("Terjadi kesalahan sistem saat menghapus.");
     } finally {
       setIsActionLoading(false);
     }
   };
 
-  // Filter items based on dropdown selection
-  const filteredItems = selectedModelFilter === "all"
-    ? historyItems
-    : historyItems.filter(item => item.modelUsed === selectedModelFilter);
-
-  // Hitung stats
-  const isGrokDirect = (modelUsed: string) => modelUsed.toLowerCase().startsWith("grok-");
-  const totalEntries = historyItems.length;
-  const geminiCount = historyItems.filter(item => item.modelUsed.includes("gemini")).length;
-  const byteplusCount = historyItems.filter(item => item.modelUsed.startsWith("ep-")).length;
-  const grokCount = historyItems.filter(item => isGrokDirect(item.modelUsed)).length;
-  const openRouterCount = historyItems.filter(item => !item.modelUsed.includes("gemini") && !item.modelUsed.startsWith("ep-") && !isGrokDirect(item.modelUsed)).length;
-
-  if (accessDeniedMessage) {
+  if (authState.status === "denied") {
     return (
-      <div className="min-h-screen bg-slate-50 dark:bg-slate-950 flex items-center justify-center">
-        <AccessDeniedModal isOpen={true} message={accessDeniedMessage} onClose={() => router.push("/admin/login")} />
+      <div className="min-h-screen gradient-mesh-bg flex items-center justify-center p-4">
+        <AccessDeniedModal
+          isOpen
+          message={authState.accessDeniedMessage}
+          onClose={() => router.push("/admin/login")}
+        />
       </div>
     );
   }
 
-  if (!isAuthorized || isLoading) {
-    return (
-      <div className="min-h-screen bg-slate-50 dark:bg-slate-950 flex items-center justify-center">
-        <div className="w-10 h-10 border-4 border-slate-200 dark:border-slate-700 border-t-violet-600 rounded-full animate-spin"></div>
-      </div>
-    );
-  }
+  if (authState.status !== "authorized") return null;
 
   return (
-    <div className="min-h-screen bg-slate-50 dark:bg-slate-950 relative overflow-hidden p-4 md:p-8 lg:p-12">
-      <div className="max-w-6xl mx-auto space-y-8 relative z-10">
+    <div className="min-h-screen gradient-mesh-bg text-slate-900 dark:text-slate-100 p-3 sm:p-5 md:p-8 font-sans transition-colors">
+      <div className="max-w-7xl mx-auto space-y-4 sm:space-y-5">
+        {/* Clean Subpage Header (No Nav, No Crowded Title) */}
         <AdminHeader
-          adminName={adminName}
-          adminRole={adminRole}
+          adminName={authState.adminName}
+          adminRole={authState.adminRole}
           onLogout={handleLogout}
-          title="Riwayat & Cache AI-Hybrid"
-          subtitle="Manajemen data cache hasil analisis kecocokan dan interaksi formulasi bahan aktif skincare."
+          showNav={false}
         />
 
-        {/* Breadcrumb */}
-        <motion.div initial={{ opacity: 0, y: -10 }} animate={{ opacity: 1, y: 0 }} className="flex items-center gap-2 text-sm">
-          <Link href="/admin/pusat-ai" className="text-violet-600 dark:text-violet-400 hover:underline font-bold">← Pusat AI</Link>
-          <span className="text-slate-400">/</span>
-          <span className="text-slate-600 dark:text-slate-300 font-bold">📜 Riwayat & Cache</span>
-        </motion.div>
-
-        {/* STATS PANEL */}
-        <div className="grid grid-cols-1 md:grid-cols-5 gap-4">
-          <motion.div
-            initial={{ opacity: 0, scale: 0.95 }}
-            animate={{ opacity: 1, scale: 1 }}
-            transition={{ duration: 0.3, delay: 0.1 }}
-            className="bg-white dark:bg-slate-900 p-5 rounded-2xl border border-violet-100 dark:border-violet-900/50 shadow-sm"
+        {/* Compact Top Bar */}
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <Link
+            href="/admin/pusat-ai"
+            className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-white/95 dark:bg-slate-900/95 border border-slate-200/80 dark:border-slate-800 text-xs font-bold text-slate-600 dark:text-slate-300 hover:text-violet-600 dark:hover:text-violet-400 hover:border-violet-300 dark:hover:border-violet-700 shadow-2xs transition-colors"
           >
-            <p className="text-xs font-bold text-slate-400 uppercase tracking-wider">Total Riwayat Cache</p>
-            <h3 className="text-3xl font-black text-violet-600 dark:text-violet-400 mt-1">{totalEntries} <span className="text-sm font-bold text-slate-500">entri</span></h3>
-            <p className="text-xs text-slate-400 mt-2 font-medium">Bahan terbebas dari LLM call berikutnya</p>
-          </motion.div>
+            <ArrowLeft className="w-3.5 h-3.5" />
+            Kembali ke Pusat AI
+          </Link>
 
-          <motion.div
-            initial={{ opacity: 0, scale: 0.95 }}
-            animate={{ opacity: 1, scale: 1 }}
-            transition={{ duration: 0.3, delay: 0.2 }}
-            className="bg-white dark:bg-slate-900 p-5 rounded-2xl border border-emerald-100 dark:border-emerald-900/50 shadow-sm"
-          >
-            <p className="text-xs font-bold text-slate-400 uppercase tracking-wider">Cache Gemini</p>
-            <h3 className="text-3xl font-black text-emerald-600 dark:text-emerald-400 mt-1">{geminiCount} <span className="text-sm font-bold text-slate-500">entri</span></h3>
-            <p className="text-xs text-slate-400 mt-2 font-medium">Model Gemini bawaan sistem</p>
-          </motion.div>
-
-          <motion.div
-            initial={{ opacity: 0, scale: 0.95 }}
-            animate={{ opacity: 1, scale: 1 }}
-            transition={{ duration: 0.3, delay: 0.3 }}
-            className="bg-white dark:bg-slate-900 p-5 rounded-2xl border border-blue-100 dark:border-blue-900/50 shadow-sm"
-          >
-            <p className="text-xs font-bold text-slate-400 uppercase tracking-wider">Cache BytePlus (Ark)</p>
-            <h3 className="text-3xl font-black text-blue-600 dark:text-blue-400 mt-1">{byteplusCount} <span className="text-sm font-bold text-slate-500">entri</span></h3>
-            <p className="text-xs text-slate-400 mt-2 font-medium">Model berbasis BytePlus Ark</p>
-          </motion.div>
-
-          <motion.div
-            initial={{ opacity: 0, scale: 0.95 }}
-            animate={{ opacity: 1, scale: 1 }}
-            transition={{ duration: 0.3, delay: 0.4 }}
-            className="bg-white dark:bg-slate-900 p-5 rounded-2xl border border-orange-100 dark:border-orange-900/50 shadow-sm"
-          >
-            <p className="text-xs font-bold text-slate-400 uppercase tracking-wider">Cache OpenRouter</p>
-            <h3 className="text-3xl font-black text-orange-600 dark:text-orange-400 mt-1">{openRouterCount} <span className="text-sm font-bold text-slate-500">entri</span></h3>
-            <p className="text-xs text-slate-400 mt-2 font-medium">Model dari router multi-provider</p>
-          </motion.div>
-
-          <motion.div
-            initial={{ opacity: 0, scale: 0.95 }}
-            animate={{ opacity: 1, scale: 1 }}
-            transition={{ duration: 0.3, delay: 0.5 }}
-            className="bg-white dark:bg-slate-900 p-5 rounded-2xl border border-slate-200 dark:border-slate-700 shadow-sm"
-          >
-            <p className="text-xs font-bold text-slate-400 uppercase tracking-wider">Cache Grok (xAI)</p>
-            <h3 className="text-3xl font-black text-slate-900 dark:text-slate-100 mt-1">{grokCount} <span className="text-sm font-bold text-slate-500">entri</span></h3>
-            <p className="text-xs text-slate-400 mt-2 font-medium">Model langsung dari API xAI</p>
-          </motion.div>
+          <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-violet-50 dark:bg-violet-950/50 text-violet-700 dark:text-violet-300 border border-violet-200/80 dark:border-violet-800/70 text-xs font-bold">
+            <AppIcon name="clipboard" size={14} />
+            Riwayat &amp; Cache AI-Hybrid
+          </span>
         </div>
 
-        {/* WORKSPACE & ACTIONS */}
+        {/* Compact Provider Stats Strip */}
+        <div className="grid grid-cols-2 sm:grid-cols-5 gap-3">
+          {[
+            {
+              label: "Total Cache",
+              value: stats.total,
+              tone: "text-violet-600 dark:text-violet-400",
+            },
+            {
+              label: "Gemini",
+              value: stats.gemini,
+              tone: "text-emerald-600 dark:text-emerald-400",
+            },
+            {
+              label: "BytePlus (Ark)",
+              value: stats.byteplus,
+              tone: "text-blue-600 dark:text-blue-400",
+            },
+            {
+              label: "OpenRouter",
+              value: stats.openRouter,
+              tone: "text-orange-600 dark:text-orange-400",
+            },
+            {
+              label: "Grok (xAI)",
+              value: stats.grok,
+              tone: "text-slate-900 dark:text-slate-100",
+            },
+          ].map((stat) => (
+            <div
+              key={stat.label}
+              className="bg-white/95 dark:bg-slate-900/95 backdrop-blur-md px-4 py-3.5 rounded-2xl border border-slate-200/80 dark:border-slate-800 shadow-2xs"
+            >
+              <p className="text-[10px] font-extrabold uppercase tracking-wider text-slate-400 dark:text-slate-500">
+                {stat.label}
+              </p>
+              <div className="mt-1 flex items-baseline gap-1.5">
+                <span className={`text-2xl font-black tabular-nums ${stat.tone}`}>
+                  {stat.value}
+                </span>
+                <span className="text-[11px] font-semibold text-slate-400">entri</span>
+              </div>
+            </div>
+          ))}
+        </div>
+
+        {/* MAIN TABLE CARD */}
         <motion.div
           initial={{ opacity: 0, y: 10 }}
           animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.3, delay: 0.2 }}
-          className="bg-white dark:bg-slate-900 rounded-2xl shadow-sm border border-slate-200 dark:border-slate-800 p-6 space-y-6"
+          transition={{ duration: 0.25 }}
+          className="bg-white/95 dark:bg-slate-900/95 backdrop-blur-md rounded-2xl sm:rounded-3xl border border-slate-200/80 dark:border-slate-800 shadow-sm overflow-hidden"
         >
-          {/* Header Kontrol */}
-          <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4 border-b border-slate-100 dark:border-slate-800 pb-5">
-            <div className="space-y-1">
-              <h2 className="text-xl font-black text-slate-900 dark:text-slate-100">📋 Daftar Cache Terdaftar</h2>
-              <p className="text-xs text-slate-500 font-medium">Filter berdasarkan model AI atau bersihkan cache secara massal jika diperlukan.</p>
-            </div>
+          <div className="h-1 w-full bg-gradient-to-r from-violet-500 via-indigo-500 to-teal-400" />
 
-            {/* Filter & Global Actions */}
-            <div className="flex flex-wrap items-center gap-3">
-              {/* Dropdown Filter Model */}
-              <div className="flex items-center gap-2">
-                <span className="text-xs font-bold text-slate-500 dark:text-slate-400">Model:</span>
+          <div className="p-4 sm:p-6 space-y-5">
+            {/* Toolbar */}
+            <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3 pb-4 border-b border-slate-100 dark:border-slate-800">
+              <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5 flex-1">
+                {/* Search */}
+                <div className="relative flex-1 max-w-md">
+                  <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                  <input
+                    type="text"
+                    placeholder="Cari komposisi, model, atau kategori..."
+                    value={searchQuery}
+                    onChange={(e) => {
+                      setSearchQuery(e.target.value);
+                      setCurrentPage(1);
+                    }}
+                    className="w-full pl-10 pr-9 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50/70 dark:bg-slate-800/60 focus:bg-white dark:focus:bg-slate-900 text-slate-900 dark:text-slate-100 placeholder-slate-400 text-xs sm:text-sm font-medium outline-none focus:ring-2 focus:ring-violet-500/40"
+                  />
+                  {searchQuery && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setSearchQuery("");
+                        setCurrentPage(1);
+                      }}
+                      aria-label="Hapus pencarian"
+                      className="absolute right-2.5 top-1/2 -translate-y-1/2 w-5 h-5 rounded-full bg-slate-200 dark:bg-slate-700 text-slate-600 dark:text-slate-300 flex items-center justify-center cursor-pointer"
+                    >
+                      <X className="w-3 h-3" />
+                    </button>
+                  )}
+                </div>
+
+                {/* Filter Model */}
                 <select
+                  aria-label="Filter Model AI"
                   value={selectedModelFilter}
-                  onChange={(e) => setSelectedModelFilter(e.target.value)}
-                  className="px-3 py-2 text-xs font-bold rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 outline-none text-slate-700 dark:text-slate-300"
+                  onChange={(e) => {
+                    setSelectedModelFilter(e.target.value);
+                    setCurrentPage(1);
+                  }}
+                  className="px-3 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-200 text-xs font-semibold outline-none focus:ring-2 focus:ring-violet-500/40 cursor-pointer"
                 >
-                  <option value="all">Semua Model ({totalEntries})</option>
-                  {uniqueModels.map(model => (
+                  <option value="all">Semua Model ({stats.total})</option>
+                  {uniqueModels.map((model) => (
                     <option key={model} value={model}>
-                      {model} ({historyItems.filter(item => item.modelUsed === model).length})
+                      {model} ({historyItems.filter((item) => item.modelUsed === model).length})
                     </option>
                   ))}
                 </select>
               </div>
 
-              {/* Hapus Kategori */}
-              {selectedModelFilter !== "all" && (
-                <button
-                  onClick={() => setDeleteConfirmType("model")}
-                  className="px-3 py-2 bg-amber-500 hover:bg-amber-600 text-white font-bold text-xs rounded-lg transition-colors shadow-sm flex items-center gap-1"
-                >
-                  <span>🗑️</span> Hapus Cache Model
-                </button>
-              )}
+              {/* Bulk Actions */}
+              <div className="flex flex-wrap items-center gap-2 shrink-0">
+                {selectedModelFilter !== "all" && (
+                  <button
+                    type="button"
+                    onClick={() => setDeleteConfirmType("model")}
+                    className="px-3.5 py-2 rounded-xl bg-amber-50 dark:bg-amber-950/40 hover:bg-amber-500 text-amber-800 dark:text-amber-300 hover:text-white border border-amber-200 dark:border-amber-800 text-xs font-bold transition-colors inline-flex items-center gap-1.5 cursor-pointer"
+                  >
+                    <Trash2 className="w-3.5 h-3.5" />
+                    Hapus Cache Model Ini
+                  </button>
+                )}
 
-              {/* Hapus Semua */}
-              {totalEntries > 0 && (
-                <button
-                  onClick={() => setDeleteConfirmType("all")}
-                  className="px-3 py-2 bg-red-600 hover:bg-red-700 text-white font-bold text-xs rounded-lg transition-colors shadow-sm flex items-center gap-1"
-                >
-                  <span>💥</span> Bersihkan Semua Cache
-                </button>
-              )}
+                {stats.total > 0 && (
+                  <button
+                    type="button"
+                    onClick={() => setDeleteConfirmType("all")}
+                    className="px-3.5 py-2 rounded-xl bg-rose-50 dark:bg-rose-950/40 hover:bg-rose-600 text-rose-600 dark:text-rose-400 hover:text-white border border-rose-200 dark:border-rose-800 text-xs font-bold transition-colors inline-flex items-center gap-1.5 cursor-pointer"
+                  >
+                    <Trash2 className="w-3.5 h-3.5" />
+                    Bersihkan Semua
+                  </button>
+                )}
+              </div>
             </div>
-          </div>
 
-          {/* Tabel Riwayat */}
-          <div className="overflow-x-auto">
-            {filteredItems.length === 0 ? (
-              <div className="text-center py-12 space-y-3">
-                <span className="text-4xl block">📦</span>
-                <p className="text-sm font-bold text-slate-400">Tidak ada riwayat cache yang terdaftar.</p>
+            {/* Table Content */}
+            {isLoading ? (
+              <div className="py-16 text-center space-y-2.5">
+                <div className="w-8 h-8 border-2 border-violet-500 border-t-transparent rounded-full animate-spin mx-auto" />
+                <p className="text-xs font-semibold text-slate-400">
+                  Memuat riwayat cache AI...
+                </p>
+              </div>
+            ) : filteredItems.length === 0 ? (
+              <div className="py-16 text-center bg-slate-50/70 dark:bg-slate-800/30 rounded-2xl border border-dashed border-slate-200 dark:border-slate-700 space-y-2 px-4">
+                <div className="w-12 h-12 rounded-2xl bg-white dark:bg-slate-800 border border-slate-200/80 dark:border-slate-700 flex items-center justify-center mx-auto shadow-2xs">
+                  <Database className="w-5 h-5 text-slate-400" />
+                </div>
+                <p className="text-sm font-bold text-slate-700 dark:text-slate-200">
+                  Tidak ada riwayat cache yang ditemukan
+                </p>
+                <p className="text-xs text-slate-500 dark:text-slate-400">
+                  Hasil pemindaian AI-Hybrid akan otomatis dicatat di sini untuk menghemat token.
+                </p>
               </div>
             ) : (
-              <table className="w-full text-left border-collapse">
-                <thead>
-                  <tr className="border-b border-slate-100 dark:border-slate-800 text-xs font-bold text-slate-400 uppercase tracking-wider">
-                    <th className="py-3 px-4">Tanggal Dibuat</th>
-                    <th className="py-3 px-4">Model AI</th>
-                    <th className="py-3 px-4">Tipe Produk</th>
-                    <th className="py-3 px-4">Bahan Komposisi</th>
-                    <th className="py-3 px-4 text-center">Aksi</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-slate-100 dark:divide-slate-800/50">
-                  <AnimatePresence mode="popLayout">
-                    {filteredItems.map((item) => (
-                      <motion.tr
-                        key={item.id}
-                        layout
-                        initial={{ opacity: 0, y: 10 }}
-                        animate={{ opacity: 1, y: 0 }}
-                        exit={{ opacity: 0, scale: 0.9, y: -20 }}
-                        transition={{ duration: 0.2 }}
-                        className="hover:bg-slate-50/50 dark:hover:bg-slate-800/20 transition-all group cursor-pointer"
-                        onClick={() => setSelectedItemDetail(item)}
-                      >
-                        {/* Tanggal */}
-                        <td className="py-3.5 px-4 text-xs font-semibold text-slate-500 dark:text-slate-400">
-                          {new Date(item.createdAt).toLocaleString("id-ID", {
-                            day: "numeric",
-                            month: "short",
-                            year: "numeric",
-                            hour: "2-digit",
-                            minute: "2-digit"
-                          })}
-                        </td>
+              <>
+                <div className="overflow-x-auto rounded-2xl border border-slate-200/80 dark:border-slate-800">
+                  <table className="w-full text-left border-collapse min-w-[760px]">
+                    <thead>
+                      <tr className="bg-slate-50/90 dark:bg-slate-800/60 border-b border-slate-200/80 dark:border-slate-800 text-[11px] font-extrabold text-slate-500 dark:text-slate-400 uppercase tracking-wider">
+                        <th className="py-3 px-4">Waktu</th>
+                        <th className="py-3 px-3">Model AI</th>
+                        <th className="py-3 px-3">Kategori</th>
+                        <th className="py-3 px-3 w-[38%]">Komposisi Bahan</th>
+                        <th className="py-3 px-4 text-right">Aksi</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-slate-100 dark:divide-slate-800/80 text-sm">
+                      {paginatedItems.map((item) => {
+                        const typeMeta = item.productType
+                          ? getProductTypeMeta(item.productType)
+                          : null;
 
-                        {/* Model */}
-                        <td className="py-3.5 px-4">
-                          <span className={`px-2.5 py-0.5 rounded-full text-[10px] font-black tracking-wider uppercase ${
-                            item.modelUsed.includes("gemini")
-                              ? "bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300"
-                              : item.modelUsed.startsWith("ep-")
-                              ? "bg-blue-100 text-blue-800 dark:bg-blue-950 dark:text-blue-300"
-                              : isGrokDirect(item.modelUsed)
-                              ? "bg-slate-900 text-white dark:bg-slate-100 dark:text-slate-900"
-                              : "bg-orange-100 text-orange-800 dark:bg-orange-950 dark:text-orange-300"
-                          }`}>
-                            {item.modelUsed}
-                          </span>
-                        </td>
-
-                        {/* Tipe Produk */}
-                        <td className="py-3.5 px-4">
-                          {item.productType ? (
-                            <span className={`px-2.5 py-0.5 rounded-full text-[10px] font-black tracking-wider uppercase ${
-                              item.productType === "FACEWASH"
-                                ? "bg-cyan-100 text-cyan-800 dark:bg-cyan-950 dark:text-cyan-300"
-                                : item.productType === "MOISTURIZER"
-                                ? "bg-indigo-100 text-indigo-800 dark:bg-indigo-950 dark:text-indigo-300"
-                                : "bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-300"
-                            }`}>
-                              {item.productType === "FACEWASH" ? "💧 Face Wash" :
-                               item.productType === "MOISTURIZER" ? "✨ Moisturizer" :
-                               "🌞 Sunscreen"}
-                            </span>
-                          ) : (
-                            <span className="text-xs text-slate-400 italic font-medium">-</span>
-                          )}
-                        </td>
-
-                        {/* Ingredients */}
-                        <td className="py-3.5 px-4 text-sm font-medium text-slate-700 dark:text-slate-300 max-w-md truncate">
-                          {item.ingredientsInput}
-                        </td>
-
-                        {/* Aksi */}
-                        <td className="py-3.5 px-4 text-center" onClick={(e) => e.stopPropagation()}>
-                          <button
-                            onClick={() => window.open(`/api/pusat-ai?id=${item.id}&downloadPrompt=true`, '_blank')}
-                            className="p-1.5 rounded-lg text-violet-500 hover:bg-violet-50 dark:hover:bg-violet-950/30 hover:text-violet-700 transition-colors opacity-0 group-hover:opacity-100 focus:opacity-100 mr-2"
-                            title="Unduh Prompt AI"
+                        return (
+                          <tr
+                            key={item.id}
+                            onClick={() => setSelectedItemDetail(item)}
+                            className="hover:bg-slate-50/70 dark:hover:bg-slate-800/40 transition-colors cursor-pointer group"
                           >
-                            <svg xmlns="http://www.w3.org/2000/svg" className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
-                            </svg>
-                          </button>
-                          <button
-                            onClick={() => {
-                              setTargetIdToDelete(item.id);
-                              setDeleteConfirmType("single");
-                            }}
-                            className="p-1.5 rounded-lg text-rose-500 hover:bg-rose-50 dark:hover:bg-rose-950/30 hover:text-rose-700 transition-colors opacity-0 group-hover:opacity-100 focus:opacity-100"
-                            title="Hapus Cache"
-                          >
-                            <svg xmlns="http://www.w3.org/2000/svg" className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
-                            </svg>
-                          </button>
-                        </td>
-                      </motion.tr>
-                    ))}
-                  </AnimatePresence>
-                </tbody>
-              </table>
+                            <td className="py-3.5 px-4 text-xs font-semibold text-slate-500 dark:text-slate-400 whitespace-nowrap tabular-nums">
+                              {new Date(item.createdAt).toLocaleString("id-ID", {
+                                day: "numeric",
+                                month: "short",
+                                year: "numeric",
+                                hour: "2-digit",
+                                minute: "2-digit",
+                              })}
+                            </td>
+
+                            <td className="py-3.5 px-3 whitespace-nowrap">
+                              <span
+                                className={`inline-block px-2.5 py-0.5 rounded-lg text-[10px] font-black uppercase tracking-wider border ${getModelBadgeClass(
+                                  item.modelUsed
+                                )}`}
+                              >
+                                {item.modelUsed}
+                              </span>
+                            </td>
+
+                            <td className="py-3.5 px-3 whitespace-nowrap">
+                              {typeMeta ? (
+                                <span
+                                  className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-lg text-[11px] font-bold border ${typeMeta.badgeClass}`}
+                                >
+                                  <AppIcon name={typeMeta.icon} size={13} />
+                                  {typeMeta.shortLabel}
+                                </span>
+                              ) : (
+                                <span className="text-xs text-slate-400">—</span>
+                              )}
+                            </td>
+
+                            <td className="py-3.5 px-3 text-xs font-medium text-slate-700 dark:text-slate-300 max-w-md">
+                              <p className="line-clamp-1">{item.ingredientsInput}</p>
+                            </td>
+
+                            <td
+                              className="py-3.5 px-4 text-right whitespace-nowrap"
+                              onClick={(e) => e.stopPropagation()}
+                            >
+                              <div className="inline-flex items-center gap-1.5">
+                                <button
+                                  type="button"
+                                  onClick={() =>
+                                    window.open(
+                                      `/api/pusat-ai?id=${encodeURIComponent(item.id)}&downloadPrompt=true`,
+                                      "_blank"
+                                    )
+                                  }
+                                  title="Unduh Prompt AI"
+                                  className="w-8 h-8 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-violet-50 dark:hover:bg-violet-950/50 text-slate-600 dark:text-slate-300 hover:text-violet-600 dark:hover:text-violet-400 border border-transparent hover:border-violet-200 dark:hover:border-violet-800 inline-flex items-center justify-center transition-colors cursor-pointer"
+                                >
+                                  <Download className="w-3.5 h-3.5" />
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    setTargetIdToDelete(item.id);
+                                    setDeleteConfirmType("single");
+                                  }}
+                                  title="Hapus Cache Ini"
+                                  className="w-8 h-8 rounded-lg bg-rose-50/80 dark:bg-rose-950/40 hover:bg-rose-500 text-rose-600 dark:text-rose-400 hover:text-white border border-rose-200/80 dark:border-rose-800/70 inline-flex items-center justify-center transition-colors cursor-pointer"
+                                >
+                                  <Trash2 className="w-3.5 h-3.5" />
+                                </button>
+                              </div>
+                            </td>
+                          </tr>
+                        );
+                      })}
+                    </tbody>
+                  </table>
+                </div>
+
+                <PaginationBar
+                  pagination={{
+                    page: safePage,
+                    limit: ITEMS_PER_PAGE,
+                    totalItems: filteredItems.length,
+                    totalPages,
+                  }}
+                  itemLabel="entri cache"
+                  isFetching={false}
+                  onPageChange={(nextPage) => setCurrentPage(nextPage)}
+                />
+              </>
             )}
           </div>
         </motion.div>
       </div>
 
-      {/* MODAL DETAIL CACHE */}
+      {/* DETAIL MODAL */}
       <AnimatePresence>
         {selectedItemDetail && (
-          <div className="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+          <div
+            className="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 flex items-center justify-center p-4"
+            onClick={() => setSelectedItemDetail(null)}
+          >
             <motion.div
-              initial={{ opacity: 0, scale: 0.95, y: 10 }}
+              initial={{ opacity: 0, scale: 0.96, y: 8 }}
               animate={{ opacity: 1, scale: 1, y: 0 }}
-              exit={{ opacity: 0, scale: 0.95, y: 10 }}
-              className="bg-white dark:bg-slate-900 max-w-2xl w-full rounded-2xl shadow-xl overflow-hidden border border-slate-200 dark:border-slate-800 flex flex-col max-h-[85vh]"
+              exit={{ opacity: 0, scale: 0.96, y: 8 }}
+              transition={{ duration: 0.18 }}
+              onClick={(e) => e.stopPropagation()}
+              className="bg-white dark:bg-slate-900 max-w-2xl w-full rounded-3xl shadow-2xl overflow-hidden border border-slate-200/80 dark:border-slate-800 flex flex-col max-h-[86vh]"
             >
+              <div className="h-1 w-full bg-gradient-to-r from-violet-500 via-indigo-500 to-teal-400 shrink-0" />
+
               {/* Header */}
-              <div className="bg-slate-50 dark:bg-slate-800/50 p-5 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between">
-                <div>
-                  <h3 className="font-black text-lg text-slate-900 dark:text-slate-100">🔍 Detail Cache AI-Hybrid</h3>
-                  <p className="text-xs text-slate-400 mt-0.5">Model: <span className="font-mono font-bold text-violet-600 dark:text-violet-400">{selectedItemDetail.modelUsed}</span></p>
+              <div className="px-5 sm:px-6 py-4 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between gap-3 shrink-0">
+                <div className="min-w-0">
+                  <h3 className="font-extrabold text-base sm:text-lg text-slate-900 dark:text-white">
+                    Detail Cache AI-Hybrid
+                  </h3>
+                  <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+                    Model:{" "}
+                    <span className="font-mono font-bold text-violet-600 dark:text-violet-400">
+                      {selectedItemDetail.modelUsed}
+                    </span>
+                  </p>
                 </div>
                 <button
+                  type="button"
                   onClick={() => setSelectedItemDetail(null)}
-                  className="p-1 rounded-lg hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 transition-colors"
+                  aria-label="Tutup modal"
+                  className="w-8 h-8 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-500 flex items-center justify-center shrink-0 cursor-pointer"
                 >
-                  <svg xmlns="http://www.w3.org/2000/svg" className="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M6 18L18 6M6 6l12 12" />
-                  </svg>
+                  <X className="w-4 h-4" />
                 </button>
               </div>
 
-              {/* Content */}
-              <div className="p-6 space-y-5 overflow-y-auto custom-scrollbar flex-1">
-                {/* Ingredients Input */}
+              {/* Body */}
+              <div className="p-5 sm:p-6 space-y-5 overflow-y-auto flex-1">
                 <div className="space-y-1.5">
-                  <h4 className="text-xs font-bold text-slate-400 uppercase tracking-wider">Bahan/Komposisi Input</h4>
-                  <div className="p-3 bg-slate-50 dark:bg-slate-950 rounded-xl font-medium text-sm text-slate-800 dark:text-slate-200 border border-slate-100 dark:border-slate-800">
+                  <h4 className="text-[11px] font-extrabold text-slate-400 uppercase tracking-wider">
+                    Komposisi Input
+                  </h4>
+                  <div className="p-3.5 bg-slate-50 dark:bg-slate-950 rounded-2xl text-xs sm:text-sm font-medium text-slate-800 dark:text-slate-200 border border-slate-200/80 dark:border-slate-800 leading-relaxed">
                     {selectedItemDetail.ingredientsInput}
                   </div>
                 </div>
 
-                {/* Rangkuman AI-Hybrid Terstruktur */}
-                {(() => {
-                  const aiResponse = selectedItemDetail.aiResponse;
-                  const hybrid = aiResponse?.aiHybridData;
-                  if (!hybrid) return null;
-
+                {selectedItemDetail.aiResponse?.aiHybridData && (() => {
+                  const hybrid = selectedItemDetail.aiResponse.aiHybridData;
                   const overall = hybrid.overallSummary;
-                  const status = overall?.recommendationStatus;
-                  const suitability = overall?.suitabilitySummary;
-                  const adjustments = hybrid.adjustmentsSummary;
-
-                  let title = status || "TIDAK_DIREKOMENDASIKAN";
-                  let style = "bg-slate-100 text-slate-800 border-slate-200 dark:bg-slate-800 dark:text-slate-300 dark:border-slate-700";
-                  let emoji = "ℹ️";
-
-                  if (status === "SANGAT_DIREKOMENDASIKAN") {
-                    title = "Sangat Direkomendasikan";
-                    style = "bg-emerald-50 text-emerald-800 border-emerald-100 dark:bg-emerald-950/20 dark:text-emerald-400 dark:border-emerald-900/30";
-                    emoji = "✨";
-                  } else if (status === "DIREKOMENDASIKAN") {
-                    title = "Cocok";
-                    style = "bg-blue-50 text-blue-800 border-blue-100 dark:bg-blue-950/20 dark:text-blue-400 dark:border-blue-900/30";
-                    emoji = "✅";
-                  } else if (status === "BOLEH_DICOBA") {
-                    title = "Perlu Patch Test / Boleh Dicoba";
-                    style = "bg-amber-50 text-amber-800 border-amber-100 dark:bg-amber-950/20 dark:text-amber-400 dark:border-amber-900/30";
-                    emoji = "⚠️";
-                  } else if (status === "KURANG_DISARANKAN") {
-                    title = "Kurang Disarankan";
-                    style = "bg-orange-50 text-orange-850 border-orange-100 dark:bg-orange-950/20 dark:text-orange-400 dark:border-orange-900/30";
-                    emoji = "❌";
-                  } else if (status === "TIDAK_DIREKOMENDASIKAN") {
-                    title = "Sangat Tidak Disarankan";
-                    style = "bg-rose-50 text-rose-800 border-rose-100 dark:bg-rose-950/20 dark:text-rose-400 dark:border-rose-900/30";
-                    emoji = "🚫";
-                  }
+                  const visual = getStatusVisual(overall?.recommendationStatus);
+                  const adjustments = hybrid.adjustmentsSummary || [];
 
                   return (
-                    <div className="space-y-3 border-t border-slate-100 dark:border-slate-800/80 pt-4">
-                      <h4 className="text-xs font-bold text-slate-400 dark:text-slate-500 uppercase tracking-wider">Rangkuman AI-Hybrid (Monitoring)</h4>
-                      
-                      {/* Kartu Status */}
-                      <div className={`p-4 rounded-xl border ${style} space-y-2`}>
-                        <div className="flex items-center gap-2 font-black text-sm">
-                          <span className="text-lg">{emoji}</span> {title}
+                    <div className="space-y-3 pt-2 border-t border-slate-100 dark:border-slate-800">
+                      <h4 className="text-[11px] font-extrabold text-slate-400 uppercase tracking-wider">
+                        Rangkuman AI-Hybrid
+                      </h4>
+
+                      <div className={`p-4 rounded-2xl border space-y-1.5 ${visual.boxClass}`}>
+                        <div className="flex items-center gap-2 font-extrabold text-sm">
+                          <AppIcon name={visual.icon} size={18} />
+                          <span>{visual.title}</span>
                         </div>
-                        {suitability && (
-                          <p className="text-xs font-semibold leading-relaxed opacity-90">{suitability}</p>
+                        {overall?.suitabilitySummary && (
+                          <p className="text-xs font-medium leading-relaxed opacity-90">
+                            {overall.suitabilitySummary}
+                          </p>
                         )}
                       </div>
 
-                      {/* Penyelamatan & Netralisasi Risiko */}
-                      {adjustments && adjustments.length > 0 && (
+                      {adjustments.length > 0 && (
                         <div className="space-y-2">
-                          <h5 className="text-[10px] font-black text-slate-400 dark:text-slate-500 uppercase tracking-wider flex items-center gap-1">
-                            <span>🛡️</span> Netralisasi Risiko Bahan
+                          <h5 className="text-[11px] font-extrabold text-slate-500 uppercase tracking-wider flex items-center gap-1.5">
+                            <ShieldCheck className="w-3.5 h-3.5 text-emerald-500" />
+                            Netralisasi Risiko Bahan
                           </h5>
                           <div className="space-y-2">
-                            {adjustments.map((adj: any, idx: number) => (
-                              <div key={idx} className="bg-slate-50 dark:bg-slate-955/40 p-3.5 rounded-xl border border-slate-100 dark:border-slate-800/80 text-xs flex justify-between items-center gap-4">
-                                <div>
+                            {adjustments.map((adj, idx) => (
+                              <div
+                                key={idx}
+                                className="bg-slate-50 dark:bg-slate-800/60 p-3.5 rounded-2xl border border-slate-200/70 dark:border-slate-700/70 text-xs flex justify-between items-start gap-3"
+                              >
+                                <div className="space-y-1">
                                   <div className="font-bold text-slate-800 dark:text-slate-200">
-                                    Bahan: <span className="text-rose-600 dark:text-rose-400 font-extrabold">{adj.trigger}</span>
+                                    Bahan:{" "}
+                                    <span className="text-rose-600 dark:text-rose-400 font-extrabold">
+                                      {adj.trigger}
+                                    </span>
                                   </div>
                                   {adj.neutralizers && adj.neutralizers.length > 0 && (
-                                    <div className="text-[10px] text-slate-500 mt-1">
-                                      Dinetralkan: <span className="text-indigo-600 dark:text-indigo-400 font-black">{adj.neutralizers.join(', ')}</span>
+                                    <div className="text-[11px] text-slate-500 dark:text-slate-400">
+                                      Dinetralkan oleh:{" "}
+                                      <span className="text-indigo-600 dark:text-indigo-400 font-bold">
+                                        {adj.neutralizers.join(", ")}
+                                      </span>
                                     </div>
                                   )}
                                   {adj.reasoning && (
-                                    <p className="text-[10px] text-slate-500 dark:text-slate-400 mt-1.5 italic bg-white dark:bg-slate-900/60 p-2 rounded-lg border border-slate-100/30 dark:border-slate-800/40">
+                                    <p className="text-[11px] text-slate-500 dark:text-slate-400 italic">
                                       {adj.reasoning}
                                     </p>
                                   )}
                                 </div>
-                                <span className="text-[10px] font-black text-emerald-700 dark:text-emerald-400 shrink-0 bg-emerald-50 dark:bg-emerald-950/50 px-2.5 py-0.5 rounded border border-emerald-100 dark:border-emerald-900/50">
+                                <span className="text-[11px] font-extrabold text-emerald-700 dark:text-emerald-300 shrink-0 bg-emerald-50 dark:bg-emerald-950/60 px-2.5 py-0.5 rounded-lg border border-emerald-200/80 dark:border-emerald-800/70 tabular-nums">
                                   +{adj.restored} Poin
                                 </span>
                               </div>
@@ -531,31 +676,37 @@ export default function AIHybridHistoryPage() {
                   );
                 })()}
 
-                {/* AI Response Output */}
                 <div className="space-y-1.5">
-                  <h4 className="text-xs font-bold text-slate-400 uppercase tracking-wider">Hasil Analisis AI (Respons JSON)</h4>
-                  <pre className="p-4 bg-slate-950 rounded-xl font-mono text-xs text-emerald-400 border border-slate-800 overflow-x-auto max-h-[300px] custom-scrollbar">
+                  <h4 className="text-[11px] font-extrabold text-slate-400 uppercase tracking-wider">
+                    Respons JSON Mentah
+                  </h4>
+                  <pre className="p-4 bg-slate-950 rounded-2xl font-mono text-xs text-emerald-400 border border-slate-800 overflow-x-auto max-h-64">
                     {JSON.stringify(selectedItemDetail.aiResponse, null, 2)}
                   </pre>
                 </div>
               </div>
 
               {/* Footer */}
-              <div className="bg-slate-50 dark:bg-slate-800/30 p-4 border-t border-slate-100 dark:border-slate-800 flex justify-between items-center">
+              <div className="px-5 sm:px-6 py-4 bg-slate-50/80 dark:bg-slate-800/50 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between gap-2 shrink-0">
                 <button
-                  onClick={() => window.open(`/api/pusat-ai?id=${selectedItemDetail.id}&downloadPrompt=true`, '_blank')}
-                  className="px-4 py-2 bg-violet-600 hover:bg-violet-700 text-white font-bold text-xs rounded-xl transition-colors flex items-center gap-1.5"
+                  type="button"
+                  onClick={() =>
+                    window.open(
+                      `/api/pusat-ai?id=${encodeURIComponent(selectedItemDetail.id)}&downloadPrompt=true`,
+                      "_blank"
+                    )
+                  }
+                  className="px-4 py-2 rounded-xl bg-violet-600 hover:bg-violet-700 text-white text-xs font-bold transition-colors inline-flex items-center gap-1.5 cursor-pointer"
                 >
-                  <svg xmlns="http://www.w3.org/2000/svg" className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
-                  </svg>
+                  <Download className="w-3.5 h-3.5" />
                   Unduh Prompt AI
                 </button>
                 <button
+                  type="button"
                   onClick={() => setSelectedItemDetail(null)}
-                  className="px-5 py-2 bg-slate-200 dark:bg-slate-700 hover:bg-slate-300 dark:hover:bg-slate-600 text-slate-700 dark:text-slate-200 font-bold text-xs rounded-xl transition-colors"
+                  className="px-4 py-2 rounded-xl bg-slate-900 dark:bg-slate-700 hover:bg-black dark:hover:bg-slate-600 text-white text-xs font-bold transition-colors cursor-pointer"
                 >
-                  Tutup Detail
+                  Tutup
                 </button>
               </div>
             </motion.div>
@@ -566,50 +717,67 @@ export default function AIHybridHistoryPage() {
       {/* CONFIRM DELETE MODAL */}
       <AnimatePresence>
         {deleteConfirmType && (
-          <div className="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+          <div
+            className="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 flex items-center justify-center p-4"
+            onClick={() => {
+              if (!isActionLoading) {
+                setDeleteConfirmType(null);
+                setTargetIdToDelete(null);
+              }
+            }}
+          >
             <motion.div
-              initial={{ opacity: 0, scale: 0.95 }}
+              initial={{ opacity: 0, scale: 0.96 }}
               animate={{ opacity: 1, scale: 1 }}
-              exit={{ opacity: 0, scale: 0.95 }}
-              className="bg-white dark:bg-slate-900 max-w-md w-full rounded-2xl p-6 shadow-xl border border-slate-200 dark:border-slate-800 space-y-4"
+              exit={{ opacity: 0, scale: 0.96 }}
+              onClick={(e) => e.stopPropagation()}
+              className="bg-white dark:bg-slate-900 max-w-md w-full rounded-3xl p-6 shadow-2xl border border-slate-200/80 dark:border-slate-800 space-y-4"
             >
-              <div className="w-12 h-12 rounded-full bg-rose-100 dark:bg-rose-900/50 text-rose-600 dark:text-rose-400 flex items-center justify-center text-2xl mx-auto">
-                ⚠️
+              <div className="w-12 h-12 rounded-2xl bg-rose-50 dark:bg-rose-950/50 border border-rose-200/80 dark:border-rose-800/70 text-rose-600 dark:text-rose-400 flex items-center justify-center mx-auto">
+                <AlertTriangle className="w-6 h-6" />
               </div>
 
               <div className="text-center space-y-1.5">
-                <h3 className="text-lg font-black text-slate-900 dark:text-slate-100">
+                <h3 className="text-base font-extrabold text-slate-900 dark:text-white">
                   {deleteConfirmType === "single" && "Hapus Cache Spesifik?"}
                   {deleteConfirmType === "model" && "Hapus Cache Model AI?"}
                   {deleteConfirmType === "all" && "Bersihkan Semua Cache?"}
                 </h3>
-                <p className="text-sm text-slate-500 dark:text-slate-400">
-                  {deleteConfirmType === "single" && "Hasil analisis untuk komposisi bahan ini akan dihapus dari cache database secara permanen."}
-                  {deleteConfirmType === "model" && `Semua cache yang diproses oleh model ${selectedModelFilter} akan dihapus.`}
-                  {deleteConfirmType === "all" && "Seluruh riwayat cache pencarian AI-Hybrid akan dikosongkan. Pencarian berikutnya akan memaksa LLM API baru."}
+                <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400 leading-relaxed">
+                  {deleteConfirmType === "single" &&
+                    "Hasil analisis untuk komposisi ini akan dihapus permanen dari cache database."}
+                  {deleteConfirmType === "model" &&
+                    `Semua cache yang diproses oleh model "${selectedModelFilter}" akan dihapus.`}
+                  {deleteConfirmType === "all" &&
+                    "Seluruh riwayat cache pencarian AI-Hybrid akan dikosongkan. Analisis berikutnya akan memanggil LLM baru."}
                 </p>
               </div>
 
-              <div className="flex gap-3 pt-2">
+              <div className="flex gap-2.5 pt-2">
                 <button
+                  type="button"
                   onClick={() => {
                     setDeleteConfirmType(null);
                     setTargetIdToDelete(null);
                   }}
                   disabled={isActionLoading}
-                  className="flex-1 py-2.5 bg-slate-200 dark:bg-slate-800 hover:bg-slate-300 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 font-bold text-xs rounded-xl transition-colors disabled:opacity-50"
+                  className="flex-1 py-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 text-xs font-bold transition-colors disabled:opacity-50 cursor-pointer"
                 >
                   Batal
                 </button>
                 <button
+                  type="button"
                   onClick={executeDelete}
                   disabled={isActionLoading}
-                  className="flex-1 py-2.5 bg-rose-600 hover:bg-rose-700 text-white font-bold text-xs rounded-xl transition-colors shadow-md disabled:opacity-50 flex items-center justify-center gap-1.5"
+                  className="flex-1 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold transition-colors shadow-sm disabled:opacity-50 inline-flex items-center justify-center gap-1.5 cursor-pointer"
                 >
                   {isActionLoading ? (
-                    <span className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin"></span>
+                    <Loader2 className="w-4 h-4 animate-spin" />
                   ) : (
-                    "Hapus"
+                    <>
+                      <Trash2 className="w-3.5 h-3.5" />
+                      Ya, Hapus
+                    </>
                   )}
                 </button>
               </div>
