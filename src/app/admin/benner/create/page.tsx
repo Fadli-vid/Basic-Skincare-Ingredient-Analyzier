@@ -1,97 +1,91 @@
+// src/app/admin/benner/create/page.tsx
 "use client";
 
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect, useMemo, useSyncExternalStore } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { motion } from "framer-motion";
-import ReactCrop, { centerCrop, makeAspectCrop, Crop, PixelCrop } from 'react-image-crop';
-import 'react-image-crop/dist/ReactCrop.css';
+import { ArrowLeft, Check, AlertCircle, Loader2, Save } from "lucide-react";
 import AdminHeader from "@/components/admin/AdminHeader";
+import AppIcon from "@/components/ui/AppIcon";
+import BannerImageUploader from "@/components/admin/benner/BannerImageUploader";
+
+interface AdminProfile {
+  username?: string;
+  role?: string;
+  permissions?: unknown;
+}
+
+const emptySubscribe = () => () => {};
 
 export default function CreateBannerPage() {
   const router = useRouter();
-  const [isLoading, setIsLoading] = useState(false);
-  const [message, setMessage] = useState({ type: "", text: "" });
-  const [adminName, setAdminName] = useState("");
-  const [adminRole, setAdminRole] = useState("");
+  const isHydrated = useSyncExternalStore(
+    emptySubscribe,
+    () => true,
+    () => false
+  );
 
+  const authState = useMemo(() => {
+    if (!isHydrated) {
+      return { status: "loading" as const, adminName: "", adminRole: "" };
+    }
+    const profileString = sessionStorage.getItem("adminProfile");
+    if (!profileString) {
+      return { status: "unauthenticated" as const, adminName: "", adminRole: "" };
+    }
+    try {
+      const profile = JSON.parse(profileString) as AdminProfile;
+      const role = profile.role || "STAFF";
+      const isSuperAdmin = role === "SUPERADMIN";
+      const permissions = Array.isArray(profile.permissions)
+        ? profile.permissions.filter((p): p is string => typeof p === "string")
+        : [];
+      const hasPermission = isSuperAdmin || permissions.includes("MANAGE_BENNER");
+      if (!hasPermission) {
+        return {
+          status: "denied" as const,
+          adminName: profile.username || "Admin",
+          adminRole: role,
+        };
+      }
+      return {
+        status: "authorized" as const,
+        adminName: profile.username || "Admin",
+        adminRole: role,
+      };
+    } catch {
+      return { status: "corrupt" as const, adminName: "", adminRole: "" };
+    }
+  }, [isHydrated]);
+
+  useEffect(() => {
+    if (authState.status === "corrupt") {
+      sessionStorage.clear();
+      router.push("/admin/login");
+    } else if (authState.status === "unauthenticated") {
+      router.push("/admin/login");
+    } else if (authState.status === "denied") {
+      alert("Akses Ditolak: Anda tidak memiliki izin menambah Banner.");
+      router.push("/admin/dashboard");
+    }
+  }, [authState.status, router]);
+
+  const [isLoading, setIsLoading] = useState(false);
+  const [message, setMessage] = useState<{
+    type: "success" | "error" | "";
+    text: string;
+  }>({ type: "", text: "" });
+  const [uploadedImage, setUploadedImage] = useState<string | null>(null);
   const [formData, setFormData] = useState({
     altText: "",
     isActive: true,
   });
 
-  const [imgSrc, setImgSrc] = useState('');
-  const imgRef = useRef<HTMLImageElement>(null);
-  const [crop, setCrop] = useState<Crop>();
-  const [completedCrop, setCompletedCrop] = useState<PixelCrop>();
-  const [uploadedImage, setUploadedImage] = useState<string | null>(null);
-  const [isUploadingImage, setIsUploadingImage] = useState(false);
-
-  useEffect(() => {
-    const profileString = sessionStorage.getItem("adminProfile");
-    if (!profileString) {
-      router.push("/admin/login");
-      return;
-    }
-
-    if (profileString) {
-      try {
-        const profile = JSON.parse(profileString);
-        setAdminName(profile.username || "Admin");
-        setAdminRole(profile.role || "STAFF");
-        const isSuperAdmin = profile.role === "SUPERADMIN";
-        const hasPermission = profile.permissions && profile.permissions.includes("MANAGE_BENNER");
-
-        if (!isSuperAdmin && !hasPermission) {
-          alert("Akses Ditolak: Anda tidak memiliki izin menambah Banner.");
-          router.push("/admin/dashboard");
-        }
-      } catch (error) {
-        sessionStorage.clear();
-        router.push("/admin/login");
-      }
-    }
-  }, [router]);
-
   const handleLogout = () => {
     sessionStorage.clear();
     router.push("/admin/login");
   };
-
-  function onSelectFile(e: React.ChangeEvent<HTMLInputElement>) {
-    if (e.target.files && e.target.files.length > 0) {
-      setCrop(undefined); 
-      const reader = new FileReader();
-      reader.addEventListener('load', () => setImgSrc(reader.result?.toString() || ''));
-      reader.readAsDataURL(e.target.files[0]);
-    }
-  }
-
-  function onImageLoad(e: React.SyntheticEvent<HTMLImageElement>) {
-    const { width, height } = e.currentTarget;
-    try {
-      const crop = centerCrop(makeAspectCrop({ unit: '%', width: 90 }, 16 / 9, width, height), width, height);
-      setCrop(crop);
-    } catch (e) {
-      // Fallback if makeAspectCrop fails (e.g. image is too narrow/short)
-      setCrop(centerCrop({ unit: '%', width: 50, height: 50 }, width, height));
-    }
-  }
-
-  async function uploadToCloudinary(canvas: HTMLCanvasElement) {
-    const blob = await new Promise<Blob>((resolve) => canvas.toBlob((b) => resolve(b!), 'image/jpeg'));
-    const data = new FormData();
-    data.append("file", blob);
-    // GANTI TEKS DI BAWAH DENGAN NAMA UPLOAD PRESET CLOUDINARY MILIKMU
-    data.append("upload_preset", "skincare_katalog"); 
-
-    const res = await fetch(`https://api.cloudinary.com/v1_1/${process.env.NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME}/image/upload`, {
-      method: "POST",
-      body: data
-    });
-    const file = await res.json();
-    return file.secure_url;
-  }
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -99,180 +93,215 @@ export default function CreateBannerPage() {
     setMessage({ type: "", text: "" });
 
     if (!uploadedImage) {
-      setMessage({ type: "error", text: "Kegagalan: Anda belum mengunggah foto. Silakan pilih foto, sesuaikan area potongan (crop), lalu klik tombol hijau 'Potong & Tambahkan ke Banner' terlebih dahulu." });
+      setMessage({
+        type: "error",
+        text: "Unggah dan potong foto banner terlebih dahulu sebelum menyimpan.",
+      });
       setIsLoading(false);
       return;
     }
 
     try {
-      const payloadData = {
-        ...formData,
-        imageUrl: uploadedImage,
-      };
-
       const res = await fetch("/api/admin/benner", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(payloadData),
+        body: JSON.stringify({
+          ...formData,
+          imageUrl: uploadedImage,
+        }),
       });
 
       if (res.ok) {
-        // Log action
         const profileStr = sessionStorage.getItem("adminProfile");
         if (profileStr) {
-          const profile = JSON.parse(profileStr);
-          await fetch("/api/admin/log", {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({
-              adminName: profile.username || "Unknown",
-              adminEmail: profile.username || "Unknown",
-              adminRole: profile.role,
-              action: "CREATE",
-              entity: "BANNER",
-              details: `Menambahkan banner baru: ${formData.altText || "Tanpa alt text"}`,
-            }),
-          });
+          try {
+            const profile = JSON.parse(profileStr);
+            await fetch("/api/admin/log", {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({
+                adminName: profile.username || "Admin",
+                adminEmail: profile.username || "Admin",
+                adminRole: profile.role || "ADMIN",
+                action: "CREATE",
+                entity: "BANNER",
+                details: `Menambahkan banner baru: ${formData.altText || "Tanpa alt text"}`,
+              }),
+            });
+          } catch {
+            // ignore log failure
+          }
         }
 
-        setMessage({ type: "success", text: "Banner berhasil ditambahkan! 🖼️" });
+        setMessage({ type: "success", text: "Banner berhasil ditambahkan ke beranda!" });
         setTimeout(() => {
           router.push("/admin/benner");
-        }, 1500);
+        }, 1200);
       } else {
         const data = await res.json();
         throw new Error(data.message || "Gagal menyimpan banner.");
       }
-    } catch (error: any) {
-      setMessage({ type: "error", text: error.message });
+    } catch (error: unknown) {
+      const msg = error instanceof Error ? error.message : "Terjadi kesalahan sistem.";
+      setMessage({ type: "error", text: msg });
     } finally {
       setIsLoading(false);
     }
   };
 
-  return (
-    <div className="min-h-screen bg-slate-50 dark:bg-slate-950 p-4 md:p-8 lg:p-12">
-      <div className="max-w-4xl mx-auto">
-        <Link href="/admin/benner" className="text-sm font-bold text-slate-500 dark:text-slate-400 hover:text-indigo-600 transition-colors mb-6 inline-block">
-          ← Kembali ke Dasbor Banner
-        </Link>
+  if (authState.status !== "authorized") return null;
 
-        <AdminHeader 
-          adminName={adminName}
-          adminRole={adminRole}
+  return (
+    <div className="min-h-screen gradient-mesh-bg text-slate-900 dark:text-slate-100 p-3 sm:p-5 md:p-8 font-sans transition-colors">
+      <div className="max-w-7xl mx-auto space-y-4 sm:space-y-5">
+        {/* Clean Subpage Header (No Nav, No Crowded Title) */}
+        <AdminHeader
+          adminName={authState.adminName}
+          adminRole={authState.adminRole}
           onLogout={handleLogout}
-          title="Tambah Banner Baru"
-          subtitle="Unggah gambar yang akan ditampilkan pada slider halaman utama."
+          showNav={false}
         />
 
-        <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.3 }} className="bg-white dark:bg-slate-900 p-8 rounded-2xl shadow-sm border border-slate-200 dark:border-slate-800 mt-6">
-          {message.text && (
-            <div className={`p-4 mb-6 rounded-xl text-sm font-bold border ${message.type === "success" ? "bg-green-50 text-green-700 border-green-100" : "bg-red-50 text-red-700 border-red-100"}`}>
-              {message.text}
-            </div>
-          )}
+        {/* Compact Top Action Bar */}
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <Link
+            href="/admin/benner"
+            className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-white/95 dark:bg-slate-900/95 border border-slate-200/80 dark:border-slate-800 text-xs font-bold text-slate-600 dark:text-slate-300 hover:text-teal-600 dark:hover:text-teal-400 hover:border-teal-300 dark:hover:border-teal-700 shadow-2xs transition-colors"
+          >
+            <ArrowLeft className="w-3.5 h-3.5" />
+            Kembali ke Kelola Banner
+          </Link>
 
-          <form onSubmit={handleSubmit} className="space-y-8">
-            <div className="space-y-4 bg-slate-100 dark:bg-slate-800 p-6 rounded-2xl border-2 border-dashed border-slate-300">
-              <label className="text-xs font-bold uppercase text-slate-700">Foto Banner</label>
-              
-              {uploadedImage && (
-                <div className="relative w-full max-w-sm rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-sm overflow-hidden group">
-                  <img src={uploadedImage} alt="Banner Preview" className="w-full h-auto object-cover" />
-                  <button 
-                    type="button" 
-                    onClick={() => setUploadedImage(null)}
-                    className="absolute top-2 right-2 w-8 h-8 bg-red-500 text-white rounded-full flex items-center justify-center text-sm opacity-0 group-hover:opacity-100 transition-opacity shadow-md hover:bg-red-600"
-                  >
-                    ✕
-                  </button>
-                </div>
-              )}
+          <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-teal-50 dark:bg-teal-950/50 text-teal-700 dark:text-teal-300 border border-teal-200/80 dark:border-teal-800/70 text-xs font-bold">
+            <AppIcon name="picture" size={14} />
+            Tambah Banner Baru
+          </span>
+        </div>
 
-              {!uploadedImage && (
-                <input 
-                  id="fotoUpload"
-                  title="Pilih foto banner"
-                  type="file" 
-                  accept="image/*" 
-                  onChange={onSelectFile} 
-                  className="block w-full text-sm text-slate-500 dark:text-slate-400 file:mr-4 file:py-2 file:px-4 file:rounded-xl file:border-0 file:text-sm file:font-bold file:bg-indigo-600 file:text-white hover:file:bg-indigo-700 cursor-pointer"
-                />
-              )}
-              
-              {imgSrc && !uploadedImage && (
-                <div className="flex flex-col items-center gap-4 bg-white dark:bg-slate-900 p-4 rounded-xl shadow-inner border border-indigo-100">
-                  <ReactCrop crop={crop} onChange={c => setCrop(c)} onComplete={c => setCompletedCrop(c)} aspect={16 / 9}>
-                    <img ref={imgRef} alt="Area potong gambar" src={imgSrc} onLoad={onImageLoad} className="max-h-[400px] rounded-lg border border-slate-200 dark:border-slate-800" />
-                  </ReactCrop>
-                  <p className="text-[11px] font-medium text-slate-500 dark:text-slate-400">Geser area terang untuk menyesuaikan potongan gambar.</p>
-                  
-                  <button
-                    type="button"
-                    disabled={isUploadingImage || !completedCrop}
-                    onClick={async () => {
-                      if (!completedCrop || !imgRef.current) return;
-                      setIsUploadingImage(true);
-                      try {
-                        const canvas = document.createElement('canvas');
-                        const scaleX = imgRef.current.naturalWidth / imgRef.current.width;
-                        const scaleY = imgRef.current.naturalHeight / imgRef.current.height;
-                        canvas.width = completedCrop.width;
-                        canvas.height = completedCrop.height;
-                        const ctx = canvas.getContext('2d');
-                        if (ctx) {
-                          ctx.drawImage(imgRef.current, completedCrop.x * scaleX, completedCrop.y * scaleY, completedCrop.width * scaleX, completedCrop.height * scaleY, 0, 0, completedCrop.width, completedCrop.height);
-                          const newUrl = await uploadToCloudinary(canvas);
-                          setUploadedImage(newUrl);
-                          setImgSrc('');
-                          setCrop(undefined);
-                          setCompletedCrop(undefined);
-                        }
-                      } catch (error) {
-                        alert("Gagal mengunggah gambar. Silakan coba lagi.");
-                      } finally {
-                        setIsUploadingImage(false);
-                      }
-                    }}
-                    className="w-full py-2.5 bg-emerald-500 hover:bg-emerald-600 text-white font-bold text-sm rounded-xl transition-all shadow-sm disabled:opacity-50"
-                  >
-                    {isUploadingImage ? "Mengunggah Foto..." : "➕ Potong & Tambahkan ke Banner"}
-                  </button>
-                </div>
-              )}
-            </div>
+        {/* Form Card */}
+        <motion.div
+          initial={{ opacity: 0, y: 10 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.25 }}
+          className="bg-white/95 dark:bg-slate-900/95 backdrop-blur-md rounded-2xl sm:rounded-3xl border border-slate-200/80 dark:border-slate-800 shadow-sm overflow-hidden"
+        >
+          <div className="h-1 w-full bg-gradient-to-r from-teal-400 via-cyan-500 to-indigo-500" />
 
-            <div className="space-y-6 bg-slate-50 dark:bg-slate-950 p-5 rounded-2xl border border-slate-100 dark:border-slate-800">
-              <div className="space-y-2">
-                <label htmlFor="altText" className="text-xs font-bold text-slate-700 uppercase">Teks Alternatif (Opsional, untuk SEO & Aksesibilitas)</label>
-                <input 
-                  id="altText"
-                  type="text" 
-                  placeholder="Contoh: Promo Produk Sabun Muka 20%" 
-                  value={formData.altText} 
-                  onChange={(e) => setFormData({...formData, altText: e.target.value})}
-                  className="w-full px-4 py-3 rounded-xl outline-none text-sm font-medium border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 placeholder-slate-400 focus:ring-2 focus:ring-indigo-600 transition-all" 
-                />
+          <form onSubmit={handleSubmit} className="p-5 sm:p-7 space-y-8">
+            {message.text && (
+              <div
+                className={`p-4 rounded-2xl text-sm font-bold border flex items-center gap-2.5 ${
+                  message.type === "success"
+                    ? "bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 border-emerald-200 dark:border-emerald-800"
+                    : "bg-rose-50 dark:bg-rose-950/40 text-rose-700 dark:text-rose-300 border-rose-200 dark:border-rose-800"
+                }`}
+              >
+                {message.type === "success" ? (
+                  <Check className="w-4 h-4 shrink-0" />
+                ) : (
+                  <AlertCircle className="w-4 h-4 shrink-0" />
+                )}
+                <span>{message.text}</span>
+              </div>
+            )}
+
+            {/* SECTION 1: GAMBAR BANNER */}
+            <section className="space-y-4">
+              <div className="flex items-center gap-2 pb-2.5 border-b border-slate-100 dark:border-slate-800">
+                <AppIcon name="camera" size={18} />
+                <h2 className="text-xs font-extrabold uppercase tracking-wider text-slate-800 dark:text-slate-200">
+                  1. Gambar Banner (Rasio 16:9) *
+                </h2>
               </div>
 
-              <label className="flex items-center gap-3 p-4 rounded-xl border border-emerald-200 bg-emerald-50 hover:bg-emerald-100 cursor-pointer transition-colors">
-                <input 
-                  type="checkbox" 
-                  checked={formData.isActive} 
-                  onChange={(e) => setFormData({...formData, isActive: e.target.checked})} 
-                  className="w-6 h-6 accent-emerald-600" 
-                />
-                <span className="text-sm font-black text-emerald-800 tracking-tight">Tampilkan Banner ini Sekarang (Aktif)</span>
-              </label>
-            </div>
+              <BannerImageUploader
+                imageUrl={uploadedImage}
+                onChange={setUploadedImage}
+                onError={(errMsg) => setMessage({ type: "error", text: errMsg })}
+              />
+            </section>
 
-            <button 
-              type="submit" 
-              disabled={isLoading} 
-              className="w-full py-4 mt-8 font-bold rounded-2xl transition-all active:scale-95 disabled:opacity-50 shadow-md text-lg bg-indigo-600 hover:bg-indigo-700 text-white"
-            >
-              {isLoading ? "Menyimpan Banner..." : "Simpan Banner 🚀"}
-            </button>
+            {/* SECTION 2: DETAIL & STATUS */}
+            <section className="space-y-4">
+              <div className="flex items-center gap-2 pb-2.5 border-b border-slate-100 dark:border-slate-800">
+                <AppIcon name="memo" size={18} />
+                <h2 className="text-xs font-extrabold uppercase tracking-wider text-slate-800 dark:text-slate-200">
+                  2. Keterangan &amp; Status Tayang
+                </h2>
+              </div>
+
+              <div className="space-y-1.5 max-w-2xl">
+                <label
+                  htmlFor="altText"
+                  className="block text-xs font-bold uppercase tracking-wider text-slate-600 dark:text-slate-400"
+                >
+                  Teks Alternatif / Keterangan (Opsional)
+                </label>
+                <input
+                  id="altText"
+                  type="text"
+                  placeholder="Contoh: Promo Skincare Barrier & Panduan Analisis AI"
+                  value={formData.altText}
+                  onChange={(e) => setFormData({ ...formData, altText: e.target.value })}
+                  className="w-full px-4 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 placeholder-slate-400 text-sm font-medium outline-none focus:ring-2 focus:ring-teal-500/40 focus:border-teal-500 transition-all"
+                />
+                <p className="text-[11px] text-slate-400 dark:text-slate-500">
+                  Membantu identifikasi banner di admin serta meningkatkan SEO dan aksesibilitas.
+                </p>
+              </div>
+
+              <label
+                htmlFor="isActive"
+                className={`max-w-2xl flex items-center gap-3 p-4 rounded-2xl border cursor-pointer transition-all ${
+                  formData.isActive
+                    ? "border-emerald-300 dark:border-emerald-700 bg-emerald-50/70 dark:bg-emerald-950/30"
+                    : "border-slate-200 dark:border-slate-700 bg-slate-50/60 dark:bg-slate-800/40"
+                }`}
+              >
+                <input
+                  id="isActive"
+                  type="checkbox"
+                  checked={formData.isActive}
+                  onChange={(e) => setFormData({ ...formData, isActive: e.target.checked })}
+                  className="w-5 h-5 accent-emerald-600 rounded shrink-0"
+                />
+                <div>
+                  <span className="block text-sm font-extrabold text-slate-900 dark:text-slate-100">
+                    Tampilkan Banner Sekarang (Aktif)
+                  </span>
+                  <span className="block text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+                    Banner aktif langsung tampil di carousel halaman beranda pengguna.
+                  </span>
+                </div>
+              </label>
+            </section>
+
+            {/* Footer Submit */}
+            <div className="pt-4 border-t border-slate-100 dark:border-slate-800 flex flex-col-reverse sm:flex-row items-center justify-end gap-3">
+              <Link
+                href="/admin/benner"
+                className="w-full sm:w-auto px-5 py-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 text-sm font-bold text-center transition-colors"
+              >
+                Batal
+              </Link>
+              <button
+                type="submit"
+                disabled={isLoading}
+                className="w-full sm:w-auto px-6 py-3 rounded-xl bg-slate-900 dark:bg-teal-600 hover:bg-black dark:hover:bg-teal-500 text-white text-sm font-bold transition-all active:scale-95 disabled:opacity-50 shadow-sm inline-flex items-center justify-center gap-2 cursor-pointer"
+              >
+                {isLoading ? (
+                  <>
+                    <Loader2 className="w-4 h-4 animate-spin" />
+                    Menyimpan Banner...
+                  </>
+                ) : (
+                  <>
+                    <Save className="w-4 h-4" />
+                    Simpan Banner
+                  </>
+                )}
+              </button>
+            </div>
           </form>
         </motion.div>
       </div>

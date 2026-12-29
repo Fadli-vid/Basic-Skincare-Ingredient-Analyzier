@@ -15,10 +15,14 @@ import {
 } from "lucide-react";
 import AdminHeader from "@/components/admin/AdminHeader";
 import AppIcon from "@/components/ui/AppIcon";
+import PaginationBar from "@/components/admin/reportbahan/PaginationBar";
 import {
   type AdminProfile,
+  type PaginationMeta,
   getPrimaryProductImage,
 } from "@/components/admin/products/types";
+
+const ITEMS_PER_PAGE = 10;
 
 interface ReviewProduct {
   namaProduk: string;
@@ -132,6 +136,7 @@ export default function AdminReviewsPage() {
   const [reviews, setReviews] = useState<ReviewItem[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [searchQuery, setSearchQuery] = useState("");
+  const [currentPage, setCurrentPage] = useState(1);
   const [selectedProductId, setSelectedProductId] = useState<string | null>(null);
   const [deletingId, setDeletingId] = useState<string | null>(null);
 
@@ -264,6 +269,24 @@ export default function AdminReviewsPage() {
     );
   }, [groupedProducts, searchQuery]);
 
+  const totalPages = Math.max(1, Math.ceil(filteredProducts.length / ITEMS_PER_PAGE));
+  const safePage = Math.min(currentPage, totalPages);
+
+  const paginatedProducts = useMemo(() => {
+    const startIndex = (safePage - 1) * ITEMS_PER_PAGE;
+    return filteredProducts.slice(startIndex, startIndex + ITEMS_PER_PAGE);
+  }, [filteredProducts, safePage]);
+
+  const pagination: PaginationMeta = useMemo(
+    () => ({
+      page: safePage,
+      limit: ITEMS_PER_PAGE,
+      totalItems: filteredProducts.length,
+      totalPages,
+    }),
+    [safePage, filteredProducts.length, totalPages]
+  );
+
   const activeGroup = useMemo(
     () => groupedProducts.find((g) => g.productId === selectedProductId) || null,
     [groupedProducts, selectedProductId]
@@ -321,13 +344,19 @@ export default function AdminReviewsPage() {
                   type="text"
                   placeholder="Cari produk, pengulas, atau isi ulasan..."
                   value={searchQuery}
-                  onChange={(e) => setSearchQuery(e.target.value)}
+                  onChange={(e) => {
+                    setSearchQuery(e.target.value);
+                    setCurrentPage(1);
+                  }}
                   className="w-full pl-10 pr-9 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50/70 dark:bg-slate-800/60 focus:bg-white dark:focus:bg-slate-900 text-slate-900 dark:text-slate-100 placeholder-slate-400 text-xs sm:text-sm font-medium outline-none focus:ring-2 focus:ring-teal-500/40 focus:border-teal-500 transition-all"
                 />
                 {searchQuery && (
                   <button
                     type="button"
-                    onClick={() => setSearchQuery("")}
+                    onClick={() => {
+                      setSearchQuery("");
+                      setCurrentPage(1);
+                    }}
                     aria-label="Hapus pencarian"
                     className="absolute right-2.5 top-1/2 -translate-y-1/2 w-5 h-5 rounded-full bg-slate-200 dark:bg-slate-700 text-slate-600 dark:text-slate-300 flex items-center justify-center cursor-pointer"
                   >
@@ -360,80 +389,89 @@ export default function AdminReviewsPage() {
                 </p>
               </div>
             ) : (
-              <div className="overflow-x-auto rounded-2xl border border-slate-200/80 dark:border-slate-800">
-                <table className="w-full text-left border-collapse min-w-[680px]">
-                  <thead>
-                    <tr className="bg-slate-50/90 dark:bg-slate-800/60 border-b border-slate-200/80 dark:border-slate-800 text-[11px] font-extrabold text-slate-500 dark:text-slate-400 uppercase tracking-wider">
-                      <th className="py-3 px-4">Produk</th>
-                      <th className="py-3 px-3">Rating Rata-rata</th>
-                      <th className="py-3 px-3">Total Ulasan</th>
-                      <th className="py-3 px-4 text-right">Aksi</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-slate-100 dark:divide-slate-800/80 text-sm">
-                    {filteredProducts.map((item) => {
-                      const thumb = getPrimaryProductImage(item.product.gambarUrl);
+              <>
+                <div className="overflow-x-auto rounded-2xl border border-slate-200/80 dark:border-slate-800">
+                  <table className="w-full text-left border-collapse min-w-[680px]">
+                    <thead>
+                      <tr className="bg-slate-50/90 dark:bg-slate-800/60 border-b border-slate-200/80 dark:border-slate-800 text-[11px] font-extrabold text-slate-500 dark:text-slate-400 uppercase tracking-wider">
+                        <th className="py-3 px-4">Produk</th>
+                        <th className="py-3 px-3">Rating Rata-rata</th>
+                        <th className="py-3 px-3">Total Ulasan</th>
+                        <th className="py-3 px-4 text-right">Aksi</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-slate-100 dark:divide-slate-800/80 text-sm">
+                      {paginatedProducts.map((item) => {
+                        const thumb = getPrimaryProductImage(item.product.gambarUrl);
 
-                      return (
-                        <tr
-                          key={item.productId}
-                          className="hover:bg-slate-50/70 dark:hover:bg-slate-800/40 transition-colors"
-                        >
-                          <td className="py-3.5 px-4">
-                            <div className="flex items-center gap-3">
-                              <div className="w-11 h-11 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-200/80 dark:border-slate-700 overflow-hidden shrink-0 flex items-center justify-center">
-                                {thumb ? (
-                                  // eslint-disable-next-line @next/next/no-img-element
-                                  <img
-                                    src={thumb}
-                                    alt={item.product.namaProduk}
-                                    className="w-full h-full object-cover"
-                                  />
-                                ) : (
-                                  <AppIcon name="package" size={20} />
-                                )}
+                        return (
+                          <tr
+                            key={item.productId}
+                            className="hover:bg-slate-50/70 dark:hover:bg-slate-800/40 transition-colors"
+                          >
+                            <td className="py-3.5 px-4">
+                              <div className="flex items-center gap-3">
+                                <div className="w-11 h-11 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-200/80 dark:border-slate-700 overflow-hidden shrink-0 flex items-center justify-center">
+                                  {thumb ? (
+                                    // eslint-disable-next-line @next/next/no-img-element
+                                    <img
+                                      src={thumb}
+                                      alt={item.product.namaProduk}
+                                      className="w-full h-full object-cover"
+                                    />
+                                  ) : (
+                                    <AppIcon name="package" size={20} />
+                                  )}
+                                </div>
+                                <span className="font-bold text-slate-900 dark:text-slate-100 line-clamp-1">
+                                  {item.product.namaProduk}
+                                </span>
                               </div>
-                              <span className="font-bold text-slate-900 dark:text-slate-100 line-clamp-1">
-                                {item.product.namaProduk}
-                              </span>
-                            </div>
-                          </td>
+                            </td>
 
-                          <td className="py-3.5 px-3 whitespace-nowrap">
-                            <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-amber-50 dark:bg-amber-950/40 border border-amber-200/70 dark:border-amber-800/70">
-                              <Star className="w-3.5 h-3.5 text-amber-500 fill-amber-400" />
-                              <span className="text-xs font-extrabold text-amber-800 dark:text-amber-300 tabular-nums">
-                                {item.avgRating.toFixed(1)}
-                              </span>
-                              <span className="text-[10px] font-semibold text-amber-600/80 dark:text-amber-400/80">
-                                / 5.0
-                              </span>
-                            </div>
-                          </td>
+                            <td className="py-3.5 px-3 whitespace-nowrap">
+                              <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-amber-50 dark:bg-amber-950/40 border border-amber-200/70 dark:border-amber-800/70">
+                                <Star className="w-3.5 h-3.5 text-amber-500 fill-amber-400" />
+                                <span className="text-xs font-extrabold text-amber-800 dark:text-amber-300 tabular-nums">
+                                  {item.avgRating.toFixed(1)}
+                                </span>
+                                <span className="text-[10px] font-semibold text-amber-600/80 dark:text-amber-400/80">
+                                  / 5.0
+                                </span>
+                              </div>
+                            </td>
 
-                          <td className="py-3.5 px-3 whitespace-nowrap">
-                            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 text-xs font-bold tabular-nums">
-                              <MessageSquare className="w-3.5 h-3.5 text-slate-400" />
-                              {item.reviews.length} ulasan
-                            </span>
-                          </td>
+                            <td className="py-3.5 px-3 whitespace-nowrap">
+                              <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 text-xs font-bold tabular-nums">
+                                <MessageSquare className="w-3.5 h-3.5 text-slate-400" />
+                                {item.reviews.length} ulasan
+                              </span>
+                            </td>
 
-                          <td className="py-3.5 px-4 text-right whitespace-nowrap">
-                            <button
-                              type="button"
-                              onClick={() => setSelectedProductId(item.productId)}
-                              className="px-3.5 py-2 rounded-xl bg-slate-900 dark:bg-teal-600 hover:bg-black dark:hover:bg-teal-500 text-white text-xs font-bold transition-all active:scale-95 cursor-pointer inline-flex items-center gap-1.5 shadow-2xs"
-                            >
-                              <MessageSquare className="w-3.5 h-3.5" />
-                              Lihat &amp; Moderasi
-                            </button>
-                          </td>
-                        </tr>
-                      );
-                    })}
-                  </tbody>
-                </table>
-              </div>
+                            <td className="py-3.5 px-4 text-right whitespace-nowrap">
+                              <button
+                                type="button"
+                                onClick={() => setSelectedProductId(item.productId)}
+                                className="px-3.5 py-2 rounded-xl bg-slate-900 dark:bg-teal-600 hover:bg-black dark:hover:bg-teal-500 text-white text-xs font-bold transition-all active:scale-95 cursor-pointer inline-flex items-center gap-1.5 shadow-2xs"
+                              >
+                                <MessageSquare className="w-3.5 h-3.5" />
+                                Lihat &amp; Moderasi
+                              </button>
+                            </td>
+                          </tr>
+                        );
+                      })}
+                    </tbody>
+                  </table>
+                </div>
+
+                <PaginationBar
+                  pagination={pagination}
+                  itemLabel="produk berulasan"
+                  isFetching={false}
+                  onPageChange={(nextPage) => setCurrentPage(nextPage)}
+                />
+              </>
             )}
           </div>
         </motion.div>
