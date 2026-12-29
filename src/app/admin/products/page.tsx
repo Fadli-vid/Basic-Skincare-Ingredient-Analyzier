@@ -228,18 +228,20 @@ export default function AdminProductsPage() {
           signal: controller.signal,
         });
         if (res.ok) {
-          const data = await res.json();
-          const items: Product[] = Array.isArray(data)
-            ? data
-            : Array.isArray(data.items)
-              ? data.items
-              : [];
+          const json = await res.json();
+          const items: Product[] = Array.isArray(json)
+            ? json
+            : Array.isArray(json.data)
+              ? json.data
+              : Array.isArray(json.items)
+                ? json.items
+                : [];
           setProducts(items);
 
-          if (data.pagination) {
-            setPagination(data.pagination);
-            if (data.pagination.page !== currentPage) {
-              setCurrentPage(data.pagination.page);
+          if (json.pagination) {
+            setPagination(json.pagination);
+            if (json.pagination.page !== currentPage) {
+              setCurrentPage(json.pagination.page);
             }
           } else {
             setPagination({
@@ -317,22 +319,26 @@ export default function AdminProductsPage() {
       const res = await fetch("/api/admin/products/sync-unknowns", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ syncAll: true }),
+        body: JSON.stringify({
+          scope: "ALL",
+          adminName: authState.adminName,
+          adminRole: authState.adminRole,
+        }),
       });
       const data = await res.json();
       if (!res.ok) {
-        alert(data.error || "Gagal menyinkronkan katalog produk.");
+        alert(data.message || data.error || "Gagal menyinkronkan katalog produk.");
         return;
       }
 
       setSyncFeedback({
         scopeLabel: "Seluruh Katalog Produk",
-        syncedProducts: data.syncedProducts ?? 0,
-        totalLinkedRelations: data.totalLinkedRelations ?? 0,
-        createdUnknowns: data.createdUnknowns ?? 0,
-        updatedUnknowns: data.updatedUnknowns ?? 0,
-        skippedGenericNoise: data.skippedGenericNoise ?? 0,
-        uniqueUnknownValidCount: data.uniqueUnknownValidCount ?? 0,
+        syncedProductsCount: data.syncedProductsCount ?? 0,
+        updatedLinksProductsCount: data.updatedLinksProductsCount ?? 0,
+        totalLinksCreated: data.totalLinksCreated ?? 0,
+        totalLinksRemoved: data.totalLinksRemoved ?? 0,
+        reportedUnknownCount: data.reportedUnknownCount ?? 0,
+        ignoredGenericCount: data.ignoredGenericCount ?? 0,
       });
 
       triggerReload();
@@ -350,22 +356,27 @@ export default function AdminProductsPage() {
       const res = await fetch("/api/admin/products/sync-unknowns", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ productId: product.id }),
+        body: JSON.stringify({
+          scope: "SINGLE",
+          productId: product.id,
+          adminName: authState.adminName,
+          adminRole: authState.adminRole,
+        }),
       });
       const data = await res.json();
       if (!res.ok) {
-        alert(data.error || "Gagal menyinkronkan produk ini.");
+        alert(data.message || data.error || "Gagal menyinkronkan produk ini.");
         return;
       }
 
       setSyncFeedback({
         scopeLabel: product.namaProduk,
-        syncedProducts: data.syncedProducts ?? 1,
-        totalLinkedRelations: data.totalLinkedRelations ?? 0,
-        createdUnknowns: data.createdUnknowns ?? 0,
-        updatedUnknowns: data.updatedUnknowns ?? 0,
-        skippedGenericNoise: data.skippedGenericNoise ?? 0,
-        uniqueUnknownValidCount: data.uniqueUnknownValidCount ?? 0,
+        syncedProductsCount: data.syncedProductsCount ?? 1,
+        updatedLinksProductsCount: data.updatedLinksProductsCount ?? 0,
+        totalLinksCreated: data.totalLinksCreated ?? 0,
+        totalLinksRemoved: data.totalLinksRemoved ?? 0,
+        reportedUnknownCount: data.reportedUnknownCount ?? 0,
+        ignoredGenericCount: data.ignoredGenericCount ?? 0,
       });
 
       triggerReload();
@@ -493,15 +504,13 @@ export default function AdminProductsPage() {
                       Sinkronisasi selesai — {syncFeedback.scopeLabel}
                     </p>
                     <p className="font-medium text-emerald-800/90 dark:text-emerald-300/90 leading-relaxed">
-                      <strong>{syncFeedback.syncedProducts}</strong> produk diproses ·{" "}
-                      <strong>{syncFeedback.totalLinkedRelations}</strong> relasi bahan terhubung ·{" "}
-                      <strong>{syncFeedback.createdUnknowns}</strong> bahan asing baru dikirim ke
-                      Pusat Tinjauan
-                      {syncFeedback.updatedUnknowns > 0
-                        ? ` (${syncFeedback.updatedUnknowns} sudah ada di antrean)`
-                        : ""}
-                      {syncFeedback.skippedGenericNoise > 0
-                        ? ` · ${syncFeedback.skippedGenericNoise} potongan teks generik dilewati`
+                      <strong>{syncFeedback.syncedProductsCount}</strong> produk diproses ·{" "}
+                      <strong>+{syncFeedback.totalLinksCreated}</strong> /{" "}
+                      <strong>-{syncFeedback.totalLinksRemoved}</strong> relasi bahan diperbarui ·{" "}
+                      <strong>{syncFeedback.reportedUnknownCount}</strong> bahan asing unik
+                      dikirim ke Pusat Tinjauan
+                      {syncFeedback.ignoredGenericCount > 0
+                        ? ` · ${syncFeedback.ignoredGenericCount} potongan teks generik disaring`
                         : ""}
                       .
                     </p>
@@ -693,14 +702,13 @@ export default function AdminProductsPage() {
                       {products.map((p) => {
                         const thumb = getPrimaryProductImage(p.gambarUrl);
                         const typeMeta = getProductTypeMeta(p.tipeProduk);
-                        const totalValid =
-                          p.totalUniqueValidTokens ?? p.totalParsedIngredients ?? 0;
+                        const totalValid = p.totalIngredientCount ?? 0;
                         const linked = p.linkedIngredientCount ?? 0;
-                        const unlinked = p.unlinkedIngredientCount ?? 0;
-                        const noiseCount = p.genericNoiseCount ?? 0;
+                        const unlinked = p.unknownIngredientCount ?? 0;
+                        const noiseCount = p.genericTokenCount ?? 0;
                         const dupCount = p.duplicateTokenCount ?? 0;
                         const isFullyLinked =
-                          totalValid > 0 && unlinked === 0 && noiseCount === 0;
+                          totalValid > 0 && unlinked === 0 && noiseCount === 0 && !p.needsResync;
 
                         const firstAffiliateLink = p.tautanAfiliasi
                           ? p.tautanAfiliasi.split("|").find((u) => u.trim().length > 0)

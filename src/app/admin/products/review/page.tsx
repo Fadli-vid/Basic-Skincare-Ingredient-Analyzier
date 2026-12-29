@@ -18,13 +18,10 @@ import AppIcon from "@/components/ui/AppIcon";
 import {
   type AdminProfile,
   getPrimaryProductImage,
-  getProductTypeMeta,
 } from "@/components/admin/products/types";
 
 interface ReviewProduct {
-  id: string;
   namaProduk: string;
-  tipeProduk: string;
   gambarUrl: string | null;
 }
 
@@ -36,14 +33,13 @@ interface ReviewItem {
   createdAt: string;
   product: ReviewProduct;
   user: {
-    id: string;
     name: string | null;
     email: string | null;
-    image: string | null;
   };
 }
 
 interface GroupedProductReviews {
+  productId: string;
   product: ReviewProduct;
   reviews: ReviewItem[];
   avgRating: number;
@@ -226,13 +222,20 @@ export default function AdminReviewsPage() {
   };
 
   const groupedProducts = useMemo<GroupedProductReviews[]>(() => {
-    const map = new Map<string, { product: ReviewProduct; reviews: ReviewItem[] }>();
+    const map = new Map<
+      string,
+      { productId: string; product: ReviewProduct; reviews: ReviewItem[] }
+    >();
     for (const r of reviews) {
       const existing = map.get(r.productId);
       if (existing) {
         existing.reviews.push(r);
       } else {
-        map.set(r.productId, { product: r.product, reviews: [r] });
+        map.set(r.productId, {
+          productId: r.productId,
+          product: r.product,
+          reviews: [r],
+        });
       }
     }
     return Array.from(map.values())
@@ -252,17 +255,17 @@ export default function AdminReviewsPage() {
     return groupedProducts.filter(
       (group) =>
         group.product.namaProduk.toLowerCase().includes(q) ||
-        group.product.tipeProduk.toLowerCase().includes(q) ||
         group.reviews.some(
           (r) =>
             (r.user.name || "").toLowerCase().includes(q) ||
+            (r.user.email || "").toLowerCase().includes(q) ||
             (r.comment || "").toLowerCase().includes(q)
         )
     );
   }, [groupedProducts, searchQuery]);
 
   const activeGroup = useMemo(
-    () => groupedProducts.find((g) => g.product.id === selectedProductId) || null,
+    () => groupedProducts.find((g) => g.productId === selectedProductId) || null,
     [groupedProducts, selectedProductId]
   );
 
@@ -362,7 +365,6 @@ export default function AdminReviewsPage() {
                   <thead>
                     <tr className="bg-slate-50/90 dark:bg-slate-800/60 border-b border-slate-200/80 dark:border-slate-800 text-[11px] font-extrabold text-slate-500 dark:text-slate-400 uppercase tracking-wider">
                       <th className="py-3 px-4">Produk</th>
-                      <th className="py-3 px-3">Kategori</th>
                       <th className="py-3 px-3">Rating Rata-rata</th>
                       <th className="py-3 px-3">Total Ulasan</th>
                       <th className="py-3 px-4 text-right">Aksi</th>
@@ -371,11 +373,10 @@ export default function AdminReviewsPage() {
                   <tbody className="divide-y divide-slate-100 dark:divide-slate-800/80 text-sm">
                     {filteredProducts.map((item) => {
                       const thumb = getPrimaryProductImage(item.product.gambarUrl);
-                      const typeMeta = getProductTypeMeta(item.product.tipeProduk);
 
                       return (
                         <tr
-                          key={item.product.id}
+                          key={item.productId}
                           className="hover:bg-slate-50/70 dark:hover:bg-slate-800/40 transition-colors"
                         >
                           <td className="py-3.5 px-4">
@@ -389,22 +390,13 @@ export default function AdminReviewsPage() {
                                     className="w-full h-full object-cover"
                                   />
                                 ) : (
-                                  <AppIcon name={typeMeta.icon} size={20} />
+                                  <AppIcon name="package" size={20} />
                                 )}
                               </div>
                               <span className="font-bold text-slate-900 dark:text-slate-100 line-clamp-1">
                                 {item.product.namaProduk}
                               </span>
                             </div>
-                          </td>
-
-                          <td className="py-3.5 px-3 whitespace-nowrap">
-                            <span
-                              className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[11px] font-bold border ${typeMeta.badgeClass}`}
-                            >
-                              <AppIcon name={typeMeta.icon} size={13} />
-                              {typeMeta.shortLabel}
-                            </span>
                           </td>
 
                           <td className="py-3.5 px-3 whitespace-nowrap">
@@ -429,7 +421,7 @@ export default function AdminReviewsPage() {
                           <td className="py-3.5 px-4 text-right whitespace-nowrap">
                             <button
                               type="button"
-                              onClick={() => setSelectedProductId(item.product.id)}
+                              onClick={() => setSelectedProductId(item.productId)}
                               className="px-3.5 py-2 rounded-xl bg-slate-900 dark:bg-teal-600 hover:bg-black dark:hover:bg-teal-500 text-white text-xs font-bold transition-all active:scale-95 cursor-pointer inline-flex items-center gap-1.5 shadow-2xs"
                             >
                               <MessageSquare className="w-3.5 h-3.5" />
@@ -509,16 +501,7 @@ export default function AdminReviewsPage() {
                       <div className="space-y-2 min-w-0 flex-1">
                         <div className="flex items-center gap-2.5">
                           <div className="w-8 h-8 rounded-full bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 overflow-hidden flex items-center justify-center shrink-0">
-                            {rev.user.image ? (
-                              // eslint-disable-next-line @next/next/no-img-element
-                              <img
-                                src={rev.user.image}
-                                alt={reviewerName}
-                                className="w-full h-full object-cover"
-                              />
-                            ) : (
-                              <UserIcon className="w-4 h-4 text-slate-400" />
-                            )}
+                            <UserIcon className="w-4 h-4 text-slate-400" />
                           </div>
                           <div className="min-w-0">
                             <p className="text-xs font-extrabold text-slate-900 dark:text-slate-100 truncate">

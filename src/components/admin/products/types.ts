@@ -9,11 +9,9 @@ export interface AdminProfile {
 }
 
 export interface UnknownIngredientStatus {
-  rawName: string;
-  normalizedName: string;
-  orderIndex: number;
+  name: string;
   inReviewQueue: boolean;
-  reportCount: number;
+  isGenericNoise: boolean;
 }
 
 export interface Product {
@@ -26,29 +24,25 @@ export interface Product {
   gambarUrl: string | null;
   tautanAfiliasi: string | null;
   isPinKreator: boolean;
-  catatanKreator: string | null;
-  komposisiAsli: string;
-  createdAt: string;
+  catatanKreator?: string | null;
   linkedIngredientCount?: number;
-  totalParsedIngredients?: number;
-  totalUniqueValidTokens?: number;
-  matchedResolvedCount?: number;
-  unlinkedIngredientCount?: number;
-  genericNoiseCount?: number;
+  resolvedMatchedCount?: number;
+  totalIngredientCount?: number;
+  unknownIngredientCount?: number;
+  genericTokenCount?: number;
   duplicateTokenCount?: number;
+  needsResync?: boolean;
   unknownIngredients?: UnknownIngredientStatus[];
-  genericNoiseTokens?: string[];
-  duplicateTokens?: string[];
 }
 
 export interface CatalogSyncFeedback {
   scopeLabel: string;
-  syncedProducts: number;
-  totalLinkedRelations: number;
-  createdUnknowns: number;
-  updatedUnknowns: number;
-  skippedGenericNoise: number;
-  uniqueUnknownValidCount: number;
+  syncedProductsCount: number;
+  updatedLinksProductsCount: number;
+  totalLinksCreated: number;
+  totalLinksRemoved: number;
+  reportedUnknownCount: number;
+  ignoredGenericCount: number;
 }
 
 export interface PaginationMeta {
@@ -83,13 +77,13 @@ export const SKIN_TYPES = [
 
 export type SkinTypeKey = (typeof SKIN_TYPES)[number];
 
-export function getProductTypeMeta(type: string): {
+export function getProductTypeMeta(type?: string | null): {
   label: string;
   shortLabel: string;
   icon: AppIconName;
   badgeClass: string;
 } {
-  switch (type.toUpperCase()) {
+  switch ((type || "").toUpperCase()) {
     case "FACEWASH":
       return {
         label: "Sabun Cuci Muka",
@@ -125,7 +119,7 @@ export function getProductTypeMeta(type: string): {
   }
 }
 
-export function getPrimaryProductImage(gambarUrl: string | null): string | null {
+export function getPrimaryProductImage(gambarUrl: string | null | undefined): string | null {
   if (!gambarUrl) return null;
   const trimmed = gambarUrl.trim();
   if (!trimmed) return null;
@@ -147,7 +141,7 @@ export function getPrimaryProductImage(gambarUrl: string | null): string | null 
   return first || null;
 }
 
-export function parseProductImages(gambarUrl: string | null): string[] {
+export function parseProductImages(gambarUrl: string | null | undefined): string[] {
   if (!gambarUrl) return [];
   const trimmed = gambarUrl.trim();
   if (!trimmed) return [];
