@@ -246,8 +246,7 @@ export default function HistoryPage() {
     sessionStorage.setItem("lastAnalysisProduct", history.productName || "");
     sessionStorage.setItem("lastAnalysisIngredients", history.ingredientsInput);
     sessionStorage.setItem("lastAnalysisType", history.productType);
-    sessionStorage.setItem("autoOpenAnalyzer", "true");
-    router.push("/dashboard");
+    router.push("/analyze/single");
   };
 
   const savedHistories = histories.filter(h => h.isSaved);

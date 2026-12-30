@@ -16,6 +16,7 @@ interface MobileSidebarProps {
   points: number | null;
   activeView: "menu" | "single" | "combine";
   onSelectView: (view: "menu" | "single" | "combine") => void;
+  onNavigateRoute?: (href: string) => void;
   onToggleTheme: () => void;
   onOpenCredits: () => void;
   onOpenBugReport: () => void;
@@ -32,6 +33,7 @@ export default function MobileSidebar({
   points,
   activeView,
   onSelectView,
+  onNavigateRoute,
   onToggleTheme,
   onOpenCredits,
   onOpenBugReport,
@@ -210,7 +212,15 @@ export default function MobileSidebar({
                   <>
                     <Link
                       href="/profile"
-                      onClick={onClose}
+                      onClick={(e) => {
+                        if (onNavigateRoute) {
+                          e.preventDefault();
+                          onClose();
+                          onNavigateRoute("/profile");
+                        } else {
+                          onClose();
+                        }
+                      }}
                       className={`w-full px-3 py-2.5 rounded-xl text-sm font-bold flex items-center gap-3 transition-colors ${itemBaseCls}`}
                     >
                       <AppIcon name="user" size={18} />
@@ -219,7 +229,15 @@ export default function MobileSidebar({
 
                     <Link
                       href="/history"
-                      onClick={onClose}
+                      onClick={(e) => {
+                        if (onNavigateRoute) {
+                          e.preventDefault();
+                          onClose();
+                          onNavigateRoute("/history");
+                        } else {
+                          onClose();
+                        }
+                      }}
                       className={`w-full px-3 py-2.5 rounded-xl text-sm font-bold flex items-center gap-3 transition-colors ${itemBaseCls}`}
                     >
                       <AppIcon name="clock" size={18} />

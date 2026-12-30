@@ -188,7 +188,6 @@ export default function ProductRecommendation({
     );
   }, [tabDatasets, activeTab]);
 
-  const approvedTotalCount = tabDatasets.APPROVED.length;
   const totalPages = Math.ceil(filteredProducts.length / itemsPerPage);
   const currentItems = filteredProducts.slice(
     (currentPage - 1) * itemsPerPage,

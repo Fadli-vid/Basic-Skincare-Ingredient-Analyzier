@@ -84,6 +84,7 @@ const MOBILE_EXPANDED_SECTIONS: ExpandedSectionsMap = {
 interface SingleAnalyzerProps {
   points?: number | null;
   onPointsChange?: (newPoints: number) => void;
+  onResultStateChange?: (hasResult: boolean) => void;
 }
 
 // Helper parsing respons HTTP secara aman agar halaman error HTML (502/504/proxy)
@@ -105,7 +106,11 @@ async function parseJsonResponseSafely(res: Response): Promise<{
   }
 }
 
-export default function SingleAnalyzer({ points, onPointsChange }: SingleAnalyzerProps = {}) {
+export default function SingleAnalyzer({
+  points,
+  onPointsChange,
+  onResultStateChange,
+}: SingleAnalyzerProps = {}) {
   const [productName, setProductName] = useState("");
   const [productType, setProductType] = useState("FACEWASH");
   const [ingredients, setIngredients] = useState("");
@@ -117,6 +122,13 @@ export default function SingleAnalyzer({ points, onPointsChange }: SingleAnalyze
 
   // Data Hasil API
   const [result, setResult] = useState<FullAnalysisResponse | null>(null);
+
+  useEffect(() => {
+    onResultStateChange?.(Boolean(result));
+    return () => {
+      onResultStateChange?.(false);
+    };
+  }, [result, onResultStateChange]);
   const [userProfile, setUserProfile] = useState<UserProfileSummary | null>(null);
   const [recommendationData, setRecommendationData] =
     useState<RecommendationResponse | null>(null);

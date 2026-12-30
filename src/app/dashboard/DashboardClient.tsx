@@ -1,11 +1,12 @@
 "use client";
 
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect, useRef, useCallback, useSyncExternalStore } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { signOut } from "next-auth/react";
 import dynamic from "next/dynamic";
 import { motion, AnimatePresence } from "framer-motion";
-import { ArrowLeft, ArrowRight, LogIn, Menu } from "lucide-react";
+import { AlertTriangle, ArrowLeft, ArrowRight, LogIn, Menu } from "lucide-react";
 import AppIcon, { type AppIconName } from "@/components/ui/AppIcon";
 
 // Static imports to prevent network latency when switching views
@@ -28,7 +29,13 @@ interface Banner {
 interface DashboardClientProps {
   displayName: string;
   isGuest?: boolean;
+  initialView?: "menu" | "single" | "combine";
 }
+
+type PendingLeaveAction =
+  | { type: "navigate"; href: string }
+  | { type: "reload" }
+  | { type: "logout" };
 
 // === FEATURES DATA ===
 const FEATURES: { icon: AppIconName; title: string; desc: string }[] = [
@@ -47,11 +54,34 @@ const optimizeCloudinaryUrl = (url: string) => {
   return url;
 };
 
-export default function DashboardClient({ displayName, isGuest = false }: DashboardClientProps) {
-  const [activeView, setActiveView] = useState<"menu" | "single" | "combine">("menu");
+const subscribeTheme = (callback: () => void) => {
+  window.addEventListener("storage", callback);
+  window.addEventListener("skintech-theme-change", callback);
+  return () => {
+    window.removeEventListener("storage", callback);
+    window.removeEventListener("skintech-theme-change", callback);
+  };
+};
+const getThemeSnapshot = () => localStorage.getItem("theme") === "dark";
+const getServerThemeSnapshot = () => false;
+
+export default function DashboardClient({
+  displayName,
+  isGuest = false,
+  initialView = "menu",
+}: DashboardClientProps) {
+  const router = useRouter();
+  const activeView = initialView;
+  const [hasAnalysisResult, setHasAnalysisResult] = useState(false);
+  const [pendingLeaveAction, setPendingLeaveAction] = useState<PendingLeaveAction | null>(null);
+  const bypassBeforeUnloadRef = useRef(false);
   const [showLoginModal, setShowLoginModal] = useState(false);
   const [banners, setBanners] = useState<Banner[]>([]);
-  const [isDark, setIsDark] = useState(false);
+  const isDark = useSyncExternalStore(
+    subscribeTheme,
+    getThemeSnapshot,
+    getServerThemeSnapshot
+  );
   const [stats, setStats] = useState({ ingredientCount: 0, productCount: 0 });
 
   // === KREDIT POIN & PENGATURAN STATE ===
@@ -84,24 +114,113 @@ export default function DashboardClient({ displayName, isGuest = false }: Dashbo
   }, []);
 
   useEffect(() => {
-    fetchBanners();
-    fetchStats();
-    // Load theme preference
-    const saved = localStorage.getItem("theme");
-    if (saved === "dark") {
-      setIsDark(true);
+    if (isDark) {
       document.documentElement.setAttribute("data-theme", "dark");
+    } else {
+      document.documentElement.removeAttribute("data-theme");
     }
-    // Auto-open SingleAnalyzer jika datang dari halaman History
+  }, [isDark]);
+
+  useEffect(() => {
+    const controller = new AbortController();
+
+    // Auto-open SingleAnalyzer jika datang dari tautan lama
     if (!isGuest && sessionStorage.getItem("autoOpenAnalyzer") === "true") {
-      setActiveView("single");
       sessionStorage.removeItem("autoOpenAnalyzer");
+      if (activeView !== "single") {
+        router.replace("/analyze/single");
+      }
     }
-    // Ambil saldo poin pengguna
-    if (!isGuest) {
-      fetchPoints();
-    }
-  }, [isGuest]);
+
+    (async () => {
+      try {
+        const [bannerRes, statsRes, profileRes] = await Promise.all([
+          fetch("/api/benner", { signal: controller.signal }),
+          fetch("/api/stats", { signal: controller.signal }),
+          !isGuest
+            ? fetch("/api/profile", { signal: controller.signal })
+            : Promise.resolve(null),
+        ]);
+        if (bannerRes.ok) {
+          const data = await bannerRes.json();
+          setBanners(data);
+        }
+        if (statsRes.ok) {
+          const data = await statsRes.json();
+          setStats(data);
+        }
+        if (profileRes && profileRes.ok) {
+          const data = await profileRes.json();
+          if (data && typeof data.points === "number") {
+            setPoints(data.points);
+          }
+        }
+      } catch (err: unknown) {
+        if (err instanceof DOMException && err.name === "AbortError") return;
+        console.error("Gagal memuat data dashboard:", err);
+      }
+    })();
+
+    return () => controller.abort();
+  }, [isGuest, activeView, router]);
+
+  // Proteksi refresh & keluar saat hasil analisis sedang ditampilkan
+  const isLeaveProtected = activeView === "single" && hasAnalysisResult;
+
+  const executeLeaveAction = useCallback(
+    (action: PendingLeaveAction) => {
+      bypassBeforeUnloadRef.current = true;
+      setPendingLeaveAction(null);
+      if (action.type === "reload") {
+        window.location.reload();
+      } else if (action.type === "logout") {
+        signOut({ callbackUrl: "/" });
+      } else {
+        router.push(action.href);
+      }
+    },
+    [router]
+  );
+
+  const requestProtectedAction = useCallback(
+    (action: PendingLeaveAction) => {
+      if (isLeaveProtected) {
+        setPendingLeaveAction(action);
+        return;
+      }
+      executeLeaveAction(action);
+    },
+    [isLeaveProtected, executeLeaveAction]
+  );
+
+  useEffect(() => {
+    if (!isLeaveProtected) return;
+
+    const handleBeforeUnload = (e: BeforeUnloadEvent) => {
+      if (bypassBeforeUnloadRef.current) return;
+      e.preventDefault();
+      e.returnValue = "";
+    };
+
+    const handleKeyDown = (e: KeyboardEvent) => {
+      const isReloadKey =
+        e.key === "F5" ||
+        ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "r");
+      if (isReloadKey) {
+        e.preventDefault();
+        setPendingLeaveAction({ type: "reload" });
+      } else if (e.key === "Escape") {
+        setPendingLeaveAction(null);
+      }
+    };
+
+    window.addEventListener("beforeunload", handleBeforeUnload);
+    window.addEventListener("keydown", handleKeyDown);
+    return () => {
+      window.removeEventListener("beforeunload", handleBeforeUnload);
+      window.removeEventListener("keydown", handleKeyDown);
+    };
+  }, [isLeaveProtected]);
 
   // Click outside listener untuk settings dropdown
   useEffect(() => {
@@ -123,62 +242,24 @@ export default function DashboardClient({ displayName, isGuest = false }: Dashbo
   }, [showSettingsDropdown]);
 
   const toggleTheme = () => {
-    const newDark = !isDark;
-    setIsDark(newDark);
-    if (newDark) {
-      document.documentElement.setAttribute("data-theme", "dark");
-      localStorage.setItem("theme", "dark");
-    } else {
-      document.documentElement.removeAttribute("data-theme");
-      localStorage.setItem("theme", "light");
-    }
+    localStorage.setItem("theme", isDark ? "light" : "dark");
+    window.dispatchEvent(new Event("skintech-theme-change"));
   };
 
-  const fetchPoints = async () => {
-    try {
-      const res = await fetch("/api/profile");
-      if (res.ok) {
-        const data = await res.json();
-        if (data && typeof data.points === "number") {
-          setPoints(data.points);
-        }
-      }
-    } catch (err) {
-      console.error("Gagal mengambil saldo poin:", err);
-    }
-  };
-
-  const fetchBanners = async () => {
-    try {
-      const res = await fetch("/api/benner");
-      if (res.ok) {
-        const data = await res.json();
-        setBanners(data);
-      }
-    } catch (err) {
-      console.error("Gagal mengambil banner:", err);
-    }
-  };
-
-  const fetchStats = async () => {
-    try {
-      const res = await fetch("/api/stats");
-      if (res.ok) {
-        const data = await res.json();
-        setStats(data);
-      }
-    } catch (err) {
-      console.error("Gagal mengambil statistik:", err);
-    }
-  };
-
-  // Jika guest, tampilkan popup login. Jika sudah login, langsung navigasi.
+  // Jika guest, tampilkan popup login. Jika sudah login, navigasi ke rute tujuan.
   const handleMenuClick = (view: "single" | "combine") => {
     if (isGuest) {
       setShowLoginModal(true);
-    } else {
-      setActiveView(view);
+      return;
     }
+    if (view === activeView) return;
+    const targetHref = view === "single" ? "/analyze/single" : "/analyze/combine";
+    requestProtectedAction({ type: "navigate", href: targetHref });
+  };
+
+  const handleGoHome = () => {
+    if (activeView === "menu") return;
+    requestProtectedAction({ type: "navigate", href: "/" });
   };
 
   // Dynamic theme classes
@@ -226,7 +307,7 @@ export default function DashboardClient({ displayName, isGuest = false }: Dashbo
 
               <button
                 type="button"
-                onClick={() => setActiveView("menu")}
+                onClick={handleGoHome}
                 aria-label="Kembali ke Dashboard SkinTech"
                 title="Kembali ke Dashboard"
                 className="relative w-[124px] h-9 overflow-hidden flex items-center justify-center rounded-xl transition-opacity active:opacity-80 cursor-pointer"
@@ -258,16 +339,16 @@ export default function DashboardClient({ displayName, isGuest = false }: Dashbo
                 {activeView !== "menu" && (
                   <button
                     type="button"
-                    onClick={() => setActiveView("menu")}
+                    onClick={handleGoHome}
                     className={`w-10 h-10 rounded-xl flex items-center justify-center transition-all border shrink-0 ${isDark ? "bg-slate-700/60 border-slate-600 hover:bg-slate-600/80 text-teal-400" : "bg-white border-slate-200 hover:bg-slate-50 text-teal-600"} btn-press`}
-                    title="Kembali ke Menu"
+                    title="Kembali ke Dashboard"
                   >
                     <ArrowLeft className="w-5 h-5" />
                   </button>
                 )}
                 <button
                   type="button"
-                  onClick={() => setActiveView("menu")}
+                  onClick={handleGoHome}
                   aria-label="Kembali ke Dashboard SkinTech"
                   title="Kembali ke Dashboard"
                   className="relative w-[160px] h-11 overflow-hidden flex items-center rounded-xl transition-opacity hover:opacity-85 active:opacity-75 cursor-pointer shrink-0"
@@ -311,13 +392,22 @@ export default function DashboardClient({ displayName, isGuest = false }: Dashbo
                       <span>{points !== null ? `${points}` : "..."}</span>
                     </button>
 
-                    <Link href="/profile" className="gradient-btn px-3 sm:px-6 py-2 rounded-xl text-xs sm:text-sm flex items-center btn-press">
+                    <Link
+                      href="/profile"
+                      onClick={(e) => {
+                        if (isLeaveProtected) {
+                          e.preventDefault();
+                          setPendingLeaveAction({ type: "navigate", href: "/profile" });
+                        }
+                      }}
+                      className="gradient-btn px-3 sm:px-6 py-2 rounded-xl text-xs sm:text-sm flex items-center btn-press"
+                    >
                       <span className="relative z-10 hidden sm:inline">Profil Kulit</span>
                       <span className="relative z-10 sm:hidden">Profil</span>
                     </Link>
 
                     <button
-                      onClick={() => signOut({ callbackUrl: "/" })}
+                      onClick={() => requestProtectedAction({ type: "logout" })}
                       className={`hidden sm:block px-4 py-2 font-medium rounded-xl transition-all text-sm btn-press border ${isDark ? "bg-slate-700/60 border-slate-600 text-slate-400 hover:bg-red-900/30 hover:text-red-400 hover:border-red-800" : "bg-white border-slate-200 text-slate-600 hover:bg-red-50 hover:text-red-600 hover:border-red-200"}`}
                     >
                       Keluar
@@ -374,7 +464,13 @@ export default function DashboardClient({ displayName, isGuest = false }: Dashbo
 
                             <Link
                               href="/history"
-                              onClick={() => setShowSettingsDropdown(false)}
+                              onClick={(e) => {
+                                setShowSettingsDropdown(false);
+                                if (isLeaveProtected) {
+                                  e.preventDefault();
+                                  setPendingLeaveAction({ type: "navigate", href: "/history" });
+                                }
+                              }}
                               className={`flex items-center gap-2 px-3 py-2 rounded-xl text-xs font-bold transition-all ${
                                 isDark ? "text-slate-300 hover:bg-slate-700 hover:text-white" : "text-slate-700 hover:bg-slate-100 hover:text-teal-600"
                               }`}
@@ -404,7 +500,7 @@ export default function DashboardClient({ displayName, isGuest = false }: Dashbo
                               type="button"
                               onClick={() => {
                                 setShowSettingsDropdown(false);
-                                signOut({ callbackUrl: "/" });
+                                requestProtectedAction({ type: "logout" });
                               }}
                               className={`sm:hidden flex items-center gap-2 px-3 py-2 w-full text-left rounded-xl text-xs font-bold transition-all border-t mt-1 pt-2 ${
                                 isDark ? "text-red-400 hover:bg-red-900/30 border-slate-700" : "text-red-500 hover:bg-red-50 border-slate-100"
@@ -544,7 +640,11 @@ export default function DashboardClient({ displayName, isGuest = false }: Dashbo
                 >
                   <div className={`glass-card rounded-2xl sm:rounded-[2rem] p-2 sm:p-5 lg:p-6 relative overflow-x-clip border ${isDark ? "border-slate-700" : "border-slate-200/80"}`}>
                     <div className="absolute top-0 left-0 right-0 h-1 rounded-t-2xl sm:rounded-t-[2rem] bg-gradient-to-r from-teal-400 via-cyan-400 to-indigo-400" />
-                    <SingleAnalyzer points={points} onPointsChange={(newPoints) => setPoints(newPoints)} />
+                    <SingleAnalyzer
+                      points={points}
+                      onPointsChange={(newPoints) => setPoints(newPoints)}
+                      onResultStateChange={setHasAnalysisResult}
+                    />
                   </div>
                 </motion.div>
               )}
@@ -655,14 +755,17 @@ export default function DashboardClient({ displayName, isGuest = false }: Dashbo
         points={points}
         activeView={activeView}
         onSelectView={(view) => {
-          if (view === "menu") setActiveView("menu");
+          if (view === "menu") handleGoHome();
           else handleMenuClick(view);
         }}
+        onNavigateRoute={(href) =>
+          requestProtectedAction({ type: "navigate", href })
+        }
         onToggleTheme={toggleTheme}
         onOpenCredits={() => setShowSubscriptionModal(true)}
         onOpenBugReport={() => setShowBugReportModal(true)}
         onLogin={() => setShowLoginModal(true)}
-        onLogout={() => signOut({ callbackUrl: "/" })}
+        onLogout={() => requestProtectedAction({ type: "logout" })}
       />
 
       {/* Bug Report Modal — modal pelaporan bug */}
@@ -671,6 +774,71 @@ export default function DashboardClient({ displayName, isGuest = false }: Dashbo
         onClose={() => setShowBugReportModal(false)}
         isDark={isDark}
       />
+
+      {/* Dialog Konfirmasi Minimalis Keluar / Muat Ulang Saat Ada Hasil Analisis */}
+      <AnimatePresence>
+        {pendingLeaveAction && (
+          <div
+            className="fixed inset-0 z-[140] flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-xs"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="leave-analysis-dialog-title"
+            onClick={() => setPendingLeaveAction(null)}
+          >
+            <motion.div
+              initial={{ opacity: 0, scale: 0.96, y: 8 }}
+              animate={{ opacity: 1, scale: 1, y: 0 }}
+              exit={{ opacity: 0, scale: 0.96, y: 8 }}
+              transition={{ duration: 0.16 }}
+              onClick={(e) => e.stopPropagation()}
+              className={`w-full max-w-sm rounded-2xl p-5 shadow-2xl border space-y-4 ${
+                isDark
+                  ? "bg-slate-900 border-slate-700 text-slate-100"
+                  : "bg-white border-slate-200 text-slate-900"
+              }`}
+            >
+              <div className="flex items-start gap-3">
+                <div
+                  className={`w-9 h-9 rounded-xl flex items-center justify-center shrink-0 border ${
+                    isDark
+                      ? "bg-amber-950/50 border-amber-800/70 text-amber-400"
+                      : "bg-amber-50 border-amber-200 text-amber-600"
+                  }`}
+                >
+                  <AlertTriangle className="w-4 h-4" />
+                </div>
+                <p
+                  id="leave-analysis-dialog-title"
+                  className="text-sm font-bold leading-snug pt-0.5"
+                >
+                  Keluar Atau Memuat Ulang Akan Menghilangkan Detail Hasil Analisis Ini
+                </p>
+              </div>
+
+              <div className="grid grid-cols-2 gap-2.5 pt-1">
+                <button
+                  type="button"
+                  onClick={() => setPendingLeaveAction(null)}
+                  className={`py-2.5 px-4 rounded-xl text-xs font-bold border transition-colors cursor-pointer ${
+                    isDark
+                      ? "bg-slate-800 hover:bg-slate-700 border-slate-700 text-slate-200"
+                      : "bg-slate-100 hover:bg-slate-200 border-slate-200 text-slate-700"
+                  }`}
+                >
+                  Tidak
+                </button>
+                <button
+                  type="button"
+                  onClick={() => executeLeaveAction(pendingLeaveAction)}
+                  className="py-2.5 px-4 rounded-xl text-xs font-bold bg-rose-600 hover:bg-rose-700 text-white transition-colors shadow-xs cursor-pointer"
+                >
+                  Ya
+                </button>
+              </div>
+            </motion.div>
+          </div>
+        )}
+      </AnimatePresence>
     </>
   );
 }
