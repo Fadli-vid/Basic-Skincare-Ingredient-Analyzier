@@ -134,9 +134,8 @@ const IngredientCard = ({
   return (
     <div
       onClick={onClick}
-      className={`p-3 sm:p-3.5 rounded-2xl border ${getStyle()} transition-all hover:-translate-y-0.5 relative ${
-        onClick ? "cursor-pointer" : ""
-      }`}
+      className={`p-3 sm:p-3.5 rounded-2xl border ${getStyle()} transition-all hover:-translate-y-0.5 relative ${onClick ? "cursor-pointer" : ""
+        }`}
     >
       <div className="flex justify-between items-start gap-2 mb-2">
         <div className="flex items-center gap-1.5 flex-wrap min-w-0">
@@ -241,13 +240,12 @@ const IngredientCard = ({
               ? "Aman terbatas ≤2% area wajah (BPOM 25/2025 & ACOG); hindari area luas/oklusi"
               : undefined
           }
-          className={`p-1.5 rounded-lg text-center border ${
-            effectivePregnancyBadge === "SAFE"
-              ? "bg-emerald-100/50 dark:bg-emerald-900/30 border-emerald-100/50 dark:border-emerald-800"
-              : effectivePregnancyBadge === "LIMITED"
-                ? "bg-amber-100/70 dark:bg-amber-900/35 text-amber-800 dark:text-amber-300 border-amber-200/80 dark:border-amber-800"
-                : "bg-rose-200/50 dark:bg-rose-900/30 text-rose-800 dark:text-rose-300 border-rose-200/50 dark:border-rose-800"
-          }`}
+          className={`p-1.5 rounded-lg text-center border ${effectivePregnancyBadge === "SAFE"
+            ? "bg-emerald-100/50 dark:bg-emerald-900/30 border-emerald-100/50 dark:border-emerald-800"
+            : effectivePregnancyBadge === "LIMITED"
+              ? "bg-amber-100/70 dark:bg-amber-900/35 text-amber-800 dark:text-amber-300 border-amber-200/80 dark:border-amber-800"
+              : "bg-rose-200/50 dark:bg-rose-900/30 text-rose-800 dark:text-rose-300 border-rose-200/50 dark:border-rose-800"
+            }`}
         >
           <span className="block text-[8px] font-bold uppercase opacity-65">Bumil</span>
           <span className="flex items-center justify-center mt-0.5">
@@ -261,11 +259,10 @@ const IngredientCard = ({
           </span>
         </div>
         <div
-          className={`p-1.5 rounded-lg text-center border ${
-            ing.safeForSensitive
-              ? "bg-emerald-100/50 dark:bg-emerald-900/30 border-emerald-100/50 dark:border-emerald-800"
-              : "bg-rose-200/50 dark:bg-rose-900/30 text-rose-800 dark:text-rose-300 border-rose-200/50 dark:border-rose-800"
-          }`}
+          className={`p-1.5 rounded-lg text-center border ${ing.safeForSensitive
+            ? "bg-emerald-100/50 dark:bg-emerald-900/30 border-emerald-100/50 dark:border-emerald-800"
+            : "bg-rose-200/50 dark:bg-rose-900/30 text-rose-800 dark:text-rose-300 border-rose-200/50 dark:border-rose-800"
+            }`}
         >
           <span className="block text-[8px] font-bold uppercase opacity-65">Sensitif</span>
           <span className="flex items-center justify-center mt-0.5">
@@ -568,11 +565,11 @@ export default function SingleAnalyzerHasil2({
       case "RISK":
         return hasProfileHighlights
           ? sortedDetectedIngredients.filter(
-              (i) => i.profileHighlight?.role === "ATTENTION"
-            )
+            (i) => i.profileHighlight?.role === "ATTENTION"
+          )
           : sortedDetectedIngredients.filter(
-              (i) => i.type === "TOXIC" || i.type === "HARSH"
-            );
+            (i) => i.type === "TOXIC" || i.type === "HARSH"
+          );
       case "KEY_ACTIVE":
         return sortedDetectedIngredients.filter((i) => i.isKeyActive);
       case "BUFFER":
@@ -590,8 +587,8 @@ export default function SingleAnalyzerHasil2({
 
   const hasFormulationFocus = Boolean(
     result.engineResult.primaryProductFocus ||
-      (result.engineResult.secondaryProductFocuses &&
-        result.engineResult.secondaryProductFocuses.length > 0)
+    (result.engineResult.secondaryProductFocuses &&
+      result.engineResult.secondaryProductFocuses.length > 0)
   );
   const hasHighlights = riskIngredients.length > 0 || goodIngredients.length > 0;
   // Tampilkan 2 kolom berdampingan jika ada bahan risiko (kolom kanan tampilkan kartu info jujur bila kosong)
@@ -682,11 +679,10 @@ export default function SingleAnalyzerHasil2({
               (activeIngredient.profileHighlight.reasons.length > 0 ||
                 activeIngredient.profileHighlight.neutralizedByAi) && (
                 <div
-                  className={`mb-4 p-3 rounded-xl border text-xs space-y-1.5 ${
-                    activeIngredient.profileHighlight.role === "ATTENTION"
-                      ? "bg-rose-50/70 dark:bg-rose-950/30 border-rose-200 dark:border-rose-800/70 text-rose-900 dark:text-rose-200"
-                      : "bg-emerald-50/70 dark:bg-emerald-950/30 border-emerald-200 dark:border-emerald-800/70 text-emerald-900 dark:text-emerald-200"
-                  }`}
+                  className={`mb-4 p-3 rounded-xl border text-xs space-y-1.5 ${activeIngredient.profileHighlight.role === "ATTENTION"
+                    ? "bg-rose-50/70 dark:bg-rose-950/30 border-rose-200 dark:border-rose-800/70 text-rose-900 dark:text-rose-200"
+                    : "bg-emerald-50/70 dark:bg-emerald-950/30 border-emerald-200 dark:border-emerald-800/70 text-emerald-900 dark:text-emerald-200"
+                    }`}
                 >
                   <div className="flex items-center justify-between gap-2">
                     <span className="text-[10px] font-black uppercase tracking-wider opacity-80">
@@ -855,19 +851,6 @@ export default function SingleAnalyzerHasil2({
           isOpen={sections.formulation}
           onToggle={() => handleToggleSection("formulation")}
           tone="neutral"
-          badges={
-            <>
-              <span className="text-[10px] font-bold px-2 py-0.5 rounded-md bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800">
-                Utama: {result.engineResult.primaryProductFocus || "Basic Care"}
-              </span>
-              {result.engineResult.secondaryProductFocuses &&
-                result.engineResult.secondaryProductFocuses.length > 0 && (
-                  <span className="text-[10px] font-bold px-2 py-0.5 rounded-md bg-blue-50 dark:bg-blue-950/50 text-blue-700 dark:text-blue-300 border border-blue-200 dark:border-blue-800">
-                    +{result.engineResult.secondaryProductFocuses.length} Manfaat Sekunder
-                  </span>
-                )}
-            </>
-          }
         >
           <div className="space-y-5">
             <div className="flex flex-col md:flex-row gap-5 items-stretch">
@@ -889,7 +872,7 @@ export default function SingleAnalyzerHasil2({
                     <div className="flex flex-wrap gap-1.5 justify-center">
                       {(
                         result.engineResult.focusIngredientsMap?.[
-                          result.engineResult.primaryProductFocus
+                        result.engineResult.primaryProductFocus
                         ] || []
                       ).map((name, iIdx) => {
                         const details = result.engineResult.detectedIngredients.find(
@@ -899,11 +882,10 @@ export default function SingleAnalyzerHasil2({
                         return (
                           <span
                             key={iIdx}
-                            className={`text-[10px] font-bold px-2.5 py-1 rounded-lg border flex items-center gap-1 transition-all ${
-                              isKey
-                                ? "bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 border-emerald-200 dark:border-emerald-800/60 shadow-xs"
-                                : "bg-white dark:bg-slate-700 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-600"
-                            }`}
+                            className={`text-[10px] font-bold px-2.5 py-1 rounded-lg border flex items-center gap-1 transition-all ${isKey
+                              ? "bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 border-emerald-200 dark:border-emerald-800/60 shadow-xs"
+                              : "bg-white dark:bg-slate-700 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-600"
+                              }`}
                           >
                             {isKey && <AppIcon name="sparkles" size={11} />}
                             <span className="capitalize">{name}</span>
@@ -946,11 +928,10 @@ export default function SingleAnalyzerHasil2({
                                 return (
                                   <span
                                     key={iIdx}
-                                    className={`text-[9px] font-semibold px-2 py-0.5 rounded-md border flex items-center gap-0.5 transition-all ${
-                                      isKey
-                                        ? "bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 border-emerald-200 dark:border-emerald-800/60 shadow-xs"
-                                        : "bg-slate-50 dark:bg-slate-800 text-slate-500 dark:text-slate-300 border-slate-100 dark:border-slate-700"
-                                    }`}
+                                    className={`text-[9px] font-semibold px-2 py-0.5 rounded-md border flex items-center gap-0.5 transition-all ${isKey
+                                      ? "bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 border-emerald-200 dark:border-emerald-800/60 shadow-xs"
+                                      : "bg-slate-50 dark:bg-slate-800 text-slate-500 dark:text-slate-300 border-slate-100 dark:border-slate-700"
+                                      }`}
                                   >
                                     {isKey && <AppIcon name="sparkles" size={11} />}
                                     <span className="capitalize">{name}</span>
@@ -1005,25 +986,10 @@ export default function SingleAnalyzerHasil2({
           isOpen={sections.highlights}
           onToggle={() => handleToggleSection("highlights")}
           tone="neutral"
-          badges={
-            <>
-              {riskIngredients.length > 0 && (
-                <span className="inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded-md bg-rose-50 dark:bg-rose-950/50 text-rose-700 dark:text-rose-300 border border-rose-200 dark:border-rose-800">
-                  <AppIcon name="warning" size={12} /> {riskIngredients.length} Perlu Perhatian
-                </span>
-              )}
-              {goodIngredients.length > 0 && (
-                <span className="inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded-md bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800">
-                  <AppIcon name="seedling" size={12} /> {goodIngredients.length} Unggulan &amp; Penenang
-                </span>
-              )}
-            </>
-          }
         >
           <div
-            className={`grid grid-cols-1 ${
-              useTwoColumnHighlights ? "lg:grid-cols-2" : ""
-            } gap-5 items-start`}
+            className={`grid grid-cols-1 ${useTwoColumnHighlights ? "lg:grid-cols-2" : ""
+              } gap-5 items-start`}
           >
             {/* KIRI (PRIORITAS KLINIS 1): BAHAN PERLU PERHATIAN */}
             {riskIngredients.length > 0 && (
@@ -1084,9 +1050,8 @@ export default function SingleAnalyzerHasil2({
                 {goodIngredients.length > 0 ? (
                   <>
                     <div
-                      className={`grid grid-cols-1 ${
-                        !useTwoColumnHighlights ? "md:grid-cols-2" : ""
-                      } gap-3`}
+                      className={`grid grid-cols-1 ${!useTwoColumnHighlights ? "md:grid-cols-2" : ""
+                        } gap-3`}
                     >
                       {visibleGoodIngredients.map((ing, idx) => (
                         <IngredientCard
@@ -1165,7 +1130,7 @@ export default function SingleAnalyzerHasil2({
 
             const isSensitiveOrBarrierProfile = Boolean(
               result.engineResult.activeProfileSummary?.isSensitive ||
-                result.engineResult.activeProfileSummary?.hasBarrierCondition
+              result.engineResult.activeProfileSummary?.hasBarrierCondition
             );
 
             const getMaximumAllowedStatus = (
@@ -1433,22 +1398,20 @@ export default function SingleAnalyzerHasil2({
                         >
                           <div className="flex items-center gap-2 mb-1.5">
                             <span
-                              className={`inline-flex items-center gap-1.5 text-[10px] font-black px-2 py-0.5 rounded-md shrink-0 ${
-                                clash.severity === "HIGH"
-                                  ? "bg-rose-100 text-rose-700 dark:bg-rose-900/40 dark:text-rose-300"
-                                  : clash.severity === "MEDIUM"
-                                    ? "bg-amber-100 text-amber-700 dark:bg-amber-900/40 dark:text-amber-300"
-                                    : "bg-blue-100 text-blue-700 dark:bg-blue-900/40 dark:text-blue-300"
-                              }`}
+                              className={`inline-flex items-center gap-1.5 text-[10px] font-black px-2 py-0.5 rounded-md shrink-0 ${clash.severity === "HIGH"
+                                ? "bg-rose-100 text-rose-700 dark:bg-rose-900/40 dark:text-rose-300"
+                                : clash.severity === "MEDIUM"
+                                  ? "bg-amber-100 text-amber-700 dark:bg-amber-900/40 dark:text-amber-300"
+                                  : "bg-blue-100 text-blue-700 dark:bg-blue-900/40 dark:text-blue-300"
+                                }`}
                             >
                               <span
-                                className={`w-2 h-2 rounded-full ${
-                                  clash.severity === "HIGH"
-                                    ? "bg-rose-500"
-                                    : clash.severity === "MEDIUM"
-                                      ? "bg-amber-500"
-                                      : "bg-blue-500"
-                                }`}
+                                className={`w-2 h-2 rounded-full ${clash.severity === "HIGH"
+                                  ? "bg-rose-500"
+                                  : clash.severity === "MEDIUM"
+                                    ? "bg-amber-500"
+                                    : "bg-blue-500"
+                                  }`}
                               />
                               {clash.severity === "HIGH"
                                 ? "Tinggi"
@@ -1496,28 +1459,6 @@ export default function SingleAnalyzerHasil2({
           isOpen={sections.detectedIngredients}
           onToggle={() => handleToggleSection("detectedIngredients")}
           tone="slate"
-          badges={
-            <>
-              <span className="text-[10px] font-bold px-2 py-0.5 rounded-md bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700">
-                Total: {totalIngredientsCount} Bahan
-              </span>
-              {result.engineResult.inciPositionSummary?.onePercentLineIndex && (
-                <span className="inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded-md bg-teal-50 dark:bg-teal-950/50 text-teal-700 dark:text-teal-300 border border-teal-200 dark:border-teal-800">
-                  <AppIcon name="ruler" size={12} /> Garis 1% mulai #{result.engineResult.inciPositionSummary.onePercentLineIndex}
-                </span>
-              )}
-              {comedoIngredients.length > 0 && (
-                <span className="inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded-md bg-violet-50 dark:bg-violet-950/50 text-violet-700 dark:text-violet-300 border border-violet-200 dark:border-violet-800">
-                  <AppIcon name="lotion" size={12} /> {comedoIngredients.length} Komedogenik
-                </span>
-              )}
-              {result.engineResult.unknownIngredients.length > 0 && (
-                <span className="inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded-md bg-amber-50 dark:bg-amber-950/50 text-amber-700 dark:text-amber-300 border border-amber-200 dark:border-amber-800">
-                  <AppIcon name="question" size={12} /> {result.engineResult.unknownIngredients.length} Bahan Asing
-                </span>
-              )}
-            </>
-          }
         >
           {/* Ringkasan Posisi INCI & Garis Batas 1% (V6.1) */}
           {result.engineResult.inciPositionSummary && (
@@ -1614,11 +1555,10 @@ export default function SingleAnalyzerHasil2({
                     key={f.key}
                     type="button"
                     onClick={() => setIngredientFilter(f.key)}
-                    className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-bold border transition-all ${
-                      active
-                        ? "bg-slate-900 dark:bg-teal-600 text-white border-slate-900 dark:border-teal-600 shadow-xs"
-                        : "bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-700"
-                    }`}
+                    className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-bold border transition-all ${active
+                      ? "bg-slate-900 dark:bg-teal-600 text-white border-slate-900 dark:border-teal-600 shadow-xs"
+                      : "bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-700"
+                      }`}
                   >
                     {f.icon && <AppIcon name={f.icon} size={13} />}
                     <span>{f.label}</span>

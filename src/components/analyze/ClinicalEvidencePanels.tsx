@@ -24,13 +24,13 @@ export interface CitationEntry {
 export interface RegulatoryAlert {
   ruleId: string;
   category:
-    | "BPOM_BANNED"
-    | "BPOM_DRUG_STATUS"
-    | "BPOM_RINSE_OFF_VIOLATION"
-    | "BPOM_LABEL_REQUIRED"
-    | "BPOM_LIMIT_INFO"
-    | "AGE_RESTRICTION"
-    | "PREGNANCY_LACTATION";
+  | "BPOM_BANNED"
+  | "BPOM_DRUG_STATUS"
+  | "BPOM_RINSE_OFF_VIOLATION"
+  | "BPOM_LABEL_REQUIRED"
+  | "BPOM_LIMIT_INFO"
+  | "AGE_RESTRICTION"
+  | "PREGNANCY_LACTATION";
   enforcementTier: "HARD_GATE" | "SAFETY_WARNING" | "CLINICAL_GUIDANCE";
   title: string;
   message: string;
@@ -51,11 +51,11 @@ export interface DetectedUvFilter {
 export interface UvFilterSummary {
   totalDetected: number;
   profileType:
-    | "NONE"
-    | "MINERAL_ONLY"
-    | "MODERN_CHEMICAL"
-    | "LEGACY_CHEMICAL"
-    | "HYBRID";
+  | "NONE"
+  | "MINERAL_ONLY"
+  | "MODERN_CHEMICAL"
+  | "LEGACY_CHEMICAL"
+  | "HYBRID";
   mineralFilters: DetectedUvFilter[];
   modernChemicalFilters: DetectedUvFilter[];
   legacyChemicalFilters: DetectedUvFilter[];
@@ -231,11 +231,10 @@ export function CitationDetailModal({
                     {citation.code}
                   </span>
                   <span
-                    className={`text-[10px] font-black px-2 py-0.5 rounded-md border ${
-                      citation.evidenceTier === "PRIMARY"
+                    className={`text-[10px] font-black px-2 py-0.5 rounded-md border ${citation.evidenceTier === "PRIMARY"
                         ? "bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-300 border-emerald-200 dark:border-emerald-800"
                         : "bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-700"
-                    }`}
+                      }`}
                   >
                     {citation.evidenceTier === "PRIMARY" ? "Bukti Utama" : "Bukti Pendukung"}
                   </span>
@@ -419,9 +418,8 @@ function CriticalAlertCard({
       </div>
       <div>
         <p
-          className={`text-[11px] sm:text-xs font-medium text-slate-700 dark:text-slate-300 leading-relaxed ${
-            isLong && !expanded ? "line-clamp-3 sm:line-clamp-none" : ""
-          }`}
+          className={`text-[11px] sm:text-xs font-medium text-slate-700 dark:text-slate-300 leading-relaxed ${isLong && !expanded ? "line-clamp-3 sm:line-clamp-none" : ""
+            }`}
         >
           {alert.message}
         </p>
@@ -506,31 +504,28 @@ export function CriticalClinicalBanner({
       {/* 1. KOTAK RUJUKAN MEDIS SpKK (RED-FLAG) */}
       {showRedFlag && redFlagReferral && (
         <div
-          className={`p-3 sm:p-5 rounded-2xl border-2 shadow-sm ${
-            redFlagReferral.level === "URGENT"
+          className={`p-3 sm:p-5 rounded-2xl border-2 shadow-sm ${redFlagReferral.level === "URGENT"
               ? "bg-rose-50/90 dark:bg-rose-950/35 border-rose-300 dark:border-rose-700"
               : "bg-amber-50/90 dark:bg-amber-950/35 border-amber-300 dark:border-amber-700"
-          }`}
+            }`}
         >
           <div className="flex items-start gap-3">
             <AppIcon name="stethoscope" size={26} className="mt-0.5" />
             <div className="flex-1 space-y-2">
               <div className="flex flex-wrap items-center gap-2">
                 <h3
-                  className={`text-sm font-black ${
-                    redFlagReferral.level === "URGENT"
+                  className={`text-sm font-black ${redFlagReferral.level === "URGENT"
                       ? "text-rose-800 dark:text-rose-200"
                       : "text-amber-800 dark:text-amber-200"
-                  }`}
+                    }`}
                 >
                   Rekomendasi Evaluasi Dokter Spesialis Kulit (SpKK)
                 </h3>
                 <span
-                  className={`text-[10px] font-black uppercase px-2 py-0.5 rounded-full ${
-                    redFlagReferral.level === "URGENT"
+                  className={`text-[10px] font-black uppercase px-2 py-0.5 rounded-full ${redFlagReferral.level === "URGENT"
                       ? "bg-rose-600 text-white"
                       : "bg-amber-500 text-white"
-                  }`}
+                    }`}
                 >
                   {redFlagReferral.level === "URGENT" ? "Prioritas Tinggi" : "Disarankan"}
                 </span>
@@ -620,9 +615,9 @@ export function ClinicalInsightsGrid({
   const showUvCard = Boolean(uvFilterSummary && uvFilterSummary.totalDetected > 0);
   const showAllergenCard = Boolean(
     allergenSummary &&
-      (allergenSummary.hasHighSensitizer ||
-        allergenSummary.parabenFactNote ||
-        allergenSummary.secondaryAllergens.length > 0)
+    (allergenSummary.hasHighSensitizer ||
+      allergenSummary.parabenFactNote ||
+      allergenSummary.secondaryAllergens.length > 0)
   );
 
   if (!showUvCard && !showAllergenCard && nonCriticalAlerts.length === 0) {
@@ -646,50 +641,13 @@ export function ClinicalInsightsGrid({
         isOpen={isOpen}
         onToggle={onToggle}
         tone="neutral"
-        badges={
-          <>
-            {showUvCard && uvFilterSummary && (
-              <span className="inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded-md bg-sky-50 dark:bg-sky-950/50 text-sky-700 dark:text-sky-300 border border-sky-200 dark:border-sky-800">
-                <AppIcon name="sun" size={12} /> {uvFilterSummary.totalDetected} Filter UV
-                {uvFilterSummary.isBroadSpectrum ? " (Broad-Spectrum)" : ""}
-              </span>
-            )}
-            {showAllergenCard && allergenSummary && (
-              <span
-                className={`inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded-md border ${
-                  allergenSummary.hasHighSensitizer
-                    ? "bg-amber-50 dark:bg-amber-950/50 text-amber-700 dark:text-amber-300 border-amber-200 dark:border-amber-800"
-                    : "bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-300 border-emerald-200 dark:border-emerald-800"
-                }`}
-              >
-                {allergenSummary.hasHighSensitizer ? (
-                  <>
-                    <AppIcon name="warning" size={12} />
-                    <span>{allergenSummary.totalHighSensitizerCount} Sensitiser Terdeteksi</span>
-                  </>
-                ) : (
-                  <>
-                    <AppIcon name="check" size={12} />
-                    <span>Minim Sensitiser Tinggi</span>
-                  </>
-                )}
-              </span>
-            )}
-            {nonCriticalAlerts.length > 0 && (
-              <span className="inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded-md bg-teal-50 dark:bg-teal-950/50 text-teal-700 dark:text-teal-300 border border-teal-200 dark:border-teal-800">
-                <AppIcon name="flagID" size={12} /> {nonCriticalAlerts.length} Catatan Regulasi
-              </span>
-            )}
-          </>
-        }
       >
         <div className="space-y-4">
           {/* GRID KARTU FILTER UV & ALERGEN KONTAK */}
           {(showUvCard || showAllergenCard) && (
             <div
-              className={`grid grid-cols-1 ${
-                showUvCard && showAllergenCard ? "lg:grid-cols-2" : ""
-              } gap-4`}
+              className={`grid grid-cols-1 ${showUvCard && showAllergenCard ? "lg:grid-cols-2" : ""
+                } gap-4`}
             >
               {/* KARTU PROFIL FILTER UV */}
               {showUvCard && uvFilterSummary && (
@@ -699,11 +657,10 @@ export function ClinicalInsightsGrid({
                       <AppIcon name="sun" size={16} /> Profil Filter UV ({uvFilterSummary.totalDetected})
                     </h4>
                     <span
-                      className={`text-[10px] font-black px-2 py-0.5 rounded-full ${
-                        uvFilterSummary.isBroadSpectrum
+                      className={`text-[10px] font-black px-2 py-0.5 rounded-full ${uvFilterSummary.isBroadSpectrum
                           ? "bg-emerald-100 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300"
                           : "bg-amber-100 dark:bg-amber-950/60 text-amber-700 dark:text-amber-300"
-                      }`}
+                        }`}
                     >
                       {uvFilterSummary.isBroadSpectrum ? "Broad-Spectrum (UVA+UVB)" : "Spektrum Parsial"}
                     </span>
@@ -789,11 +746,10 @@ export function ClinicalInsightsGrid({
                       <AppIcon name="testTube" size={16} /> Alergen Kontak &amp; Fakta Pengawet
                     </h4>
                     <span
-                      className={`text-[10px] font-black px-2 py-0.5 rounded-full ${
-                        allergenSummary.hasHighSensitizer
+                      className={`text-[10px] font-black px-2 py-0.5 rounded-full ${allergenSummary.hasHighSensitizer
                           ? "bg-amber-100 dark:bg-amber-950/60 text-amber-700 dark:text-amber-300"
                           : "bg-emerald-100 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300"
-                      }`}
+                        }`}
                     >
                       {allergenSummary.hasHighSensitizer
                         ? `${allergenSummary.totalHighSensitizerCount} Sensitiser Terdeteksi`

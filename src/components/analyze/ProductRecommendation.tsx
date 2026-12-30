@@ -35,13 +35,13 @@ const CHEMICAL_FILTER_CHIPS: {
   label: string;
   icon: AppIconName;
 }[] = [
-  { key: "fragranceFree", label: "Bebas Pewangi", icon: "herb" },
-  { key: "alcoholDenatFree", label: "Bebas Alkohol", icon: "droplet" },
-  { key: "sulfateFree", label: "Bebas Sulfat", icon: "bubbles" },
-  { key: "pregnancySafe", label: "Ramah Bumil", icon: "pregnant" },
-  { key: "nonComedogenic", label: "Non-Komedo", icon: "sparkles" },
-  { key: "barrierRich", label: "Kaya Barrier", icon: "shield" },
-];
+    { key: "fragranceFree", label: "Bebas Pewangi", icon: "herb" },
+    { key: "alcoholDenatFree", label: "Bebas Alkohol", icon: "droplet" },
+    { key: "sulfateFree", label: "Bebas Sulfat", icon: "bubbles" },
+    { key: "pregnancySafe", label: "Ramah Bumil", icon: "pregnant" },
+    { key: "nonComedogenic", label: "Non-Komedo", icon: "sparkles" },
+    { key: "barrierRich", label: "Kaya Barrier", icon: "shield" },
+  ];
 
 function getScoreBadgeClass(score: number): string {
   if (score >= 90) {
@@ -202,37 +202,37 @@ export default function ProductRecommendation({
     desc: string;
     count: number;
   }[] = [
-    {
-      key: "BEST",
-      label: isUpgradeMode ? "Alternatif Lebih Aman" : "Terbaik Untukmu",
-      icon: isUpgradeMode ? "shield" : "target",
-      desc: isUpgradeMode
-        ? "Diurutkan berdasarkan skor keamanan lebih tinggi & bebas bahan pemicu di produkmu"
-        : "Peringkat klinis V6.2 paling aman & selaras dengan 10 parameter profil kulitmu",
-      count: tabDatasets.BEST.length,
-    },
-    {
-      key: "APPROVED",
-      label: "SkinTech Approved",
-      icon: "check",
-      desc: "Lulus 5 syarat ketat keamanan klinis berbasis 30 jurnal untuk profil kulitmu",
-      count: tabDatasets.APPROVED.length,
-    },
-    {
-      key: "SIMILAR",
-      label: "Formula Serupa",
-      icon: "dna",
-      desc: "Kemiripan berbasis bahan aktif utama (Active-Weighted Similarity)",
-      count: tabDatasets.SIMILAR.length,
-    },
-    {
-      key: "COMMUNITY",
-      label: "Ulasan & Kreator",
-      icon: "star",
-      desc: "Peringkat ulasan komunitas (Bayesian Rating) & kurasi kreator yang aman",
-      count: tabDatasets.COMMUNITY.length,
-    },
-  ];
+      {
+        key: "BEST",
+        label: isUpgradeMode ? "Alternatif Lebih Aman" : "Terbaik Untukmu",
+        icon: isUpgradeMode ? "shield" : "target",
+        desc: isUpgradeMode
+          ? "Diurutkan berdasarkan skor keamanan lebih tinggi & bebas bahan pemicu di produkmu"
+          : "Peringkat klinis V6.2 paling aman & selaras dengan 10 parameter profil kulitmu",
+        count: tabDatasets.BEST.length,
+      },
+      {
+        key: "APPROVED",
+        label: "SkinTech Approved",
+        icon: "check",
+        desc: "Lulus 5 syarat ketat keamanan klinis berbasis 30 jurnal untuk profil kulitmu",
+        count: tabDatasets.APPROVED.length,
+      },
+      {
+        key: "SIMILAR",
+        label: "Formula Serupa",
+        icon: "dna",
+        desc: "Kemiripan berbasis bahan aktif utama (Active-Weighted Similarity)",
+        count: tabDatasets.SIMILAR.length,
+      },
+      {
+        key: "COMMUNITY",
+        label: "Ulasan & Kreator",
+        icon: "star",
+        desc: "Peringkat ulasan komunitas (Bayesian Rating) & kurasi kreator yang aman",
+        count: tabDatasets.COMMUNITY.length,
+      },
+    ];
 
   const activeTabMeta = FILTER_TABS.find((t) => t.key === activeTab);
 
@@ -269,18 +269,6 @@ export default function ProductRecommendation({
         isOpen={sectionOpen}
         onToggle={handleToggle}
         tone="neutral"
-        badges={
-          <div className="flex items-center gap-1.5 flex-wrap">
-            {approvedTotalCount > 0 && (
-              <span className="inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded-md bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800">
-                <AppIcon name="shield" size={11} /> {approvedTotalCount} SkinTech Approved
-              </span>
-            )}
-            <span className="text-[10px] font-bold px-2 py-0.5 rounded-md bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-700">
-              {tabDatasets.BEST.length} Alternatif
-            </span>
-          </div>
-        }
         contentClassName="p-3 sm:p-5 lg:p-6 space-y-4 sm:space-y-5"
       >
         {/* BANNER KONTEKS RINGKAS (KHUSUS MODE UPGRADE_SAFER, DIPERKAYA KRITERIA AI-HYBRID) */}
@@ -328,20 +316,18 @@ export default function ProductRecommendation({
                   setActiveTab(tab.key);
                   setCurrentPage(1);
                 }}
-                className={`shrink-0 px-3.5 py-2 rounded-xl text-xs font-bold border transition-all duration-200 flex items-center gap-1.5 cursor-pointer ${
-                  isActive
+                className={`shrink-0 px-3.5 py-2 rounded-xl text-xs font-bold border transition-all duration-200 flex items-center gap-1.5 cursor-pointer ${isActive
                     ? "bg-slate-900 dark:bg-teal-600 text-white border-slate-900 dark:border-teal-600 shadow-sm"
                     : "bg-white dark:bg-slate-800/90 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-700"
-                }`}
+                  }`}
               >
                 <AppIcon name={tab.icon} size={14} />
                 <span>{tab.label}</span>
                 <span
-                  className={`text-[10px] font-black px-1.5 py-0.5 rounded-md ${
-                    isActive
+                  className={`text-[10px] font-black px-1.5 py-0.5 rounded-md ${isActive
                       ? "bg-white/20 text-white"
                       : "bg-slate-100 dark:bg-slate-700 text-slate-500 dark:text-slate-400"
-                  }`}
+                    }`}
                 >
                   {tab.count}
                 </span>
@@ -360,11 +346,10 @@ export default function ProductRecommendation({
                   key={chip.key}
                   type="button"
                   onClick={() => toggleChemFilter(chip.key)}
-                  className={`inline-flex items-center justify-center sm:justify-start gap-1 px-1.5 sm:px-2.5 py-1.5 sm:py-1 rounded-lg text-[10px] sm:text-[11px] font-bold border transition-colors cursor-pointer min-w-0 ${
-                    active
+                  className={`inline-flex items-center justify-center sm:justify-start gap-1 px-1.5 sm:px-2.5 py-1.5 sm:py-1 rounded-lg text-[10px] sm:text-[11px] font-bold border transition-colors cursor-pointer min-w-0 ${active
                       ? "bg-teal-600 text-white border-teal-600 shadow-xs"
                       : "bg-slate-50 dark:bg-slate-800/70 text-slate-600 dark:text-slate-300 border-slate-200/90 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-700"
-                  }`}
+                    }`}
                 >
                   {active ? (
                     <Check className="w-3 h-3 shrink-0" strokeWidth={3} />
@@ -435,13 +420,12 @@ export default function ProductRecommendation({
                     setSelectedProduct(product);
                     setSelectedIsCrossCategory(false);
                   }}
-                  className={`flex flex-col rounded-2xl overflow-hidden hover:shadow-lg hover:-translate-y-0.5 transition-all cursor-pointer group relative h-full ${
-                    isApproved
+                  className={`flex flex-col rounded-2xl overflow-hidden hover:shadow-lg hover:-translate-y-0.5 transition-all cursor-pointer group relative h-full ${isApproved
                       ? "bg-white dark:bg-slate-900 border border-emerald-200/90 dark:border-emerald-800/70 hover:border-emerald-400 dark:hover:border-emerald-600"
                       : isCreatorPick
                         ? "bg-gradient-to-b from-amber-50/60 to-white dark:from-amber-950/20 dark:to-slate-900 border border-amber-200 dark:border-amber-800/70"
                         : "bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 hover:border-teal-300 dark:hover:border-teal-700"
-                  }`}
+                    }`}
                 >
                   {/* MAKSIMAL 1 BADGE UTAMA DI SUDUT GAMBAR (BERSIH & MINIMALIS) */}
                   {isCurrent ? (
@@ -548,11 +532,10 @@ export default function ProductRecommendation({
                   key={i}
                   type="button"
                   onClick={() => setCurrentPage(i + 1)}
-                  className={`w-7 h-7 rounded-lg text-xs font-black transition-all ${
-                    currentPage === i + 1
+                  className={`w-7 h-7 rounded-lg text-xs font-black transition-all ${currentPage === i + 1
                       ? "bg-slate-900 dark:bg-teal-600 text-white shadow-xs"
                       : "text-slate-500 dark:text-slate-400 hover:bg-white dark:hover:bg-slate-700"
-                  }`}
+                    }`}
                 >
                   {i + 1}
                 </button>
