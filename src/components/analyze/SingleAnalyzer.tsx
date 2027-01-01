@@ -84,7 +84,10 @@ const MOBILE_EXPANDED_SECTIONS: ExpandedSectionsMap = {
 interface SingleAnalyzerProps {
   points?: number | null;
   onPointsChange?: (newPoints: number) => void;
-  onResultStateChange?: (hasResult: boolean) => void;
+  onResultStateChange?: (
+    hasResult: boolean,
+    mode?: "FAST" | "HYBRID"
+  ) => void;
 }
 
 // Helper parsing respons HTTP secara aman agar halaman error HTML (502/504/proxy)
@@ -124,11 +127,11 @@ export default function SingleAnalyzer({
   const [result, setResult] = useState<FullAnalysisResponse | null>(null);
 
   useEffect(() => {
-    onResultStateChange?.(Boolean(result));
+    onResultStateChange?.(Boolean(result), analysisMode);
     return () => {
       onResultStateChange?.(false);
     };
-  }, [result, onResultStateChange]);
+  }, [result, analysisMode, onResultStateChange]);
   const [userProfile, setUserProfile] = useState<UserProfileSummary | null>(null);
   const [recommendationData, setRecommendationData] =
     useState<RecommendationResponse | null>(null);

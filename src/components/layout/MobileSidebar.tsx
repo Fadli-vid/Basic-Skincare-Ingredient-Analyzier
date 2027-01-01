@@ -19,6 +19,7 @@ interface MobileSidebarProps {
   onNavigateRoute?: (href: string) => void;
   onToggleTheme: () => void;
   onOpenCredits: () => void;
+  onOpenAppReview?: () => void;
   onOpenBugReport: () => void;
   onLogin: () => void;
   onLogout: () => void;
@@ -36,6 +37,7 @@ export default function MobileSidebar({
   onNavigateRoute,
   onToggleTheme,
   onOpenCredits,
+  onOpenAppReview,
   onOpenBugReport,
   onLogin,
   onLogout,
@@ -266,6 +268,21 @@ export default function MobileSidebar({
                     <span className="w-4 h-4 rounded-full bg-white shadow-xs" />
                   </span>
                 </button>
+
+                {onOpenAppReview && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      onClose();
+                      if (isGuest) onLogin();
+                      else onOpenAppReview();
+                    }}
+                    className={`w-full px-3 py-2.5 rounded-xl text-sm font-bold flex items-center gap-3 transition-colors ${itemBaseCls}`}
+                  >
+                    <AppIcon name="star" size={18} />
+                    <span>Beri Ulasan Aplikasi</span>
+                  </button>
+                )}
 
                 <button
                   type="button"

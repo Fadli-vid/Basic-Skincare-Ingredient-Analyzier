@@ -58,6 +58,35 @@ export interface ReportStats {
   mismatchGroupCount: number;
 }
 
+export interface AppReviewItem {
+  id: string;
+  userId: string;
+  rating: number;
+  comment: string | null;
+  pageContext: string | null;
+  analysisMode: string | null;
+  isReviewed: boolean;
+  reward: number;
+  rewardedAt: string | null;
+  rewardedBy: string | null;
+  createdAt: string;
+  user: {
+    id: string;
+    name: string | null;
+    email: string | null;
+    image: string | null;
+    points: number;
+  };
+}
+
+export interface AppReviewStats {
+  totalCount: number;
+  unreadCount: number;
+  rewardedCount: number;
+  avgRating: number;
+  distribution: Record<number, number>;
+}
+
 export const PRODUCT_TYPE_META: Record<
   PendingProductReport["tipeProduk"],
   { label: string; icon: AppIconName; badgeClass: string }

@@ -18,7 +18,13 @@ import CombineAnalyzer from "@/components/analyze/CombineAnalyzer";
 const LoginModal = dynamic(() => import("@/components/LoginModal"), { ssr: false });
 const SubscriptionModal = dynamic(() => import("@/components/subscription/SubscriptionModal"), { ssr: false });
 const BugReportModal = dynamic(() => import("@/components/BugReportModal"), { ssr: false });
+const AppReviewPopup = dynamic(() => import("@/components/feedback/AppReviewPopup"), { ssr: false });
 const MobileSidebar = dynamic(() => import("@/components/layout/MobileSidebar"), { ssr: false });
+import {
+  canAutoTriggerAppReviewLocally,
+  markAppReviewShownInSession,
+  recordAppReviewSubmitted,
+} from "@/components/feedback/AppReviewPopup";
 
 interface Banner {
   id: string;
@@ -73,9 +79,13 @@ export default function DashboardClient({
   const router = useRouter();
   const activeView = initialView;
   const [hasAnalysisResult, setHasAnalysisResult] = useState(false);
+  const [lastAnalysisMode, setLastAnalysisMode] = useState<"FAST" | "HYBRID" | null>(null);
   const [pendingLeaveAction, setPendingLeaveAction] = useState<PendingLeaveAction | null>(null);
   const bypassBeforeUnloadRef = useRef(false);
   const [showLoginModal, setShowLoginModal] = useState(false);
+  const [showAppReviewModal, setShowAppReviewModal] = useState(false);
+  const [isAutoReviewTrigger, setIsAutoReviewTrigger] = useState(false);
+  const [reviewContext, setReviewContext] = useState<"SINGLE_ANALYZER" | "DASHBOARD" | "MANUAL_MENU">("MANUAL_MENU");
   const [banners, setBanners] = useState<Banner[]>([]);
   const isDark = useSyncExternalStore(
     subscribeTheme,
@@ -221,6 +231,70 @@ export default function DashboardClient({
       window.removeEventListener("keydown", handleKeyDown);
     };
   }, [isLeaveProtected]);
+
+  // Pemicu Otomatis Review Pengguna (Opsi A: 15 detik pasca hasil analisis >= 2, cooldown 30 hari / 14 hari dismiss)
+  const hasBlockingOverlayOpen =
+    showLoginModal ||
+    showSubscriptionModal ||
+    showBugReportModal ||
+    showMobileSidebar ||
+    Boolean(pendingLeaveAction) ||
+    showAppReviewModal;
+
+  useEffect(() => {
+    if (isGuest || activeView !== "single" || !hasAnalysisResult) return;
+    if (hasBlockingOverlayOpen) return;
+    if (!canAutoTriggerAppReviewLocally()) return;
+
+    let cancelled = false;
+    const timer = window.setTimeout(async () => {
+      if (cancelled || !canAutoTriggerAppReviewLocally()) return;
+      try {
+        const res = await fetch("/api/app-review", { cache: "no-store" });
+        if (!res.ok || cancelled) return;
+        const data = (await res.json()) as {
+          eligible?: boolean;
+          canSubmitManually?: boolean;
+        };
+        if (data.eligible) {
+          markAppReviewShownInSession();
+          setReviewContext("SINGLE_ANALYZER");
+          setIsAutoReviewTrigger(true);
+          setShowAppReviewModal(true);
+        } else if (data.canSubmitManually === false) {
+          // Sinkronkan cooldown dari perangkat lain agar tidak perlu polling lagi
+          recordAppReviewSubmitted();
+        }
+      } catch {
+        // Abaikan error jaringan agar tidak mengganggu pengalaman user
+      }
+    }, 15_000);
+
+    return () => {
+      cancelled = true;
+      window.clearTimeout(timer);
+    };
+  }, [isGuest, activeView, hasAnalysisResult, hasBlockingOverlayOpen]);
+
+  const handleOpenManualAppReview = useCallback(() => {
+    if (isGuest) {
+      setShowLoginModal(true);
+      return;
+    }
+    setReviewContext(activeView === "single" ? "SINGLE_ANALYZER" : "MANUAL_MENU");
+    setIsAutoReviewTrigger(false);
+    setShowAppReviewModal(true);
+  }, [isGuest, activeView]);
+
+  const handleResultStateChange = useCallback(
+    (hasResult: boolean, mode?: "FAST" | "HYBRID") => {
+      setHasAnalysisResult(hasResult);
+      if (hasResult && mode) {
+        setLastAnalysisMode(mode);
+      }
+    },
+    []
+  );
 
   // Click outside listener untuk settings dropdown
   useEffect(() => {
@@ -482,6 +556,19 @@ export default function DashboardClient({
                               type="button"
                               onClick={() => {
                                 setShowSettingsDropdown(false);
+                                handleOpenManualAppReview();
+                              }}
+                              className={`flex items-center gap-2 px-3 py-2 w-full text-left rounded-xl text-xs font-bold transition-all ${
+                                isDark ? "text-slate-300 hover:bg-slate-700 hover:text-white" : "text-slate-700 hover:bg-slate-100 hover:text-teal-600"
+                              }`}
+                            >
+                              <AppIcon name="star" size={16} /> Beri Ulasan Aplikasi
+                            </button>
+
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setShowSettingsDropdown(false);
                                 if (isGuest) {
                                   setShowLoginModal(true);
                                 } else {
@@ -643,7 +730,7 @@ export default function DashboardClient({
                     <SingleAnalyzer
                       points={points}
                       onPointsChange={(newPoints) => setPoints(newPoints)}
-                      onResultStateChange={setHasAnalysisResult}
+                      onResultStateChange={handleResultStateChange}
                     />
                   </div>
                 </motion.div>
@@ -763,9 +850,20 @@ export default function DashboardClient({
         }
         onToggleTheme={toggleTheme}
         onOpenCredits={() => setShowSubscriptionModal(true)}
+        onOpenAppReview={handleOpenManualAppReview}
         onOpenBugReport={() => setShowBugReportModal(true)}
         onLogin={() => setShowLoginModal(true)}
         onLogout={() => requestProtectedAction({ type: "logout" })}
+      />
+
+      {/* App Review Modal — survei kepuasan pengguna (5 ekspresi + komentar opsional) */}
+      <AppReviewPopup
+        isOpen={showAppReviewModal}
+        onClose={() => setShowAppReviewModal(false)}
+        isDark={isDark}
+        isAutoTriggered={isAutoReviewTrigger}
+        pageContext={reviewContext}
+        analysisMode={lastAnalysisMode}
       />
 
       {/* Bug Report Modal — modal pelaporan bug */}

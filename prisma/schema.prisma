@@ -59,6 +59,7 @@ model User {
   histories     AnalysisHistory[]
   reviews       ProductReview[] 
   bugReports    BugReport[]
+  appReviews    AppReview[]
 }
 
 model VerificationToken {
@@ -540,4 +541,30 @@ model ClinicalConflictLog {
 
   createdAt           DateTime @default(now())
   updatedAt           DateTime @updatedAt
+}
+
+// ==========================================
+// 16. USER APP EXPERIENCE REVIEW (CSAT FEEDBACK)
+// ==========================================
+
+model AppReview {
+  id           String    @id @default(cuid())
+  userId       String
+  user         User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  rating       Int       // 1..5 (skala ekspresi kepuasan pengguna)
+  comment      String?   @db.Text
+  pageContext  String?   // "SINGLE_ANALYZER" | "DASHBOARD" | "MANUAL_MENU"
+  analysisMode String?   // "FAST" | "HYBRID"
+  isReviewed   Boolean   @default(false)
+  reward       Int       @default(0) // Kredit poin reward dari admin (0 = belum diberi reward)
+  rewardedAt   DateTime?
+  rewardedBy   String?
+
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+
+  @@index([createdAt])
+  @@index([rating])
+  @@index([userId])
+  @@index([isReviewed])
 }
